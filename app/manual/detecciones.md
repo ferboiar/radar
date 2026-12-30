@@ -1,0 +1,34 @@
+Lo que CrowdSec considera un ataque, separado del ruido.
+---
+Un intento es alguien que prueba un puerto. Una **detección** es un comportamiento: probar muchos puertos, insistir en uno o pedir páginas que solo busca un atacante.
+
+![La lista de detecciones](detecciones.webp 1440x900)
+
+## Usar la lista
+
+- Cambia entre **Por IP** y **Por operador** para ver si muchas vienen del mismo sitio.
+- Pulsa el nombre de un operador para ver solo las suyas. También puedes escribir su número en el buscador, como AS3352.
+- Ordena por **Recientes** o por **Repetidas**.
+- Pulsa un tipo de ataque para ver solo ese, con su explicación.
+- Si tienes varias entradas, elige una para ver solo lo suyo.
+- Marca varias y pulsa **Bloquear** en la barra de abajo.
+
+## Las reglas propias de Radar
+
+Además de las de CrowdSec, Radar añade tres para lo que llega al router:
+
+| Regla | Salta cuando una IP… |
+|---|---|
+| Escaneo lento | Prueba muchos puertos distintos a lo largo de horas |
+| Insistencia en un puerto | Repite sobre el mismo |
+| Puerto sensible | Repite sobre administración remota o bases de datos |
+
+¿Demasiadas detecciones, o demasiado pocas? Los límites se cambian en [Cuándo salta una detección](/manual/proteccion#cuando-salta-una-deteccion).
+
+:::nota Por qué pone «Simulación»
+Es lo normal: CrowdSec detecta y Radar decide si bloquear. Está explicado en [Cómo funciona por dentro](/manual/arquitectura#el-camino-de-un-bloqueo).
+:::
+
+## Falsos positivos
+
+Si aparece algo tuyo, como un servicio que vigila tus sitios, añádelo a [Nunca bloquear](/manual/proteccion#nunca-bloquear) en vez de ignorarlo.

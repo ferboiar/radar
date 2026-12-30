@@ -1,0 +1,15 @@
+/* Tema «Carta marina», el de siempre. Los seis colores principales están en /themes.js. */
+:root {
+  color-scheme: dark;
+  --font: Hanken;
+  --line: #2a4a6a; --muted: #a9c0d6; --control: #1a3b5c; --hover: #24496f;
+  --primary: var(--ink); --primary-ink: var(--sea); --primary-hover: #cfe3f3;
+  --signal-hover: #ff8b80; --on-signal: #1c0503; --link-hover: #c4e8ff; --error: #ffb1aa; --ok: #71e59b; --bad: #ff6a5c;
+  --paper: #fbfdff; --paper-ink: #0b2239; --shadow: 0, 12, 26; --veil: rgba(3, 14, 26, .6);
+  --l1: 45%; --l2: 59%; --l3: 73%; --l4: 86%;
+}
+.paper {
+  color-scheme: light;
+  --line: #cfdbe6; --ink: #0b2239; --muted: #4d647b; --link: #075c96; --signal: #dc3529; --control: #e8eff6; --hover: #d8e4ef;
+  --primary: var(--ink); --primary-ink: #fff; --primary-hover: #1c456c; --error: #a8190f;
+}

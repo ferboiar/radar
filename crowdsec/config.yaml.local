@@ -1,0 +1,7 @@
+db_config:
+  flush:
+    max_items: 50000
+    max_age: 400d
+crowdsec_service:
+  # Un fichero por entrada. Fuera de /etc/crowdsec: la imagen no arranca si acquis.d es de solo lectura.
+  acquisition_dir: /entradas.d

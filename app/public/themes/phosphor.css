@@ -1,0 +1,39 @@
+/* Tema «Fósforo»: una pantalla de radar. Verde para lo que se pulsa, ámbar para los intentos, anillos
+   de distancia y un barrido lento tras el mapa. Los seis colores principales están en /themes.js. */
+:root {
+  color-scheme: dark;
+  --font: Hanken; --mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, monospace;
+  --line: #1b4a34; --muted: #93c7ab; --control: #0e3021; --hover: #17452f;
+  --primary: var(--link); --primary-ink: var(--sea); --primary-hover: var(--link-hover);
+  --signal-hover: #ffd069; --on-signal: #1d1200; --link-hover: #a5ffd0; --error: #ff9d8a; --ok: var(--link);
+  --paper: #0b2a1c; --paper-ink: #e2ffee; --shadow: 0, 10, 5; --veil: rgba(0, 9, 5, .74);
+  --l1: 38%; --l2: 53%; --l3: 69%; --l4: 85%;
+}
+.paper {
+  color-scheme: dark;
+  --line: #27593f; --ink: #e2ffee; --muted: #9bcdb2; --control: #143c29; --hover: #1e5038;
+  box-shadow: inset 0 0 0 1px var(--line), 0 12px 40px rgba(0, 10, 5, .6);
+}
+h1 strong, .against b, .judgement strong { font-family: var(--mono); font-weight: 400; letter-spacing: -.05em; }
+h1 strong { text-shadow: 0 0 26px color-mix(in srgb, var(--link) 45%, transparent); }
+.top { border-bottom: 1px solid var(--line); }
+.primary { box-shadow: 0 0 18px color-mix(in srgb, var(--link) 28%, transparent); }
+button, .button, input, textarea, .menu, .fame, .segments, .segments button { border-radius: 3px; }
+
+/* Anillos y barrido: solo tras el mapa y sin estorbar al ratón. */
+.hero { position: relative; overflow: clip; isolation: isolate; }
+.hero::before, .hero::after { content: ''; position: absolute; z-index: -1; left: 62%; top: 50%; width: max(70vw, 900px); aspect-ratio: 1; margin: calc(max(70vw, 900px) / -2) 0 0 calc(max(70vw, 900px) / -2); border-radius: 50%; pointer-events: none; }
+.hero::before { background:
+  linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat, linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat,
+  repeating-radial-gradient(circle closest-side, transparent 0 calc(16.66% - 1px), var(--line) calc(16.66% - 1px) 16.66%); opacity: .75; }
+.hero::after { background: conic-gradient(transparent 0 72%, color-mix(in srgb, var(--link) 26%, transparent)); animation: sweep 14s linear infinite; }
+@keyframes sweep { to { transform: rotate(1turn); } }
+.hero + .shelf { border-top: 1px solid var(--line); }
+.lists > div { border-top: 1px solid var(--line); padding-top: 18px; }
+@media (max-width: 700px) { .hero::before, .hero::after { left: 50%; top: 62%; } }
+/* En la página de una IP el centro es la propia IP. El borde del mapa se funde sin tapar los anillos. */
+.hero.ip::before, .hero.ip::after { left: 75.6%; }
+.hero .leaflet-fade-pane { display: none; }
+.hero.ip #map { mask: linear-gradient(90deg, transparent, #000 90px); }
+.against b { letter-spacing: -.02em; margin-right: .25ch; }
+@media (max-width: 700px) { .hero.ip::before, .hero.ip::after { left: 50%; top: 74%; } }

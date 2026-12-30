@@ -1,0 +1,6 @@
+filenames:
+  - /logs/router.log
+# El fichero lo crea y lo rota el colector: vigilar la carpeta aunque aún no exista.
+force_inotify: true
+labels:
+  type: syslog

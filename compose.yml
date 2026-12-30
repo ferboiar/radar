@@ -1,0 +1,110 @@
+# No cambies este fichero: al actualizar se sustituye. Lo tuyo va en compose.override.yml, que Docker suma a este.
+# Hay un ejemplo en ejemplo.override.yml.
+name: radar
+
+x-common: &common
+  restart: unless-stopped
+  labels:
+    com.centurylinklabs.watchtower.enable: "false"
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+  security_opt: ["no-new-privileges:true"]
+
+x-pg: &pg
+  PGHOST: postgresql
+  PGPORT: "5432"
+  PGDATABASE: radar
+  PGUSER: radar
+  PGPASSWORD: ${RADAR_DB_PASSWORD}
+  TZ: ${RADAR_TZ:-Europe/Madrid}
+
+services:
+  # La web, el colector de registros y el proceso principal, que los lanza sin privilegios y es el único que habla con Docker.
+  radar:
+    <<: *common
+    image: radar:0.28.2
+    container_name: radar
+    user: "0:0" # solo el proceso principal: la web y el colector van con el usuario 1000
+    read_only: true # solo se escribe en las carpetas de abajo
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, KILL] # lo justo para lanzarlos como ese usuario y pararlos
+    environment:
+      <<: *pg
+      RADAR_JOBS: "on" # avisos y bloqueo automático
+      RADAR_GATE: ${RADAR_GATE_DIR:+/puerta} # puerta del proxy inverso: solo si se indica su carpeta en .env
+      RADAR_CROWDSEC: /crowdsec # límites, registros y alertas de CrowdSec, desde Ajustes
+      RADAR_CONSOLE: ${RADAR_CONSOLE_URL:-${RADAR_CONSOLE_PORT:-8121}} # consola de CrowdSec: su puerto, otra dirección o «no»
+    volumes:
+      - ./config:/config
+      - ${RADAR_INPUT:-./entrada}:/entrada:ro # ficheros de registros, si se elige ese origen
+      - ./geo:/geo # la base de geolocalización se descarga desde Ajustes
+      - ./logs:/logs
+      # Radar escribe la lista y solo lee lo que responde el proxy.
+      - ${RADAR_GATE_DIR:-./puerta}/lista:/puerta/lista
+      - ${RADAR_GATE_DIR:-./puerta}/estado:/puerta/estado:ro
+      # Lo mismo con CrowdSec: Radar pide y CrowdSec comprueba y responde.
+      - ./crowdsec/radar/orden:/crowdsec/orden
+      - ./crowdsec/radar/estado:/crowdsec/estado:ro
+      # Para arrancar, parar y reiniciar contenedores desde Estado. Si no lo quieres, quita esta línea: lo demás funciona igual.
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports: ["8120:8120", "1514:1514/tcp", "1514:1514/udp"]
+    networks: [backend]
+    stop_grace_period: 20s # el colector guarda lo que le quede antes de parar
+    mem_limit: 1152m # en marcha usa unos 300; el resto es para cambiar la base de geolocalización y preparar las redes de cada país
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8120/healthz"]
+      interval: 60s
+      timeout: 5s
+
+  crowdsec:
+    <<: *common
+    image: crowdsecurity/crowdsec:v1.8.3
+    container_name: crowdsec
+    entrypoint: ["/bin/bash", "/radar/vigilar.sh"] # aplica lo elegido en Radar y arranca CrowdSec como siempre
+    environment:
+      TZ: ${RADAR_TZ:-Europe/Madrid}
+      COLLECTIONS: "crowdsecurity/linux crowdsecurity/iptables crowdsecurity/nginx-proxy-manager"
+      # Ni envía detecciones a CrowdSec ni recibe listas suyas. Las colecciones sí se descargan.
+      DISABLE_ONLINE_API: "true"
+    volumes:
+      - ./crowdsec/config:/etc/crowdsec
+      - ./crowdsec/data:/var/lib/crowdsec/data
+      - ./crowdsec/acquis.yaml:/etc/crowdsec/acquis.yaml:ro
+      - ./crowdsec/simulation.yaml:/etc/crowdsec/simulation.yaml:ro
+      # Lo inicial. Lo que se elija en Radar va por encima, sin tocar estos ficheros.
+      - ./crowdsec/vigilar.sh:/radar/vigilar.sh:ro
+      - ./crowdsec/config.yaml.local:/inicial/config.yaml.local:ro
+      - ./crowdsec/scenarios/radar.yaml:/inicial/radar.yaml:ro
+      - ./crowdsec/entradas:/entradas.d:ro
+      - ./crowdsec/radar/orden:/radar/orden:ro
+      - ./crowdsec/radar/estado:/radar/estado
+      - ./logs:/logs:ro
+    # La usa el bouncer del router; exige clave.
+    ports: ["8088:8080"]
+    networks: [backend]
+    mem_limit: 768m # al cambiar algo se comprueba antes con una segunda copia, unos 150 más
+
+  # Consola web local de CrowdSec (proyecto de la comunidad). El primer acceso crea su usuario administrador.
+  crowdsec-web-ui:
+    <<: *common
+    image: ghcr.io/theduffman85/crowdsec-web-ui:2026.12.13-rootless
+    container_name: crowdsec-web-ui
+    user: "${RADAR_UID}:${RADAR_GID}"
+    environment:
+      TZ: ${RADAR_TZ:-Europe/Madrid}
+      CONFIG_AUTH_ENABLED: "true"
+      CONFIG_INSTANCE_LAPI_URL: http://crowdsec:8080
+      CONFIG_INSTANCE_LAPI_AUTH_USERNAME: radar-web-ui
+      CONFIG_INSTANCE_LAPI_AUTH_PASSWORD: ${CROWDSEC_UI_PASSWORD}
+      CONFIG_CROWDSEC_SIMULATIONS_ENABLED: "true"
+    volumes: ["./web-ui:/app/data"]
+    ports: ["${RADAR_CONSOLE_PORT:-8121}:3000"]
+    networks: [backend]
+    cap_drop: [ALL]
+    mem_limit: 512m
+
+networks:
+  backend:
+    external: true

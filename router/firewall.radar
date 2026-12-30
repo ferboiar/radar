@@ -1,0 +1,34 @@
+#!/bin/sh
+# Radar: anota los intentos nuevos que llegan por la WAN y descarta las IP bloqueadas.
+# Se ejecuta en cada recarga del firewall y es idempotente.
+SET=radar-block
+CHAIN=RADAR_BLOCK
+add() { t=$1 c=$2; shift 2; iptables -w -t "$t" -C "$c" "$@" 2>/dev/null || iptables -w -t "$t" -A "$c" "$@"; }
+
+for c in input_wan_rule forwarding_wan_rule; do
+    add filter $c -m conntrack --ctstate NEW -m limit --limit 20/second --limit-burst 100 -j LOG --log-level 7 --log-prefix "RADAR-IN "
+done
+
+# El contenido de la lista lo gestiona el bouncer de CrowdSec.
+ipset -exist create $SET hash:net family inet maxelem 131072 timeout 0 || exit 0
+iptables -w -t mangle -N $CHAIN 2>/dev/null
+# Salvaguarda: las redes propias no se descartan nunca, aunque acaben en la lista.
+for n in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 127.0.0.0/8; do
+    add mangle $CHAIN -s $n -j RETURN
+done
+add mangle $CHAIN -m conntrack --ctstate NEW -m limit --limit 20/second --limit-burst 100 -j LOG --log-level 7 --log-prefix "RADAR-IN BLOCK "
+add mangle $CHAIN -j DROP
+# En mangle, antes que cualquier otra regla: Tailscale y GL.iNet reordenan las de filter.
+# Solo los paquetes de conexiones que empiezan fuera (ORIGINAL): las respuestas a lo que se abre desde
+# casa no se cortan, y un SYN con origen falso no puede dejarte sin un servicio.
+NEWRULE="-m conntrack --ctdir ORIGINAL -m set --match-set $SET src -j $CHAIN"
+iptables -w -t mangle -C PREROUTING $NEWRULE 2>/dev/null || iptables -w -t mangle -I PREROUTING 1 $NEWRULE || exit 1
+# La regla antigua se quita solo cuando la nueva ya esta puesta.
+iptables -w -t mangle -D PREROUTING -m set --match-set $SET src -j $CHAIN 2>/dev/null
+# Paises y operadores enteros (los pone zones.sh). Solo corta conexiones NUEVAS que empiezan fuera: las
+# respuestas a lo que se abre desde casa, como una web de un pais bloqueado, siguen entrando.
+ZONES=radar-zones
+ipset -exist create $ZONES hash:net family inet maxelem 500000 || exit 0
+iptables -w -t mangle -C PREROUTING -m conntrack --ctstate NEW -m set --match-set $ZONES src -j $CHAIN 2>/dev/null ||
+    iptables -w -t mangle -I PREROUTING 1 -m conntrack --ctstate NEW -m set --match-set $ZONES src -j $CHAIN
+exit 0

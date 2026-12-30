@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b2239">
+<title>IP · Radar</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/hanken-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/theme.css" id="theme">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><img src="/icon.svg" alt="" width="26" height="26">Radar</a>
+  <nav aria-label="Secciones"><a href="/">Mapa</a><a href="/analysis">Análisis</a><a href="/detections">Detecciones</a><a href="/blocks">Bloqueos</a></nav>
+  <form id="search" action="/ip" role="search"><input id="search-ip" name="ip" type="search" placeholder="Buscar IP o red" aria-label="Buscar una IP o una red" autocomplete="off" required></form>
+  <div class="user"></div>
+</header>
+<p id="warning" class="warning" role="alert" hidden></p>
+<main id="page"><p class="band">Cargando…</p></main>
+<footer>Ubicaciones aproximadas: <a href="https://db-ip.com" rel="noreferrer">IP Geolocation by DB-IP</a>. Datos públicos: registros regionales de Internet, RIPEstat, PeeringDB, Shodan InternetDB, SANS DShield, Spamhaus DROP, Tor Project, IPsum, blocklist.de, CINS Army, GreenSnow, Binary Defense y Emerging Threats.</footer>
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/vendor/topojson/topojson-client.min.js"></script>
+<script type="module" src="/ip.js"></script>
+</body>
+</html>

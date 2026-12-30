@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b2239">
+<title>Entrar · Radar</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/hanken-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/theme.css" id="theme">
+</head>
+<body class="gate">
+<div id="map" aria-hidden="true"></div>
+<main class="paper card">
+  <h1><img src="/icon.svg" alt="" width="36" height="36">Radar</h1>
+  <form id="login" method="post">
+    <label class="field" for="password">Contraseña</label>
+    <input id="password" type="password" aria-describedby="error" autocomplete="current-password" required autofocus>
+    <label class="show"><input type="checkbox" id="show">Mostrar contraseña</label>
+    <p class="error" id="error" role="alert"></p>
+    <button class="primary">Entrar</button>
+  </form>
+  <form id="first" method="post" novalidate hidden>
+    <p>Elige la contraseña de Radar. Para saber que eres tú, pide un código que sale en su registro:</p>
+    <pre class="log" tabindex="0">docker logs --tail 20 radar</pre>
+    <label class="field">Código<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="XXXX-XXXX-XXXX" aria-describedby="first-error"></label>
+    <label class="field">Contraseña nueva<input type="password" name="next" autocomplete="new-password" maxlength="200" aria-describedby="first-help first-error"><small id="first-help">8 caracteres como mínimo.</small></label>
+    <label class="field">Repítela<input type="password" name="again" autocomplete="new-password" maxlength="200" aria-describedby="first-error"></label>
+    <label class="show"><input type="checkbox" id="first-show">Mostrar contraseña</label>
+    <p class="error" id="first-error" role="alert"></p>
+    <button class="primary">Guardar y entrar</button>
+  </form>
+</main>
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/vendor/topojson/topojson-client.min.js"></script>
+<script type="module" src="/login.js"></script>
+</body>
+</html>

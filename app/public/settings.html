@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b2239">
+<title>Ajustes · Radar</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/hanken-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/theme.css" id="theme">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><img src="/icon.svg" alt="" width="26" height="26">Radar</a>
+  <nav aria-label="Secciones"><a href="/">Mapa</a><a href="/analysis">Análisis</a><a href="/detections">Detecciones</a><a href="/blocks">Bloqueos</a></nav>
+  <form id="search" action="/ip" role="search"><input id="search-ip" name="ip" type="search" placeholder="Buscar IP o red" aria-label="Buscar una IP o una red" autocomplete="off" required></form>
+  <div class="user"></div>
+</header>
+<main class="band settings">
+  <h1>Ajustes</h1>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Secciones de ajustes">
+    <button type="button" role="tab" id="tab-cuenta" aria-controls="panel-cuenta">Cuenta</button>
+    <button type="button" role="tab" id="tab-aspecto" aria-controls="panel-aspecto">Aspecto</button>
+    <button type="button" role="tab" id="tab-proteccion" aria-controls="panel-proteccion">Protección</button>
+    <button type="button" role="tab" id="tab-sistema" aria-controls="panel-sistema">Sistema</button>
+    <button type="button" role="tab" id="tab-acerca" aria-controls="panel-acerca">Acerca de</button>
+  </div>
+
+  <section id="panel-cuenta" role="tabpanel" aria-labelledby="tab-cuenta" tabindex="0">
+    <div class="duo">
+      <form id="password-form" method="post">
+        <h2>Cambiar la contraseña</h2>
+        <label class="field">Contraseña actual<input type="password" name="current" autocomplete="current-password" aria-describedby="pw-error" required></label>
+        <label class="field">Contraseña nueva<input type="password" name="next" autocomplete="new-password" minlength="8" maxlength="200" aria-describedby="pw-help pw-error" required><small id="pw-help">Al menos 8 caracteres. Una frase larga es más segura y fácil de recordar.</small></label>
+        <label class="field">Repite la contraseña nueva<input type="password" name="again" autocomplete="new-password" aria-describedby="pw-error" required></label>
+        <label class="show"><input type="checkbox" id="pw-show">Mostrar contraseñas</label>
+        <p id="pw-error" class="error" role="alert"></p>
+        <button class="primary">Cambiar contraseña</button>
+        <p class="muted" id="pw-changed"></p>
+      </form>
+      <div>
+        <h2>Sesiones abiertas</h2>
+        <ul id="sessions" class="items"></ul>
+        <div class="actions"><button type="button" id="close-others">Cerrar las demás</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="panel-aspecto" role="tabpanel" aria-labelledby="tab-aspecto" hidden>
+  <div class="segments sub" role="tablist" aria-label="Apartados de aspecto">
+    <button type="button" role="tab" id="tab-tema" aria-controls="panel-tema">Tema</button>
+    <button type="button" role="tab" id="tab-ubicacion" aria-controls="panel-ubicacion">Ubicación</button>
+    <button type="button" role="tab" id="tab-puertos" aria-controls="panel-puertos">Puertos</button>
+  </div>
+  <section id="panel-tema" role="tabpanel" aria-labelledby="tab-tema" tabindex="0" hidden>
+    <form id="theme-form">
+      <div class="theme looks">
+        <div>
+          <fieldset class="themes" id="themes"><legend>Tema</legend></fieldset>
+          <h2>Colores</h2>
+          <div id="colors"></div>
+          <p id="contrast" class="error" role="status"></p>
+          <div class="actions">
+            <button class="primary">Guardar</button>
+            <button type="button" id="reset">Volver a los colores del tema</button>
+          </div>
+        </div>
+        <div>
+          <h2>Así se verá</h2>
+          <div class="preview" aria-hidden="true">
+            <p class="sample-n"><strong>1.284</strong> intentos de acceso, <a>de 96 IP</a></p>
+            <div id="map"></div>
+            <div class="shelf"><span>Ejemplo</span><span>320</span><i style="width:100%"></i><span>Ejemplo</span><span>140</span><i style="width:44%"></i></div>
+          </div>
+          <p class="muted">Datos de ejemplo. Hasta que guardes, el cambio solo se ve en esta página.</p>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <section id="panel-puertos" role="tabpanel" aria-labelledby="tab-puertos" tabindex="0" hidden>
+    <form id="ports-form" novalidate>
+      <h2>Nombres de puertos</h2>
+      <label class="field">Tus servicios, uno por línea<textarea name="names" rows="6" spellcheck="false" autocapitalize="off" placeholder="1443 WireGuard" aria-describedby="ports-help ports-error"></textarea><small id="ports-help">El número y un nombre, por ejemplo 1443 WireGuard. Sirve para reconocer los que no usan su puerto habitual; los conocidos ya tienen nombre.</small></label>
+      <p id="ports-error" class="error" role="alert"></p>
+      <button class="primary">Guardar</button>
+    </form>
+  </section>
+  <section id="panel-ubicacion" role="tabpanel" aria-labelledby="tab-ubicacion" tabindex="0" hidden>
+    <div class="theme">
+      <div class="column">
+        <form id="find-form">
+          <h2>Dónde están tus entradas</h2>
+          <div id="place-mode"></div>
+          <div id="place-entry"></div>
+          <p id="place-now" role="status"></p>
+          <label class="field">Dirección o lugar<input name="q" type="search" autocomplete="street-address" maxlength="200" aria-describedby="find-help find-error" required><small id="find-help">Calle, número y población. La busca OpenStreetMap, que recibe lo que escribas.</small></label>
+          <p id="find-error" class="error" role="alert"></p>
+          <button>Buscar</button>
+          <ul id="found" class="items" aria-label="Resultados"></ul>
+        </form>
+        <form id="place-form">
+          <input type="hidden" name="draft">
+          <label class="field">Coordenadas<input name="coords" autocomplete="off" autocapitalize="off" aria-describedby="coords-help coords-error"><small id="coords-help">Latitud y longitud, por ejemplo 40.4168, -3.7038. También valen copiadas de Google Maps.</small></label>
+          <p id="coords-error" class="error" role="alert"></p>
+          <div class="actions">
+            <button class="primary">Guardar</button>
+            <button type="button" id="place-auto">Usar la automática</button>
+          </div>
+        </form>
+      </div>
+      <div>
+        <div id="street" class="street" role="application" aria-label="Mapa de calles para situar la entrada"></div>
+        <p class="muted" style="margin-top:10px">Pulsa en el mapa o arrastra la marca hasta el sitio exacto. La ubicación se guarda solo en tu Radar.</p>
+      </div>
+    </div>
+  </section>
+
+  </section>
+
+  <section id="panel-proteccion" role="tabpanel" aria-labelledby="tab-proteccion" hidden>
+  <div class="segments sub" role="tablist" aria-label="Apartados de protección">
+    <button type="button" role="tab" id="tab-bloqueo" aria-controls="panel-bloqueo">Bloqueo automático</button>
+    <button type="button" role="tab" id="tab-listas" aria-controls="panel-listas">Listas</button>
+    <button type="button" role="tab" id="tab-deteccion" aria-controls="panel-deteccion">Detección</button>
+    <button type="button" role="tab" id="tab-avisos" aria-controls="panel-avisos">Avisos</button>
+    <button type="button" role="tab" id="tab-reputacion" aria-controls="panel-reputacion">Reputación</button>
+  </div>
+  <section id="panel-listas" role="tabpanel" aria-labelledby="tab-listas" tabindex="0" hidden>
+    <p class="intro">De dónde se descarga cada lista pública de IP que atacan. Se activan, y se elige dónde bloquean, en <a href="/blocks#listas">Bloqueos</a>.</p>
+    <div class="duo">
+      <div>
+        <h2>Tus listas</h2>
+        <label class="switch"><input type="checkbox" role="switch" id="feeds-auto" checked><span>Actualizarlas solas</span><small>Cada 12 horas. La que falle se vuelve a probar cada hora.</small></label>
+        <div class="feeds-now"><p id="feeds-sum" role="status"></p><button type="button" id="feeds-update">Actualizar ahora</button></div>
+        <p id="feeds-error" class="error" role="alert"></p>
+        <ul id="feeds" class="items"></ul>
+        <p id="feeds-gone" class="muted" hidden></p>
+      </div>
+      <form id="feed-form" novalidate>
+        <h2>Añadir una lista</h2>
+        <label class="field">Nombre<input name="name" autocomplete="off" maxlength="40" aria-describedby="feed-error"></label>
+        <label class="field">Dirección<input name="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1000" placeholder="https://" aria-describedby="feed-help feed-error"></label>
+        <label class="field">Descripción (opcional)<input name="what" autocomplete="off" maxlength="160"></label>
+        <small id="feed-help">Un fichero de texto con una IP, red o tramo por línea, sin comprimir. Radar la descarga ahora para comprobarla y la deja en observación.</small>
+        <p id="feed-error" class="error" role="alert"></p>
+        <button class="primary">Comprobar y añadir</button>
+      </form>
+    </div>
+  </section>
+  <section id="panel-deteccion" role="tabpanel" aria-labelledby="tab-deteccion" tabindex="0" hidden>
+    <p class="intro">CrowdSec apunta una detección cuando una IP pasa de estos límites en tu router. Con números más bajos detecta antes, pero también a quien solo pasaba por ahí.</p>
+    <p id="tune-note" class="tune-note" hidden></p>
+    <form id="tune-form" novalidate>
+      <div id="tune-rules" class="tune-rules"></div>
+      <p class="muted">Al guardar, CrowdSec lo comprueba y se recarga. Tarda unos segundos, y lo que tuviera a medio contar empieza de cero.</p>
+      <p id="tune-error" class="error" role="alert"></p>
+      <div class="actions"><button class="primary">Guardar</button><button type="button" id="tune-reset" hidden>Volver a los iniciales</button></div>
+    </form>
+  </section>
+  <section id="panel-avisos" role="tabpanel" aria-labelledby="tab-avisos" tabindex="0" hidden>
+    <div class="duo">
+      <form id="alerts-form">
+        <h2>Cuándo avisar</h2>
+        <div class="notice" id="n-silent"><label class="switch"><input type="checkbox" role="switch" name="silent"><span>Una entrada deja de dar señales</span><small>También avisa cuando vuelve.</small></label><div id="silent-entries"></div></div>
+        <div class="notice" id="n-peak"><label class="switch"><input type="checkbox" role="switch" name="peak"><span>Hay un pico de intentos</span><small>Compara los últimos 10 minutos con la media del último día. Cada entrada se vigila por separado y el aviso dice cuál es. Como mucho, uno cada 3 horas por entrada.</small></label></div>
+        <div class="notice"><label class="switch"><input type="checkbox" role="switch" name="exposure"><span>Se abre un puerto nuevo</span><small id="exposure-help"></small></label></div>
+        <div class="notice" id="n-lists"><label class="switch"><input type="checkbox" role="switch" name="lists"><span>Una lista que bloquea deja de actualizarse</span><small>Sigue bloqueando con lo último que se descargó, que cada día dice menos de quién ataca ahora.</small></label></div>
+        <div class="notice"><label class="switch"><input type="checkbox" role="switch" name="weekly"><span>Resumen semanal</span><small>Los lunes a las 9:00, con un apartado por entrada.</small></label></div>
+        <button class="primary">Guardar</button>
+      </form>
+      <div>
+        <h2>Telegram</h2>
+        <p id="telegram" role="status">Comprobando la conexión…</p>
+        <div class="actions" style="margin-top:16px"><button type="button" id="test" disabled>Enviar mensaje de prueba</button></div>
+        <details id="tg-setup" class="more">
+          <summary>Configurar el bot</summary>
+          <ol class="steps">
+            <li>En Telegram, abre <a href="https://t.me/BotFather" target="_blank" rel="noreferrer">@BotFather</a>, envía <code>/newbot</code> y copia el token que te da.</li>
+            <li>Abre tu bot nuevo y pulsa Iniciar. Para recibir los avisos en un grupo, añádelo al grupo y escribe algo.</li>
+            <li>Pega aquí el token, busca tus chats y elige dónde quieres los avisos.</li>
+          </ol>
+          <form id="tg-form" novalidate>
+            <label class="field">Token del bot<input type="password" name="token" autocomplete="off" spellcheck="false" aria-describedby="tg-token-help tg-token-error"><small id="tg-token-help"></small></label>
+            <p id="tg-token-error" class="error" role="alert"></p>
+            <button type="button" id="tg-find">Buscar mis chats</button>
+            <ul id="tg-chats" class="items" aria-label="Chats encontrados"></ul>
+            <label class="field">Chat que recibe los avisos<input name="chat" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="tg-chat-help tg-chat-error"><small id="tg-chat-help">Su número, por ejemplo 123456789 (los grupos empiezan por -100), o el @nombre de un canal.</small></label>
+            <p id="tg-chat-error" class="error" role="alert"></p>
+            <label class="field">Tema del grupo (opcional)<input name="thread" inputmode="numeric" autocomplete="off" aria-describedby="tg-thread-help tg-thread-error"><small id="tg-thread-help">Solo si el grupo está dividido en temas.</small></label>
+            <p id="tg-thread-error" class="error" role="alert"></p>
+            <label class="switch"><input type="checkbox" role="switch" name="quiet"><span>Avisar sin sonido</span></label>
+            <p id="tg-error" class="error" role="alert"></p>
+            <div class="actions"><button class="primary">Guardar</button><button type="button" id="tg-reset" hidden></button></div>
+          </form>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section id="panel-reputacion" role="tabpanel" aria-labelledby="tab-reputacion" tabindex="0" hidden>
+    <p class="intro">La página de cada IP ya consulta DShield, Spamhaus, Tor, IPsum y otras cinco listas de atacantes. AbuseIPDB y VirusTotal dicen más, pero piden una clave gratuita a tu nombre.</p>
+    <div class="duo">
+      <form id="key-abuseipdb" class="key" data-name="abuseipdb" novalidate>
+        <h2>AbuseIPDB</h2>
+        <p>Denuncias de administradores de todo el mundo y un porcentaje de probabilidad de abuso. Hasta 1.000 consultas al día.</p>
+        <ol class="steps">
+          <li>Crea una cuenta en <a href="https://www.abuseipdb.com/register" target="_blank" rel="noreferrer">abuseipdb.com</a>.</li>
+          <li>En <a href="https://www.abuseipdb.com/account/api" target="_blank" rel="noreferrer">Account, API</a>, pulsa Create Key y copia la clave.</li>
+        </ol>
+        <label class="field">Clave<input type="password" name="key" autocomplete="off" spellcheck="false" aria-describedby="abuseipdb-help abuseipdb-error"><small id="abuseipdb-help"></small></label>
+        <p id="abuseipdb-error" class="error" role="alert"></p>
+        <div class="actions"><button class="primary">Guardar</button><button type="button" class="drop" hidden>Quitar</button></div>
+      </form>
+      <form id="key-virustotal" class="key" data-name="virustotal" novalidate>
+        <h2>VirusTotal</h2>
+        <p>Qué opinan de la IP unos 90 antivirus, como Fortinet o AlphaSOC. Hasta 500 consultas al día y 4 por minuto.</p>
+        <ol class="steps">
+          <li>Crea una cuenta en <a href="https://www.virustotal.com/gui/join-us" target="_blank" rel="noreferrer">virustotal.com</a>.</li>
+          <li>Pulsa tu nombre, arriba a la derecha, entra en <a href="https://www.virustotal.com/gui/my-apikey" target="_blank" rel="noreferrer">API key</a> y copia la clave.</li>
+        </ol>
+        <label class="field">Clave<input type="password" name="key" autocomplete="off" spellcheck="false" aria-describedby="virustotal-help virustotal-error"><small id="virustotal-help"></small></label>
+        <p id="virustotal-error" class="error" role="alert"></p>
+        <div class="actions"><button class="primary">Guardar</button><button type="button" class="drop" hidden>Quitar</button></div>
+      </form>
+    </div>
+    <p class="muted intro">Solo reciben la IP que abres, nunca datos tuyos. La respuesta se guarda un día para no gastar consultas.</p>
+  </section>
+
+  <section id="panel-bloqueo" role="tabpanel" aria-labelledby="tab-bloqueo" tabindex="0" hidden>
+    <div class="duo">
+      <form id="auto-form">
+        <h2>Bloqueo automático</h2>
+        <label class="switch"><input type="checkbox" role="switch" name="on"><span>Bloquear lo que CrowdSec detecte</span><small>Los bloqueos manuales funcionan igual, esté activado o no.</small></label>
+        <div id="auto-entries" class="field"></div>
+        <div id="auto-level"></div>
+        <div id="auto-duration"></div>
+        <p id="auto-preview" class="muted" role="status"></p>
+        <button class="primary">Guardar</button>
+      </form>
+      <div>
+        <h2>Nunca bloquear</h2>
+        <form id="allow-form">
+          <div class="two">
+            <label class="field">IP o rango<input name="value" autocomplete="off" autocapitalize="off" aria-describedby="allow-help allow-error" required></label>
+            <label class="field">Nota (opcional)<input name="note" autocomplete="off" maxlength="60" placeholder="Trabajo"></label>
+          </div>
+          <small id="allow-help">Vale para los bloqueos automáticos y los manuales, en todas las entradas. Tus IP públicas se detectan solas y se siguen cuando cambian.</small>
+          <p id="allow-error" class="error" role="alert"></p>
+          <button>Añadir</button>
+        </form>
+        <ul id="allow" class="items"></ul>
+      </div>
+    </div>
+  </section>
+
+  </section>
+
+  <section id="panel-sistema" role="tabpanel" aria-labelledby="tab-sistema" hidden>
+  <div class="segments sub" role="tablist" aria-label="Apartados del sistema">
+    <button type="button" role="tab" id="tab-estado" aria-controls="panel-estado">Estado</button>
+    <button type="button" role="tab" id="tab-general" aria-controls="panel-general">General</button>
+    <button type="button" role="tab" id="tab-guardado" aria-controls="panel-guardado">Conservación</button>
+    <button type="button" role="tab" id="tab-entradas" aria-controls="panel-entradas">Entradas</button>
+    <button type="button" role="tab" id="tab-crowdsec" aria-controls="panel-crowdsec">CrowdSec</button>
+    <button type="button" role="tab" id="tab-base" aria-controls="panel-base">Base de datos</button>
+  </div>
+    <section id="panel-general" role="tabpanel" aria-labelledby="tab-general" tabindex="0" hidden>
+    <div class="duo">
+      <form id="system-form" novalidate>
+        <h2>Zona horaria</h2>
+        <label class="field">Zona<select name="zone" aria-describedby="zone-help zone-error"></select><small id="zone-help">Con ella se cuentan los días y se escriben las horas en Radar y en sus avisos. Los totales de días ya guardados no se recalculan.</small></label>
+        <p id="zone-error" class="error" role="alert"></p>
+        <h2 style="margin-top:32px">Nombres para entrar</h2>
+        <label class="field">Uno por línea (opcional)<textarea name="hosts" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="radar.ejemplo.net" aria-describedby="hosts-help hosts-error"></textarea><small id="hosts-help">Los que usas para abrir Radar a través de un proxy o de tu DNS. Por la IP y por nombres de la red local, como nas o nas.local, se entra siempre.</small></label>
+        <p id="hosts-error" class="error" role="alert"></p>
+        <button class="primary">Guardar</button>
+      </form>
+      <form id="geo-form" novalidate>
+        <h2>Base de geolocalización</h2>
+        <p class="muted">Dice de qué país, ciudad y operador es cada IP. DB-IP publica una nueva cada mes.</p>
+        <ul id="geo-now" class="items"></ul>
+        <div id="geo-job" class="job" hidden><progress id="geo-bar" max="100" aria-labelledby="geo-step"></progress><p class="muted"><span id="geo-step" role="status"></span> <span id="geo-count"></span></p></div>
+        <p id="geo-error" class="error" role="alert"></p>
+        <button type="button" id="geo-update">Actualizar ahora</button>
+        <label class="switch"><input type="checkbox" role="switch" name="auto"><span>Actualizarla sola cada mes</span><small>Cuando salga la nueva. Son unos 65 MB, y no hay que reiniciar nada.</small></label>
+        <button class="primary">Guardar</button>
+      </form>
+    </div>
+    </section>
+    <section id="panel-crowdsec" role="tabpanel" aria-labelledby="tab-crowdsec" tabindex="0" hidden>
+    <div class="duo">
+      <form id="lapi-form" novalidate>
+        <h2>Conexión con CrowdSec</h2>
+        <label class="field">Dirección<input name="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" placeholder="http://crowdsec:8080" aria-describedby="lapi-url-help lapi-url-error"><small id="lapi-url-help">La de su API. En la instalación normal es http://crowdsec:8080.</small></label>
+        <p id="lapi-url-error" class="error" role="alert"></p>
+        <label class="field">Usuario<input name="login" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="128" aria-describedby="lapi-login-error"></label>
+        <p id="lapi-login-error" class="error" role="alert"></p>
+        <label class="field">Contraseña<input type="password" name="password" autocomplete="off" maxlength="500" aria-describedby="lapi-password-help lapi-password-error"><small id="lapi-password-help"></small></label>
+        <p id="lapi-password-error" class="error" role="alert"></p>
+        <label class="field">Métricas (opcional)<input name="metrics" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" aria-describedby="lapi-metrics-help lapi-metrics-error"><small id="lapi-metrics-help">Con ellas Radar sabe qué registros lee CrowdSec. Vacía, las busca en el puerto 6060 del mismo equipo.</small></label>
+        <p id="lapi-metrics-error" class="error" role="alert"></p>
+        <p id="lapi-error" class="error" role="alert"></p>
+        <div class="actions"><button class="primary">Guardar y conectar</button><button type="button" id="lapi-test">Comprobar</button></div>
+      </form>
+      <div>
+        <h2>En uso ahora</h2>
+        <ul id="lapi-now" class="items"></ul>
+        <details class="more" id="lapi-new"><summary>Dar de alta a Radar en CrowdSec</summary>
+          <p>Ejecuta esto en el servidor. Pide una contraseña: invéntala y escríbela también aquí.</p>
+          <pre class="log" tabindex="0">docker exec -it crowdsec cscli machines add radar-web --interactive --force -f /dev/null</pre>
+          <p class="muted">Si ya existía, le cambia la contraseña.</p>
+        </details>
+        <form id="console-form" novalidate>
+          <h2 style="margin-top:36px">Consola de CrowdSec</h2>
+          <label class="switch"><input type="checkbox" role="switch" name="console"><span>Enlazar la consola desde Radar</span></label>
+          <label class="field">Puerto o dirección<input name="at" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" aria-describedby="at-help at-error"><small id="at-help">Un puerto si está en el mismo equipo que Radar, como 8121, o su dirección completa si está en otro sitio. Esto cambia el enlace, no la consola.</small></label>
+          <p id="at-error" class="error" role="alert"></p>
+          <button class="primary">Guardar</button>
+        </form>
+      </div>
+    </div>
+    </section>
+    <div class="duo" id="panel-guardado" role="tabpanel" aria-labelledby="tab-guardado" tabindex="0" hidden>
+      <form id="data-form">
+        <h2>Cuánto se guarda</h2>
+        <div id="retention"></div>
+        <p class="muted">Pasado ese tiempo se borra el detalle de cada intento.</p>
+        <div id="totals"></div>
+        <p class="muted">Los totales sirven para los periodos largos. Las notas y la lista de IP se conservan siempre.</p>
+        <button class="primary">Guardar</button>
+        <ul id="space" class="items"></ul>
+      </form>
+      <div>
+      <form id="keep-form" novalidate>
+        <h2>Alertas de CrowdSec</h2>
+        <p id="keep-note" class="tune-note" hidden></p>
+        <div id="keep-days"></div>
+        <div id="keep-items"></div>
+        <p class="muted">Son las que enseña su consola, con los registros que las causaron. Al guardar, CrowdSec se recarga.</p>
+        <p id="keep-error" class="error" role="alert"></p>
+        <div class="actions"><button class="primary">Guardar</button><button type="button" id="keep-reset" hidden>Volver a lo inicial</button></div>
+      </form>
+      <form id="export-form" class="next">
+        <h2>Exportar a CSV</h2>
+        <div id="export-what"></div>
+        <div id="export-days"></div>
+        <button>Descargar</button>
+        <p class="muted">Se abre directamente en Excel.</p>
+      </form>
+      </div>
+    </div>
+
+    <section id="panel-entradas" role="tabpanel" aria-labelledby="tab-entradas" tabindex="0" hidden>
+    <div id="entry-index">
+      <h2 data-help="entradas">Por dónde llega Internet</h2>
+      <p class="intro">Cada sitio abierto a Internet es una entrada: un router, un proxy inverso, un honeypot. En cada una se configura de dónde salen sus registros y qué corta a los bloqueados. El mapa se abre con la primera.</p>
+      <ul id="entry-list" class="entry-cards"></ul>
+      <div class="actions" style="margin-top:18px"><a class="button primary" href="#entrada=nueva">Añadir</a></div>
+      <div id="entry-loose" hidden>
+        <h3 style="margin-top:32px">Registros sin entrada</h3>
+        <p class="muted">CrowdSec los lee, pero no son de ninguna entrada.</p>
+        <ul id="entry-sources" class="items"></ul>
+      </div>
+    </div>
+    <div id="entry-page" hidden>
+      <p><a href="#entradas">Volver a Entradas</a></p>
+      <h2 id="entry-title" tabindex="-1"></h2>
+      <div class="segments sub" id="entry-tabs" role="tablist" aria-label="Apartados de la entrada">
+        <button type="button" role="tab" id="tab-e-datos" aria-controls="panel-e-datos">Datos</button>
+        <button type="button" role="tab" id="tab-e-registros" aria-controls="panel-e-registros">Registros</button>
+        <button type="button" role="tab" id="tab-e-bloqueos" aria-controls="panel-e-bloqueos">Bloqueos</button>
+      </div>
+      <section id="panel-e-datos" role="tabpanel" aria-labelledby="tab-e-datos" tabindex="0">
+        <form id="entry-form" novalidate>
+          <div class="duo">
+            <div class="fields">
+              <label class="field">Nombre<input name="name" maxlength="40" autocomplete="off" aria-describedby="entry-error"></label>
+              <label class="field">Programa que escribe el registro<select name="software"></select></label>
+              <label class="field">Red o dirección (opcional)<input name="network" maxlength="60" autocomplete="off" aria-describedby="network-help"><small id="network-help">Para reconocerla, por ejemplo 192.168.1.1.</small></label>
+              <label class="field">Su IP pública<select name="how" aria-describedby="ip-now"></select><small id="ip-now"></small></label>
+              <label class="field" id="ip-name" hidden>Dominio<input name="host" maxlength="253" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="casa.ejemplo.net" aria-describedby="host-help entry-error"><small id="host-help">El de tu DNS dinámico. No sirve si pasa por un intermediario como Cloudflare: saldría la IP del intermediario.</small></label>
+              <div id="entry-color"></div>
+              <div id="entry-icon" class="field"></div>
+            </div>
+            <div class="fields">
+              <label class="field">Registros, uno por línea<textarea name="match" rows="3" spellcheck="false" autocapitalize="off" aria-describedby="match-help entry-error"></textarea><small id="match-help">La ruta tal como la ve CrowdSec. El * vale por cualquier texto.</small></label>
+              <label class="field">Notas (opcional)<textarea name="notes" rows="3" maxlength="1000" aria-describedby="notes-help"></textarea><small id="notes-help">Solo se ven aquí.</small></label>
+              <details class="more" id="entry-recipe"><summary>Cómo hacer que CrowdSec la lea</summary><div id="entry-steps" class="recipe"></div></details>
+            </div>
+          </div>
+          <p id="entry-error" class="error" role="alert"></p>
+          <button class="primary">Guardar</button>
+        </form>
+      </section>
+      <section id="panel-e-registros" role="tabpanel" aria-labelledby="tab-e-registros" tabindex="0" hidden>
+    <div class="duo" id="logs-main" hidden>
+      <form id="source-form" novalidate>
+        <h2>Cómo llegan a Radar</h2>
+        <div id="source-mode"></div>
+        <p id="source-net" class="muted"></p>
+        <div id="source-file" class="field">
+          <label class="field">Fichero<select name="file" aria-describedby="file-help file-error"></select></label>
+          <small id="file-help">Se leen los de la carpeta «entrada» de Radar. Lo que ya estaba escrito no se importa.</small>
+        </div>
+        <p id="file-error" class="error" role="alert"></p>
+        <h3>Cómo se leen</h3>
+        <label class="field">Marca de los intentos<input name="prefix" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="29" aria-describedby="prefix-help prefix-error"><small id="prefix-help">El texto que la regla del firewall pone en cada intento (<code>--log-prefix</code>). Las líneas sin ella se ignoran.</small></label>
+        <p id="prefix-error" class="error" role="alert"></p>
+        <label class="field">Hora de los registros<select name="tz" aria-describedby="tz-help tz-error"></select><small id="tz-help">La zona del reloj del router. Solo cuenta si la línea no la indica.</small></label>
+        <p id="tz-error" class="error" role="alert"></p>
+        <div class="actions"><button class="primary">Guardar</button><button type="button" id="source-reset" hidden>Volver al inicial</button></div>
+      </form>
+      <div>
+        <h2>Qué está llegando</h2>
+        <p id="reading" role="status">Comprobando…</p>
+        <ul id="reading-list" class="items"></ul>
+        <div id="sample" hidden><h3>Última línea</h3><p class="log" id="sample-line"></p></div>
+        <div id="senders-box" class="block">
+          <h2 style="margin-top:32px">Quién puede enviar registros</h2>
+          <p id="senders-help" class="muted"></p>
+          <ul id="senders" class="items"></ul>
+          <form id="senders-form" novalidate>
+            <label class="field">Otra IP o rango<input name="value" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="192.168.1.1" aria-describedby="senders-error"></label>
+            <p id="senders-error" class="error" role="alert"></p>
+            <button>Admitir</button>
+          </form>
+        </div>
+        <details class="more" id="router-help">
+          <summary>Preparar un router OpenWrt</summary>
+          <p>Ejecuta esto en el router para que envíe aquí sus registros:</p>
+          <pre class="log" id="cmd-send" tabindex="0"></pre>
+          <p>Y esto para que anote cada conexión nueva que llega de Internet:</p>
+          <pre class="log" id="cmd-rule" tabindex="0"></pre>
+          <p class="muted">La regla se pierde al reiniciar: añádela a <code>/etc/firewall.user</code>. Otros routers sirven si anotan los intentos con el formato de iptables o nftables (<code>SRC= DST= PROTO= DPT=</code>).</p>
+        </details>
+      </div>
+    </div>
+        <form id="logs-form" class="guard" novalidate hidden>
+          <h2>Qué lee CrowdSec</h2>
+          <p id="logs-note" class="tune-note" hidden></p>
+          <label class="switch"><input type="checkbox" role="switch" name="on"><span>Leer los registros de esta entrada</span><small id="logs-needs"></small></label>
+          <div id="logs-choice" class="block">
+            <label class="field">Carpeta<select name="folder" aria-describedby="logs-found logs-folder-error"></select><small id="logs-found"></small></label>
+            <p id="logs-folder-error" class="error" role="alert"></p>
+            <label class="field">Ficheros, uno por línea<textarea name="files" rows="3" spellcheck="false" autocapitalize="off" aria-describedby="logs-files-help logs-files-error"></textarea><small id="logs-files-help">Dentro de esa carpeta. El * vale por cualquier texto.</small></label>
+            <p id="logs-files-error" class="error" role="alert"></p>
+            <details class="more"><summary>La carpeta no aparece</summary><div id="logs-steps" class="recipe"></div></details>
+          </div>
+          <p id="logs-error" class="error" role="alert"></p>
+          <div class="actions"><button class="primary">Guardar</button><button type="button" id="logs-reset" hidden>Volver a lo inicial</button></div>
+        </form>
+        <div class="logs-read">
+          <h2>Lo que lee CrowdSec</h2>
+          <ul id="entry-read" class="items"></ul>
+          <p id="entry-read-note" class="muted" hidden></p>
+        </div>
+      </section>
+      <section id="panel-e-bloqueos" role="tabpanel" aria-labelledby="tab-e-bloqueos" tabindex="0" hidden>
+        <form id="guard-form" class="guard">
+          <ul class="items" id="guard-state"></ul>
+          <label class="switch"><input type="checkbox" role="switch" name="guard"><span>Usarla en el bloqueo automático</span><small id="guard-help"></small></label>
+          <button class="primary">Guardar</button>
+        </form>
+    <div class="duo" id="guard-router" hidden>
+      <form id="router-form" novalidate>
+        <h2>Países y operadores</h2>
+        <p class="intro">El router recoge de Radar la lista de países y operadores bloqueados, cada minuto y con una clave propia.</p>
+        <ul id="router-now" class="items"></ul>
+        <p id="router-error" class="error" role="alert"></p>
+        <button id="router-make"></button>
+      </form>
+      <div id="router-key" class="recipe" hidden>
+        <h2>Ponla en el router</h2>
+        <p id="router-why"></p>
+        <pre class="log" id="router-cmd" tabindex="0"></pre>
+        <p class="muted">La clave va dentro de la orden y no se vuelve a enseñar. Si la pierdes, crea otra.</p>
+      </div>
+    </div>
+    <div class="duo" id="guard-gate" hidden>
+      <div>
+        <h2>Filtro en Nginx Proxy Manager</h2>
+        <p class="intro">El proxy consulta la lista de Radar y corta a quien esté bloqueado antes de que llegue a tus sitios. No cambia ningún puerto ni toca el cortafuegos del servidor.</p>
+        <ul id="gate-checks" class="items checks"></ul>
+        <details class="more"><summary>Instalar el filtro</summary><div id="gate-steps" class="recipe"></div></details>
+      </div>
+      <form id="gate-form" novalidate>
+        <h2>Ajustes del filtro</h2>
+        <label class="switch"><input type="checkbox" role="switch" name="on"><span>Aplicar los bloqueos</span><small>Si lo apagas, el proxy deja pasar a todos en unos segundos, sin reiniciar nada.</small></label>
+        <label class="field">Carpeta de configuración del proxy<input name="folder" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="/opt/nginx-pm/config" aria-describedby="gate-folder gate-error"><small id="gate-folder">La ruta en el servidor, la que el contenedor ve como <code>/config</code>.</small></label>
+        <label class="field">Nombre del contenedor<input name="container" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="gate-error"></label>
+        <label class="switch"><input type="checkbox" role="switch" name="early" aria-controls="gate-ports"><span data-help="temprano">Cortar antes del cifrado</span><small>Opción avanzada. El bloqueado tampoco ve el certificado, pero hay que mover un puerto interno del proxy y recrear su contenedor.</small></label>
+        <div id="gate-ports" class="block" hidden>
+        <label class="field">Puerto por el que llega Internet<input name="port" type="number" min="1024" max="65535" inputmode="numeric" aria-describedby="gate-port gate-error"><small id="gate-port">El HTTPS que ya usa el contenedor por dentro. Lo que apunta a él no cambia.</small></label>
+        <label class="field">Puerto interno de los sitios<input name="inner" type="number" min="1024" max="65535" inputmode="numeric" aria-describedby="gate-inner gate-error"><small id="gate-inner">Uno libre. Ahí pasa el HTTPS del proxy, detrás del filtro.</small></label>
+        </div>
+        <details class="more" id="early-help" hidden><summary>Qué hay que cambiar en el proxy</summary><div id="early-steps" class="recipe"></div></details>
+        <p id="gate-error" class="error" role="alert"></p>
+        <button class="primary">Guardar</button>
+      </form>
+    </div>
+      </section>
+    </div>
+    </section>
+
+    <div class="duo" id="panel-base" role="tabpanel" aria-labelledby="tab-base" tabindex="0" hidden>
+      <form id="db-form" novalidate>
+        <h2>Conexión a PostgreSQL</h2>
+        <div class="pair">
+          <label class="field">IP o nombre de host<input name="host" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="host-error"></label>
+          <label class="field">Puerto<input name="port" inputmode="numeric" autocomplete="off" aria-describedby="port-error"></label>
+        </div>
+        <p id="host-error" class="error" role="alert"></p><p id="port-error" class="error" role="alert"></p>
+        <label class="field">Base de datos<input name="database" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="database-error"></label>
+        <p id="database-error" class="error" role="alert"></p>
+        <label class="field">Usuario<input name="user" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="user-error"></label>
+        <p id="user-error" class="error" role="alert"></p>
+        <label class="field">Contraseña<input type="password" name="password" autocomplete="off" aria-describedby="db-password-help password-error"><small id="db-password-help">Déjala vacía para seguir con la guardada.</small></label>
+        <p id="password-error" class="error" role="alert"></p>
+        <div id="db-ssl"></div>
+        <p id="ssl-error" class="error" role="alert"></p>
+        <label class="field" id="db-ca" hidden>Certificado de tu autoridad (opcional)<textarea name="ca" rows="4" spellcheck="false" autocapitalize="off" placeholder="-----BEGIN CERTIFICATE-----" aria-describedby="ca-help ca-error"></textarea><small id="ca-help">Solo si lo has firmado tú. Con uno de una autoridad conocida, como Let’s Encrypt, déjalo vacío.</small></label>
+        <p id="ca-error" class="error" role="alert"></p>
+        <label class="field">Conexiones simultáneas<input name="max" inputmode="numeric" autocomplete="off" aria-describedby="max-help max-error"><small id="max-help">De 2 a 20, para la web y otras tantas para el colector. Lo normal son 6.</small></label>
+        <p id="max-error" class="error" role="alert"></p>
+        <p id="db-error" class="error" role="alert"></p>
+        <div class="actions"><button class="primary">Guardar y conectar</button><button type="button" id="db-test">Comprobar</button><button type="button" id="db-reset" hidden>Volver a la inicial</button></div>
+      </form>
+      <div>
+        <h2>En uso ahora</h2>
+        <ul id="db-now" class="items"></ul>
+        <h3 style="margin-top:28px">Antes de cambiar</h3>
+        <p>La base de datos y su usuario tienen que existir. Radar crea dentro sus tablas y no toca otras. El historial no se copia: se queda en la base de datos actual, y puedes volver a ella cuando quieras.</p>
+        <details class="more"><summary>Si Radar deja de abrirse tras un cambio</summary>
+          <p>Ejecuta esto en el servidor y volverá a la conexión con la que se instaló:</p>
+          <pre class="log" tabindex="0">docker exec radar node src/reset-config.js db</pre>
+        </details>
+      </div>
+    </div>
+
+  <section id="panel-estado" role="tabpanel" aria-labelledby="tab-estado" tabindex="0" hidden>
+    <div id="health"></div>
+    <div class="actions"><button type="button" id="refresh">Refrescar</button></div>
+  </section>
+
+  </section>
+
+  <section id="panel-acerca" role="tabpanel" aria-labelledby="tab-acerca" tabindex="0" hidden>
+    <div class="duo">
+      <div class="about">
+        <h2>Para qué sirve Radar</h2>
+        <p class="lead">Radar enseña quién llama a la puerta de tu red desde Internet y te deja cerrársela.</p>
+        <p>Cualquier conexión recibe cada día cientos o miles de intentos de acceso, casi siempre de programas que recorren Internet buscando equipos mal protegidos. Tus puntos de entrada (router, proxy inverso, etc.) los rechazan sin decir nada. Radar los registra, los sitúa en el mapa y te permite bloquear a quien insista.</p>
+        <h3>Cómo funciona</h3>
+        <ol class="steps">
+          <li>Cada punto de entrada anota quién llega de fuera. Un router envía esos registros a Radar; un proxy inverso los deja en ficheros.</li>
+          <li>El colector interpreta los que recibe, averigua de qué país y operador viene cada uno y lo guarda en PostgreSQL.</li>
+          <li>CrowdSec analiza los registros de todos los puntos de entrada y detecta a quien explora puertos, busca fallos o insiste.</li>
+          <li>Cuando bloqueas una IP, a mano o de forma automática, los puntos de entrada descartan todo lo que envíe. Con un país o un operador entero, descartan las conexiones nuevas que empiecen allí.</li>
+        </ol>
+        <h3>Privacidad</h3>
+        <p>Todo se guarda en tu servidor. Radar solo pregunta fuera al abrir la página de una IP, al usar el mapa de calles para situar tus entradas (OpenStreetMap ve la zona que miras), al enviar avisos por Telegram y, cada cinco minutos, para saber cuál es tu IP pública: Cloudflare, Amazon e ipify ven la dirección desde la que se pregunta, nada más.</p>
+        <h3>Hecho con</h3>
+        <p class="muted"><a href="https://nodejs.org" target="_blank" rel="noreferrer">Node.js</a>, <a href="https://www.postgresql.org" target="_blank" rel="noreferrer">PostgreSQL</a>, <a href="https://www.crowdsec.net" target="_blank" rel="noreferrer">CrowdSec</a> y <a href="https://leafletjs.com" target="_blank" rel="noreferrer">Leaflet</a>. La interfaz es HTML, CSS y JavaScript propios, sin ningún framework.</p>
+        <details class="more" id="made-with"><summary>Más</summary><dl id="components" class="components"></dl></details>
+      </div>
+      <div>
+        <h2>Versiones</h2>
+        <ol id="changelog" class="changelog"></ol>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/vendor/topojson/topojson-client.min.js"></script>
+<script type="module" src="/settings.js"></script>
+</body>
+</html>

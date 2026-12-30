@@ -1,0 +1,76 @@
+Que Radar bloquee solo a quien insiste, sin que tú tengas que mirar, y sin bloquearte a ti.
+---
+:::figura automatico Las tres preguntas antes de bloquear a alguien.
+
+Está en **Ajustes, Protección, Bloqueo automático**. Viene desactivado: mientras tanto solo se bloquea lo que tú bloquees a mano.
+
+![El bloqueo automático y la lista de lo que nunca se bloquea](proteccion.webp 1440x900)
+
+## Activarlo con cabeza
+
+1. Deja Radar funcionando un par de días sin bloquear nada.
+2. Mira en **Detecciones** quién sale. ¿Reconoces alguna IP tuya, del trabajo o de un servicio que uses?
+3. Añade esas a «Nunca bloquear».
+4. En el bloqueo automático, lee la frase «Si lo activas se bloquearán…»: dice exactamente a quién, con lo que hay ahora.
+5. Actívalo y guarda.
+
+## Cuándo bloquear
+
+| Opción | Cuándo usarla |
+|---|---|
+| A la primera detección | Si no publicas nada o solo entras tú por VPN |
+| A la segunda en 24 h | Lo recomendable para empezar |
+| A la cuarta en 24 h | Si publicas sitios con visitas de verdad |
+
+La duración va de 4 horas a 1 año. Muchas de estas IP son de conexiones que cambian de dueño, así que 24 horas o 7 días suelen bastar: si vuelve a insistir, se le vuelve a bloquear.
+
+:::nota Si desbloqueas a alguien
+Radar no vuelve a bloquearlo por lo que hizo antes. Solo cuentan las detecciones nuevas.
+:::
+
+## Cuándo salta una detección
+
+En **Ajustes, Protección, Detección** están los límites de las tres reglas de Radar para tu router.
+
+![Los límites de cada regla](deteccion.webp 1440x900)
+
+| Regla | Al principio salta con | Se descuenta uno cada |
+|---|---|---|
+| Escaneo lento | Más de 8 puertos distintos | 30 minutos |
+| Insistencia en un puerto | Más de 15 intentos al mismo | 5 minutos |
+| Puerto sensible | Más de 4 intentos a uno de la lista | 30 minutos |
+
+Piensa en un vaso con un agujero. Cada intento añade una gota y cada cierto tiempo cae una. Si el vaso rebosa, hay detección. Con menos **Intentos** se llena antes; con más minutos en **Descontar uno cada** se vacía más despacio. Debajo de cada regla, Radar escribe en una frase lo que hará con tus números.
+
+En **Puertos** de la última eliges cuáles se vigilan más. Vienen los de administración remota y bases de datos.
+
+:::consejo Cambia una cosa cada vez
+Espera un día y mira en **Detecciones** qué ha cambiado. **Volver a los iniciales** deshace todos tus cambios.
+:::
+
+Al guardar, CrowdSec comprueba el cambio antes de usarlo. Si no vale, sigue con lo que tenía. La recarga dura unos segundos, y en ellos no analiza registros; lo que estuviera a medio contar empieza de cero.
+
+## Nunca bloquear
+
+Lo que está en esta lista no se bloquea, ni a mano ni de forma automática, en ninguna entrada. Hay dos clases:
+
+- **Detectadas**: tus IP públicas. Radar las encuentra y las sigue cuando cambian. Con la rueda dentada eliges cómo se detecta cada una.
+- **Las que añades tú**: IP o rangos, con una nota para recordar de quién son. Se editan con el lápiz y se quitan con la papelera.
+
+En una instalación nueva están ya las tres redes privadas:
+
+| Rango | Quién lo usa |
+|---|---|
+| `192.168.0.0/16` | Casi todas las redes domésticas |
+| `10.0.0.0/8` | Redes de empresa y algunos routers |
+| `172.16.0.0/12` | Docker, entre otros |
+
+Se pueden quitar, pero no hay motivo para hacerlo salvo que quieras poder bloquear un equipo de tu propia red.
+
+:::consejo Si usas Tailscale
+Añade `100.64.0.0/10` con la nota «Tailscale». Si algún día dejas de usarlo, quítala.
+:::
+
+## Reputación
+
+En **Ajustes, Protección, Reputación** puedes añadir claves gratuitas de AbuseIPDB y VirusTotal. La página de cada IP dirá más cosas de ella. No afecta a los bloqueos.

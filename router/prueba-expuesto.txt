@@ -1,0 +1,38 @@
+W pppoe-wan 198.51.100.7
+L tcp 0 0 0.0.0.0:22 0.0.0.0:* LISTEN
+L tcp 0 0 127.0.0.1:631 0.0.0.0:* LISTEN
+L tcp 0 0 10.0.5.1:53 0.0.0.0:* LISTEN
+L tcp 0 0 :::443 :::* LISTEN
+L tcp 0 0 0.0.0.0:8080 0.0.0.0:* LISTEN
+L udp 0 0 0.0.0.0:51820 0.0.0.0:*
+L udp 0 0 0.0.0.0:41641 0.0.0.0:*
+L udp 0 0 0.0.0.0:67 0.0.0.0:*
+L tcp 0 0 0.0.0.0:9000 0.0.0.0:* LISTEN
+F -P INPUT DROP
+F -A INPUT -j ts-input
+F -A INPUT -i lo -m comment --comment "!fw3" -j ACCEPT
+F -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+F -A INPUT -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -j syn_flood
+F -A INPUT -i br-lan -j zone_lan_input
+F -A INPUT -i pppoe-wan -j zone_wan_input
+F -A syn_flood -m limit --limit 25/sec -j RETURN
+F -A ts-input -s 100.64.0.0/10 ! -i tailscale0 -j DROP
+F -A ts-input -i tailscale0 -j ACCEPT
+F -A ts-input -p udp -m udp --dport 41641 -j ACCEPT
+F -A zone_lan_input -j ACCEPT
+F -A input_wan_rule -m conntrack --ctstate NEW -j LOG --log-prefix "RADAR-IN " --log-level 7
+F -A zone_wan_input -m comment --comment "!fw3: Custom -j ACCEPT" -j input_wan_rule
+F -A zone_wan_input -p tcp -m multiport --dports 443,8000:8090 -m comment --comment "!fw3: web" -j ACCEPT
+F -A zone_wan_input -s 203.0.113.5/32 -p tcp -m tcp --dport 22 -j ACCEPT
+F -A zone_wan_input -p udp -m udp --dport 51820 -j ACCEPT
+F -A zone_wan_input -p tcp -m tcp --dport 9000 -m set --match-set raro src -j ACCEPT
+F -A zone_wan_input -m conntrack --ctstate DNAT -j ACCEPT
+F -A zone_wan_input -j DROP
+N -P PREROUTING ACCEPT
+N -A PREROUTING -i br-lan -j zone_lan_prerouting
+N -A PREROUTING -i pppoe-wan -j zone_wan_prerouting
+N -A zone_lan_prerouting -p tcp -m tcp --dport 81 -j DNAT --to-destination 10.0.5.9:81
+N -A zone_wan_prerouting -p tcp -m tcp --dport 8443 -m comment --comment "!fw3: nube" -j DNAT --to-destination 10.0.5.5:443
+N -A zone_wan_prerouting -p udp -m udp --dport 5000:5010 -j DNAT --to-destination 10.0.5.6
+N -A zone_wan_prerouting -j MINIUPNPD
+N -A MINIUPNPD -p tcp -m tcp --dport 32400 -j DNAT --to-destination 10.0.5.7:32400

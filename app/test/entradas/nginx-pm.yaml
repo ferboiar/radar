@@ -1,0 +1,8 @@
+# Ejemplo para crowdsec-live.sh: Nginx Proxy Manager. Cubre cada sitio publicado y las visitas sin nombre de sitio.
+filenames:
+  - /entradas/nginx-pm/*_access.log
+  # Contraseñas falladas en los sitios protegidos con una lista de acceso del panel.
+  - /entradas/nginx-pm/*_error.log
+force_inotify: true
+labels:
+  type: nginx-proxy-manager

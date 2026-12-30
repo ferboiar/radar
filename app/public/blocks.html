@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b2239">
+<title>Bloqueos · Radar</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/hanken-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/theme.css" id="theme">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><img src="/icon.svg" alt="" width="26" height="26">Radar</a>
+  <nav aria-label="Secciones"><a href="/">Mapa</a><a href="/analysis">Análisis</a><a href="/detections">Detecciones</a><a href="/blocks" aria-current="page">Bloqueos</a></nav>
+  <form id="search" action="/ip" role="search"><input id="search-ip" name="ip" type="search" placeholder="Buscar IP o red" aria-label="Buscar una IP o una red" autocomplete="off" required></form>
+  <div class="user"></div>
+</header>
+<p id="warning" class="warning" role="alert" hidden></p>
+<main>
+  <section class="band split">
+    <div>
+      <h1><strong id="count">–</strong> <span id="count-label">bloqueos activos</span></h1>
+      <p id="router" class="lead"></p>
+      <div id="tools" class="tools" hidden>
+        <input id="find" type="search" placeholder="Buscar por IP, nombre o motivo" aria-label="Buscar en los bloqueos" autocomplete="off" maxlength="80">
+        <div id="kinds" class="segments" role="group" aria-label="Qué enseñar" hidden>
+          <button type="button" data-v="">Todos</button>
+          <button type="button" data-v="ip">IP y redes</button>
+          <button type="button" data-v="zone">Países y operadores</button>
+        </div>
+        <button id="every" class="plain" type="button" hidden></button>
+      </div>
+      <ul id="blocks" class="blocks"></ul>
+      <div id="pager" class="pager" role="group" aria-label="Páginas" hidden><button id="prev" type="button">Anterior</button><span id="where" role="status"></span><button id="next" type="button">Siguiente</button></div>
+      <p><a href="/detections">Ver qué ha detectado CrowdSec</a><span id="console-link" hidden> o <a id="console" target="_blank" rel="noreferrer">abrir su consola</a></span>.</p>
+    </div>
+    <div class="paper card" id="new">
+      <h2>Nuevo bloqueo</h2>
+      <div class="segments sub" id="new-tabs" role="tablist" aria-label="Qué bloquear">
+        <button type="button" role="tab" id="tab-ip" aria-controls="panel-ip">IP o red</button>
+        <button type="button" role="tab" id="tab-varias" aria-controls="panel-varias">Varias IP</button>
+        <button type="button" role="tab" id="tab-pais" aria-controls="panel-pais">País</button>
+        <button type="button" role="tab" id="tab-operador" aria-controls="panel-operador">Operador</button>
+      </div>
+      <div id="panel-ip" role="tabpanel" aria-labelledby="tab-ip"></div>
+      <div id="panel-varias" role="tabpanel" aria-labelledby="tab-varias" hidden></div>
+      <div id="panel-pais" role="tabpanel" aria-labelledby="tab-pais" hidden></div>
+      <div id="panel-operador" role="tabpanel" aria-labelledby="tab-operador" hidden></div>
+    </div>
+  </section>
+  <section class="band advanced" id="listas">
+    <button type="button" class="fold-row" id="lists-open" aria-expanded="false" aria-controls="lists"><span class="fold-name"><b>Avanzado: listas públicas</b><small id="lists-state">Listas públicas de IP que atacan, que se actualizan solas</small></span><span class="state none" id="lists-mode">Solo observa</span></button>
+    <div id="lists" hidden>
+      <p class="lists-intro">Hay quien publica cada día las IP que están atacando en Internet. Activa una lista y Radar contará cuánto habría bloqueado. Cuando veas que merece la pena, elige dónde quieres que bloquee. <a href="/manual/bloqueos#listas-publicas" target="_blank" rel="noopener">Cómo se cuenta</a> · <a href="/settings#listas">Cambiar o añadir listas</a></p>
+      <p id="lists-error" class="error" role="alert"></p>
+      <div id="lists-sum"></div>
+      <ul id="lists-all" class="feeds"></ul>
+      <form id="lists-check" hidden>
+        <label class="field">¿Está una IP en alguna?<input name="ip" inputmode="decimal" autocomplete="off" spellcheck="false" maxlength="15" placeholder="203.0.113.7" required></label>
+        <button type="submit">Comprobar</button>
+        <p id="lists-answer" role="status"></p>
+        <small>Prueba con la de tu móvil fuera de casa: si está en una lista que bloquea, no podrías entrar desde él.</small>
+      </form>
+    </div>
+  </section>
+  <section class="band shelf">
+    <h2>Historial</h2>
+    <div class="scroll"><table id="audit" class="stack"></table></div>
+  </section>
+</main>
+<div id="bar" class="bar" role="region" aria-label="Bloqueos elegidos" hidden><span id="chosen" role="status"></span><button type="button" class="plain" id="clear">Quitar selección</button><button type="button" class="primary" id="release">Desbloquear</button></div>
+<script type="module" src="/blocks.js"></script>
+<script type="module" src="/lists.js"></script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b2239">
+<title>Radar</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/hanken-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/vendor/atlas/countries-50m.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/theme.css" id="theme">
+</head>
+<body>
+<a class="skip" href="#main">Saltar a los datos</a>
+<header class="top">
+  <a class="brand" href="/"><img src="/icon.svg" alt="" width="26" height="26">Radar</a>
+  <nav aria-label="Secciones"><a href="/" aria-current="page">Mapa</a><a href="/analysis">Análisis</a><a href="/detections">Detecciones</a><a href="/blocks">Bloqueos</a></nav>
+  <form id="search" action="/ip" role="search"><input id="search-ip" name="ip" type="search" placeholder="Buscar IP o red" aria-label="Buscar una IP o una red" autocomplete="off" required></form>
+  <div class="user"></div>
+</header>
+<div class="bar filters">
+  <div id="ranges" class="segments" role="group" aria-label="Periodo">
+    <button type="button" data-range="1h">1 hora</button>
+    <button type="button" data-range="24h">24 horas</button>
+    <button type="button" data-range="7d">7 días</button>
+    <button type="button" data-range="30d">30 días</button>
+    <button type="button" data-range="all">Todo</button>
+  </div>
+  <div id="filters" class="chips" role="group" aria-label="Filtros activos" hidden></div>
+  <div class="now">
+    <p class="from muted" id="from"></p>
+    <p id="status" class="live"></p>
+    <button id="pause" class="plain" type="button">Pausar</button>
+  </div>
+</div>
+<p id="warning" class="warning" role="alert" hidden></p>
+<main id="main" tabindex="-1">
+  <section class="hero">
+    <div class="finding">
+      <h1><strong id="t-n">–</strong> <span id="t-n-label">intentos de acceso</span></h1>
+      <p id="t-from" class="lead"></p>
+      <p id="insight"></p>
+      <p><a href="/blocks" id="t-blocks">Bloqueos</a></p>
+      <ul class="legend" aria-label="Leyenda del mapa">
+        <li><span class="sizes" id="sizes"></span><span id="legend-size">Más intentos, punto mayor</span></li>
+        <li><span class="dot sample">3</span>Varias IP juntas</li>
+        <li><span class="dot sample blocked"></span>Bloqueada</li>
+        <li id="legend-router" hidden><span class="router sample"><i></i></span><span id="legend-city">Tu router</span></li>
+      </ul>
+    </div>
+    <a class="skip" href="#cuando">Saltar el mapa</a>
+    <div id="map" role="region" aria-label="Mapa de origen de los intentos"></div>
+  </section>
+  <section class="band shelf split collector">
+    <div><h2>Exposición</h2><div id="exposure" class="stackable"><p class="muted">Cargando…</p></div></div>
+    <div><div class="head"><h2>Qué ha cambiado</h2><a id="to-changes" href="/analysis#cambios">Comparar</a></div><div id="changes"><p class="muted">Cargando…</p></div></div>
+  </section>
+  <section class="band shelf">
+    <div class="head"><h2 id="cuando" tabindex="-1">Cuándo llegan</h2><a href="/analysis">Por horas y días</a></div>
+    <div id="timeline"></div>
+  </section>
+  <section class="band shelf lists">
+    <div><div class="head"><h2>IP más insistentes</h2><a id="pick-ips" class="guarded" href="/blocks#varias" aria-label="Bloquear varias IP">Bloquear</a></div><ol id="ips" class="rank"></ol></div>
+    <div><h2 id="ports-title">Puertos buscados</h2><ol id="ports" class="rank"></ol></div>
+    <div><div class="head"><h2>Países</h2><a class="guarded" href="/blocks#pais" aria-label="Bloquear países">Bloquear</a></div><ol id="countries" class="rank"></ol></div>
+    <div><div class="head"><h2>Operadores de red</h2><a class="guarded" href="/blocks#operador" aria-label="Bloquear operadores">Bloquear</a></div><ol id="orgs" class="rank"></ol></div>
+  </section>
+  <section class="band">
+    <h2 id="recent-title">Últimos intentos</h2>
+    <div class="scroll"><table id="recent" class="stack"></table></div>
+    <button id="more" type="button" hidden>Ver más</button>
+  </section>
+</main>
+<footer>Ubicaciones aproximadas: <a href="https://db-ip.com" rel="noreferrer">IP Geolocation by DB-IP</a>. Mapa: <a href="https://leafletjs.com" rel="noreferrer">Leaflet</a> y Natural Earth. Banderas: <a href="https://flagicons.lipis.dev" rel="noreferrer">flag-icons</a>.</footer>
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/vendor/topojson/topojson-client.min.js"></script>
+<script src="/vendor/cluster/leaflet.markercluster.js"></script>
+<script type="module" src="/dashboard.js"></script>
+</body>
+</html>

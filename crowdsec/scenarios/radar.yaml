@@ -1,0 +1,37 @@
+# UDP con origen en 443, 53 o 123 no cuenta: son respuestas tardias de webs (QUIC), DNS y hora, no escaneos.
+type: leaky
+name: radar/escaneo-lento
+description: "Una IP prueba muchos puertos distintos a lo largo de horas"
+filter: "evt.Meta.log_type == 'iptables_drop' && (evt.Meta.service == 'tcp' || (evt.Meta.service == 'udp' && evt.Parsed.src_port not in ['443','53','123']))"
+groupby: evt.Meta.source_ip
+distinct: evt.Parsed.dst_port
+capacity: 8
+leakspeed: 30m
+blackhole: 1h
+labels:
+  remediation: true
+  service: scan
+---
+type: leaky
+name: radar/insistencia-puerto
+description: "Una IP insiste sobre el mismo puerto"
+filter: "evt.Meta.log_type == 'iptables_drop' && evt.Meta.service == 'tcp'"
+groupby: evt.Meta.source_ip + ':' + evt.Parsed.dst_port
+capacity: 15
+leakspeed: 5m
+blackhole: 1h
+labels:
+  remediation: true
+  service: tcp
+---
+type: leaky
+name: radar/puerto-sensible
+description: "Una IP repite sobre servicios de administracion o bases de datos"
+filter: "evt.Meta.log_type == 'iptables_drop' && evt.Meta.service == 'tcp' && evt.Parsed.dst_port in ['22','23','445','1433','2375','3306','3389','5432','5900','6379','8443','27017']"
+groupby: evt.Meta.source_ip
+capacity: 4
+leakspeed: 30m
+blackhole: 1h
+labels:
+  remediation: true
+  service: tcp

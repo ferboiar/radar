@@ -1,0 +1,26 @@
+# Claves y ajustes de cada instalación
+.env
+.env.*
+.dev.ps1
+compose.override.yml
+compose.yml.*
+router/bouncer.yaml
+router/zones.auth
+
+# Datos
+/config/
+/geo/
+/logs/
+/entrada/
+/puerta/
+/web-ui/
+/copias/
+/crowdsec/config/
+/crowdsec/data/
+/crowdsec/radar/
+
+# Se descarga de sus publicaciones: manual, «Router OpenWrt»
+router/crowdsec-firewall-bouncer
+
+node_modules/
+.new-*/

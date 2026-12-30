@@ -1,0 +1,6 @@
+# Cópialo como compose.override.yml y deja solo lo que uses. Docker lo suma a compose.yml y al actualizar no se pierde.
+services:
+  crowdsec:
+    volumes:
+      # Los registros de tus otras entradas: una carpeta por programa, con el nombre que quieras después de /entradas/.
+      - /ruta/de/nginx-pm/config/log:/entradas/nginx-pm:ro

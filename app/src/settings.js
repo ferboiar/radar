@@ -1,0 +1,134 @@
+import { pool, getState, setState } from './db.js';
+import { parseTarget, formatTarget, PRIVATE, TAILSCALE } from './net.js';
+import { themeId, ownColors, THEMES } from '../public/themes.js';
+import { valid } from '../public/coords.js';
+import { cleanEntries, mainEntry } from '../public/entries.js';
+import { usable } from './zone.js';
+import { db } from './config.js';
+import { cleanLists } from './lists-catalog.js';
+
+// La copia de desarrollo usa la misma base de datos: con un prefijo no toca los ajustes reales.
+export const PREFIX = /^[a-z_]*$/.test(process.env.DEV_PREFIX ?? '') ? process.env.DEV_PREFIX ?? '' : 'dev_';
+const key = (section) => `${PREFIX}settings.${section}`;
+
+export const RETENTION = [30, 90, 180, 365];
+export const TOTALS = [365, 730, 1825, 0]; // días; 0 es siempre
+export const LEVELS = { alta: 1, media: 2, baja: 4 }; // detecciones en 24 h
+export const DURATIONS = { '4h': '4h', '24h': '24h', '7d': '168h', '30d': '720h', '1y': '8760h' };
+const ids = (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string' && /^[a-z0-9]{1,16}$/.test(x)))].slice(0, 20) : null);
+const pick = (v, options, fallback) => (options.includes(v) ? v : fallback);
+
+// Va dentro de órdenes de consola: solo letras, números y separadores.
+const folder = (v) => typeof v === 'string' && /^(\/[\w.-]+)+\/?$/.test(v) && v.length <= 200 && !/\/\.\.?(\/|$)/.test(v);
+const free = (p) => Number.isInteger(p) && p >= 1024 && p <= 65535;
+const ports = (port, inner) => (free(port) && free(inner) && port !== inner ? { port, inner } : { port: 4443, inner: 4444 });
+
+// La consola de CrowdSec: un puerto de esta misma máquina o una dirección completa.
+export const consoleAt = (v) => (typeof v === 'string' && v.length <= 200 && (/^https?:\/\/[^\s"'<>]+$/.test(v) || (/^\d{1,5}$/.test(v) && +v > 0 && +v < 65536)) ? v : null);
+const CONSOLE = process.env.RADAR_CONSOLE ?? '8121'; // lo que diga la instalación, hasta que se elija en Ajustes
+
+// El nombre de un contenedor, como lo admite Docker.
+export const BOX_NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/;
+// Los de la instalación normal. El de la base de datos es el nombre por el que se llega a ella, si no es una dirección ni un nombre con punto.
+const BOXES = () => ({ crowdsec: 'crowdsec', db: db().host !== 'localhost' && /^[a-zA-Z0-9][\w-]*$/.test(db().host) ? db().host : '', console: 'crowdsec-web-ui' });
+
+const point = (v) => (valid(v.lat, v.lon) ? { lat: +v.lat.toFixed(6), lon: +v.lon.toFixed(6) } : { lat: null, lon: null });
+// Lo de ALLOWLIST solo es el punto de partida: en cuanto se guarda la lista, manda ella.
+const words = (v) => (v ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+const FIRST = words(process.env.ALLOWLIST);
+// Un nombre con punto por el que se entra a la web. Se admite pegar la dirección entera del navegador.
+export function hostName(v) {
+  const name = String(v ?? '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/:].*$/, '').replace(/\.$/, '');
+  return name.length <= 253 && /^([a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/.test(name) ? name : null;
+}
+export const noteOf = (v) => (typeof v === 'string' ? v.replace(/[\0-\x1f\x7f]/g, ' ').trim().slice(0, 60) : '');
+
+// Cada apartado sabe rellenar lo que falte y descartar lo que no valga.
+const SECTIONS = {
+  theme: (v) => ({
+    id: themeId(v.id),
+    colors: Object.fromEntries(Object.keys(THEMES).map((id) => [id, ownColors(id, v.colors?.[id])])),
+  }),
+  alerts: (v) => ({
+    silent: { on: !!v.silent?.on, minutes: pick(+v.silent?.minutes, [15, 30, 60], 15), entries: ids(v.silent?.entries) }, // sin elegir, solo la del router
+    peak: { on: !!v.peak?.on, factor: pick(+v.peak?.factor, [3, 5, 10], 5) },
+    weekly: { on: !!v.weekly?.on },
+    exposure: { on: v.exposure?.on !== false },
+    lists: { on: v.lists?.on !== false, days: pick(+v.lists?.days, [3, 7, 30], 3) }, // una lista que bloquea deja de actualizarse
+  }),
+  auto: (v) => ({
+    on: !!v.on,
+    level: pick(v.level, Object.keys(LEVELS), 'media'),
+    duration: pick(v.duration, Object.keys(DURATIONS), '24h'),
+  }),
+  map: (v) => ({ arcs: v.arcs !== false }),
+  geo: (v) => ({ auto: v.auto === true }),
+  lists: cleanLists,
+  // «one»: el mismo sitio para todas las entradas (lat, lon). «each»: uno por entrada (own). Sin modo es de una
+  // versión anterior, cuando solo se situaba el router.
+  place: (v) => ({
+    mode: pick(v.mode, ['one', 'each'], null), ...point(v),
+    own: Object.fromEntries(Object.entries(v.own ?? {}).filter(([id, p]) => /^[a-z0-9]{1,16}$/.test(id) && valid(p?.lat, p?.lon)).slice(0, 20).map(([id, p]) => [id, point(p)])),
+  }),
+  // Puerta en el proxy inverso. Con esto se preparan sus ficheros y las órdenes para instalarla.
+  gate: (v) => ({
+    on: v.on !== false,
+    folder: folder(v.folder) ? v.folder.replace(/\/+$/, '') : '',
+    container: /^[\w][\w.-]{0,63}$/.test(v.container ?? '') ? v.container : 'nginx-pm',
+    early: v.early === true, // cortar antes del cifrado: obliga a mover un puerto del proxy
+    ...ports(+v.port, +v.inner),
+  }),
+  entries: (v) => ({ list: cleanEntries(v.list) }),
+  data: (v) => ({ retention: pick(+v.retention, RETENTION, 90), totals: pick(v.totals == null ? null : +v.totals, TOTALS, 365) }),
+  // Nombres propios de puertos, para los servicios que no usan el suyo habitual.
+  ports: (v) => ({
+    list: (Array.isArray(v.list) ? v.list : []).map((p) => ({ port: +p?.port, name: String(p?.name ?? '').trim().slice(0, 30) }))
+      .filter((p, i, a) => p.name && Number.isInteger(p.port) && p.port > 0 && p.port < 65536 && a.findIndex((x) => x.port === p.port) === i).slice(0, 50),
+  }),
+  // Sin zona elegida vale la de arranque.
+  system: (v) => ({
+    zone: usable(v.zone) ? v.zone : '',
+    hosts: [...new Set((Array.isArray(v.hosts) ? v.hosts : words(process.env.RADAR_HOSTS)).map(hostName).filter(Boolean))].slice(0, 20),
+    console: { on: typeof v.console?.on === 'boolean' ? v.console.on : !!consoleAt(CONSOLE), at: consoleAt(v.console?.at) ?? consoleAt(CONSOLE) ?? '8121' },
+  }),
+  // Vacío: esa pieza no va en un contenedor de este servidor.
+  containers: (v) => ({ names: Object.fromEntries(Object.entries(BOXES()).map(([role, name]) => [role, v.names?.[role] === '' || BOX_NAME.test(v.names?.[role] ?? '') ? v.names[role] : name])) }),
+  // Empieza con las redes privadas. Hasta la 0.18 estaban fijas, con la de Tailscale: quien viene de ahí las conserva todas.
+  allow: (v) => ({
+    seeded: true, nets: true,
+    list: [...(v.seeded ? [] : FIRST), ...(Array.isArray(v.list) ? v.list : []), ...(v.nets ? [] : [...PRIVATE, ...(Array.isArray(v.list) ? [TAILSCALE] : [])].map(([value, note]) => ({ value, note })))].map((x) => ({ t: parseTarget(x?.value ?? x), note: noteOf(x?.note) }))
+      .filter(({ t }) => t && t.prefix >= 8).map(({ t, note }) => ({ value: formatTarget(t), note }))
+      .filter((x, i, a) => a.findIndex((y) => y.value === x.value) === i).slice(0, 200),
+  }),
+};
+export const isSection = (s) => Object.hasOwn(SECTIONS, s);
+export const clean = (section, value) => SECTIONS[section](value ?? {});
+export const read = async (section) => SECTIONS[section]((await getState(key(section)))?.value ?? {});
+export async function write(section, value) {
+  const next = clean(section, value);
+  await setState(pool, key(section), next);
+  return next;
+}
+
+// Lo que solo estaba en .env se guarda aquí una vez, para que se pueda quitar de allí.
+export async function copyEnv() {
+  const [system, allow] = await Promise.all(['system', 'allow'].map(async (s) => (await getState(key(s)))?.value ?? {}));
+  if (process.env.RADAR_HOSTS && !Array.isArray(system.hosts)) await setState(pool, key('system'), { ...system, hosts: clean('system', {}).hosts });
+  if (FIRST.length && !allow.seeded) await write('allow', allow);
+}
+
+export const badSeeds = FIRST.filter((x) => !parseTarget(x));
+
+// Dónde está cada entrada en el mapa. Lo de antes era el sitio del router: pasa a ser el de su entrada.
+export function placeNow(place, entries) {
+  const main = mainEntry(entries)?.id;
+  if (place.mode) return place;
+  return { mode: 'each', lat: null, lon: null, own: place.lat != null && main ? { [main]: { lat: place.lat, lon: place.lon } } : {} };
+}
+// home: el lugar aproximado de la IP pública del router. Sirve para su entrada, o para todas si comparten sitio.
+export function placeOf(id, place, entries, home) {
+  const p = placeNow(place, entries);
+  const near = home?.lat != null ? { lat: home.lat, lon: home.lon, city: home.city } : null;
+  if (p.mode === 'one') return p.lat != null ? { lat: p.lat, lon: p.lon } : near;
+  return p.own[id] ?? (id === mainEntry(entries)?.id ? near : null);
+}

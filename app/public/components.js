@@ -1,0 +1,23 @@
+// Con qué está hecho Radar: nombre, página y para qué se usa.
+export const COMPONENTS = [
+  ['Node.js', 'https://nodejs.org', 'La web, la API y el colector'],
+  ['Express', 'https://expressjs.com', 'Servidor web'],
+  ['node-postgres', 'https://node-postgres.com', 'Conexión con la base de datos'],
+  ['maxmind', 'https://github.com/runk/node-maxmind', 'Lectura de las bases de geolocalización'],
+  ['PostgreSQL', 'https://www.postgresql.org', 'Base de datos'],
+  ['CrowdSec', 'https://www.crowdsec.net', 'Detección de ataques y lista de bloqueos'],
+  ['crowdsec-firewall-bouncer', 'https://github.com/crowdsecurity/cs-firewall-bouncer', 'Aplica los bloqueos en el router'],
+  ['crowdsec-web-ui', 'https://github.com/TheDuffman85/crowdsec-web-ui', 'Consola de CrowdSec, opcional'],
+  ['lua-nginx-module', 'https://github.com/openresty/lua-nginx-module', 'Aplica los bloqueos en Nginx Proxy Manager'],
+  ['Leaflet', 'https://leafletjs.com', 'Mapas'],
+  ['Leaflet.markercluster', 'https://github.com/Leaflet/Leaflet.markercluster', 'Agrupa los puntos cercanos'],
+  ['TopoJSON Client', 'https://github.com/topojson/topojson-client', 'Lectura del mapa del mundo'],
+  ['Natural Earth', 'https://www.naturalearthdata.com', 'Contornos de los países'],
+  ['OpenStreetMap', 'https://www.openstreetmap.org/copyright', 'Mapa de calles y búsqueda de direcciones'],
+  ['DB-IP Lite', 'https://db-ip.com', 'Ubicación y operador de cada IP'],
+  ['flag-icons', 'https://flagicons.lipis.dev', 'Banderas'],
+  ['Lucide', 'https://lucide.dev', 'Iconos'],
+  ['Hanken Grotesk', 'https://github.com/marcologous/hanken-grotesk', 'Tipografía'],
+  ['Instrument Sans', 'https://github.com/Instrument/instrument-sans', 'Tipografía del tema Imprenta'],
+  ['Docker', 'https://www.docker.com', 'Contenedores'],
+];

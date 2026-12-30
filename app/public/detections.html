@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b2239">
+<title>Detecciones · Radar</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/hanken-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/theme.css" id="theme">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><img src="/icon.svg" alt="" width="26" height="26">Radar</a>
+  <nav aria-label="Secciones"><a href="/">Mapa</a><a href="/analysis">Análisis</a><a href="/detections" aria-current="page">Detecciones</a><a href="/blocks">Bloqueos</a></nav>
+  <form id="search" action="/ip" role="search"><input id="search-ip" name="ip" type="search" placeholder="Buscar IP o red" aria-label="Buscar una IP o una red" autocomplete="off" required></form>
+  <div class="user"></div>
+</header>
+<p id="warning" class="warning" role="alert" hidden></p>
+<main class="band detections">
+  <h1><strong id="count">–</strong> <span id="count-label">detecciones</span></h1>
+  <p id="lead" class="lead" role="status"></p>
+  <p id="auto" class="muted"></p>
+  <div class="tools">
+    <div id="range" class="segments" role="group" aria-label="Periodo">
+      <button type="button" data-v="24h">24 horas</button>
+      <button type="button" data-v="7d">7 días</button>
+      <button type="button" data-v="30d">30 días</button>
+      <button type="button" data-v="all">Todo</button>
+    </div>
+    <div id="by" class="segments" role="group" aria-label="Agrupar">
+      <button type="button" data-v="ip">Por IP</button>
+      <button type="button" data-v="asn">Por operador</button>
+    </div>
+    <div id="sort" class="segments" role="group" aria-label="Orden">
+      <button type="button" data-v="last">Recientes</button>
+      <button type="button" data-v="n">Repetidas</button>
+    </div>
+    <input id="q" type="search" placeholder="Filtrar por IP u operador" aria-label="Filtrar por IP u operador" autocomplete="off" maxlength="60">
+  </div>
+  <div id="entries" class="types" role="group" aria-label="Entrada" hidden></div>
+  <div id="types" class="types" role="group" aria-label="Tipo de detección"></div>
+  <p id="about" class="muted" hidden></p>
+  <p id="unguarded" class="note" hidden></p>
+  <div class="scroll"><table id="list" class="stack found"></table></div>
+  <div class="actions"><button type="button" id="more" hidden>Ver más</button></div>
+</main>
+<div id="bar" class="bar" role="region" aria-label="IP elegidas" hidden><span id="chosen"></span><button type="button" class="plain" id="clear">Quitar selección</button><button type="button" class="primary" id="block">Bloquear</button></div>
+<script type="module" src="/detections.js"></script>
+</body>
+</html>

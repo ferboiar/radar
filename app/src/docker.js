@@ -1,0 +1,73 @@
+// Lo que Radar sabe hacer con Docker: mirar, arrancar, parar y reiniciar, y solo los contenedores elegidos en Ajustes.
+// Solo lo usa main.js. La web no puede: quien manda en Docker manda en el servidor.
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+
+const SOCKET = process.env.RADAR_DOCKER_SOCKET || '/var/run/docker.sock';
+export const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/;
+const ACTIONS = { arrancar: 'start', parar: 'stop?t=30', reiniciar: 'restart?t=30' };
+
+const ask = (method, url, ms = 25e3) => new Promise((done, fail) => {
+  const req = http.request({ socketPath: SOCKET, method, path: url, headers: { host: 'docker' }, timeout: ms }, (res) => {
+    let text = '';
+    res.setEncoding('utf8').on('data', (d) => (text += d)).on('error', fail).on('end', () => {
+      let body = null;
+      try { body = JSON.parse(text); } catch { /* sin contenido */ }
+      done({ status: res.statusCode, body });
+    });
+  });
+  req.on('timeout', () => req.destroy(new Error('Docker no ha contestado a tiempo.'))).on('error', fail).end();
+});
+export const explain = (e) => ({
+  EACCES: 'Radar no tiene permiso para usar Docker.',
+  ENOENT: 'Radar no tiene acceso a Docker.',
+  ECONNREFUSED: 'Docker no responde.',
+})[e.code] ?? e.message;
+const zero = (d) => (!d || d.startsWith('0001') ? null : d);
+
+// Cuál es el contenedor de Radar. El nombre del equipo no basta: puede haberse cambiado, o ser el de otro si comparten red.
+export const ME = (() => {
+  try { return /\/containers\/([0-9a-f]{64})\//.exec(fs.readFileSync('/proc/self/mountinfo', 'utf8'))?.[1]; } catch { return null; }
+})() ?? os.hostname();
+let names = []; // los elegidos en Ajustes
+export const choose = (list) => (names = (Array.isArray(list) ? list : []).filter((n) => typeof n === 'string' && NAME.test(n)).slice(0, 20));
+
+export async function look() {
+  try {
+    const { status, body } = await ask('GET', '/containers/json?all=1');
+    if (status !== 200 || !Array.isArray(body)) throw new Error(body?.message ?? `Docker ha contestado ${status}.`);
+    const named = body.map((c) => ({ id: c.Id, name: String(c.Names?.[0] ?? '').slice(1) })).filter((c) => NAME.test(c.name));
+    const all = named.map((c) => c.name).sort();
+    const boxes = {};
+    for (const name of names.filter((n) => all.includes(n))) {
+      const { body: c } = await ask('GET', `/containers/${name}/json`);
+      if (c?.State) boxes[name] = { state: c.State.Status, since: zero(c.State.StartedAt), ended: zero(c.State.FinishedAt) };
+    }
+    return { self: named.find((c) => c.id.startsWith(ME))?.name ?? null, all, boxes, error: null };
+  } catch (e) {
+    return { self: null, all: [], boxes: {}, error: explain(e) };
+  }
+}
+export async function perform(action, name) {
+  if (!Object.hasOwn(ACTIONS, action)) throw new Error('Radar no sabe hacer eso.');
+  if (!names.includes(name)) throw new Error('Ese contenedor no está entre los elegidos en Ajustes.');
+  const { self, boxes, error } = await look();
+  if (error) throw new Error(error);
+  if (name === self) throw new Error('Radar no puede pararse a sí mismo.');
+  // Uno en pausa no puede cerrarse bien: primero se despierta.
+  const paused = boxes[name]?.state === 'paused';
+  if (paused && action === 'reiniciar') await ask('POST', `/containers/${name}/unpause`, 30e3);
+  const { status, body } = await ask('POST', `/containers/${name}/${action === 'arrancar' && paused ? 'unpause' : ACTIONS[action]}`, 90e3);
+  if (status === 404) throw new Error(`No hay ningún contenedor llamado ${name}.`);
+  if (status >= 400) throw new Error(body?.message ?? `Docker ha contestado ${status}.`); // 304: ya estaba así
+}
+// Docker avisa cuando algo cambia, también si se hace desde otro sitio.
+export function listen(changed) {
+  const again = () => setTimeout(() => listen(changed), 5e3).unref();
+  const filters = encodeURIComponent(JSON.stringify({ type: ['container'], event: ['create', 'destroy', 'die', 'pause', 'rename', 'start', 'unpause'] }));
+  http.get({ socketPath: SOCKET, path: `/events?filters=${filters}`, headers: { host: 'docker' } }, (res) => {
+    let timer = null;
+    res.on('data', () => { clearTimeout(timer); timer = setTimeout(changed, 300); }).on('error', () => {}).on('close', again);
+  }).on('error', again);
+}
