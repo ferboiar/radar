@@ -17,7 +17,7 @@ ipset destroy radar-block; ipset destroy radar-zones
 uci delete firewall.radar; uci commit firewall
 uci delete system.@system[0].log_ip; uci delete system.@system[0].log_port
 uci delete system.@system[0].log_proto; uci set system.@system[0].log_size=64; uci set system.@system[0].conloglevel=8; uci commit system
-rm /etc/firewall.radar; sed -i '/firewall.radar/d' /etc/sysupgrade.conf
+rm /etc/firewall.radar; sed -i '/radar/d' /etc/sysupgrade.conf
 /etc/init.d/firewall reload; /etc/init.d/log restart
 ```
 
@@ -41,11 +41,18 @@ Tus datos siguen en su carpeta y en PostgreSQL. Si solo querías parar Radar un 
 Esto borra todo el historial, tus notas y tus ajustes. Haz antes una [copia](/manual/copias) si dudas.
 :::
 
+:::pestanas
+=== La base de datos la creó el instalador
+Está en la carpeta `postgresql`, dentro de la de Radar. Se va al borrar esa.
+=== Usas un PostgreSQL tuyo
+Cambia `postgresql` por el nombre de su contenedor. Lo demás que haya en él no se toca:
+
 ```sh
 docker exec -i postgresql psql -U postgres <<SQL
 drop database radar;
 drop user radar;
 SQL
 ```
+:::
 
-Después puedes borrar la carpeta de Radar. PostgreSQL y la red `backend` se quedan, por si los usan otros.
+Después puedes borrar la carpeta de Radar. Algunas carpetas son de otros usuarios, así que hace falta `sudo`.

@@ -24,7 +24,7 @@ Radar registra y bloquea direcciones IPv4. Si tu operador te da también IPv6, p
 
 ## Cómo usar este manual
 
-Si es tu primera vez, sigue las páginas en orden con el botón **Siguiente**. La instalación básica lleva alrededor de una hora; después puedes añadir entradas poco a poco.
+Si es tu primera vez, sigue las páginas en orden con el botón **Siguiente**. La instalación básica son dos órdenes, una para el servidor y otra para el router; después puedes añadir entradas poco a poco.
 
 :::pestanas
 === Voy a instalarlo

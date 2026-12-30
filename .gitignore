@@ -12,6 +12,7 @@ router/zones.auth
 /geo/
 /logs/
 /entrada/
+/postgresql/
 /puerta/
 /web-ui/
 /copias/
@@ -21,6 +22,7 @@ router/zones.auth
 
 # Se descarga de sus publicaciones: manual, «Router OpenWrt»
 router/crowdsec-firewall-bouncer
+router/descargas/
 
 node_modules/
 .new-*/

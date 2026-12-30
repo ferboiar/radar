@@ -12,7 +12,7 @@ Guarda una copia de la base de datos y de `compose.yml`: son los dos ficheros pa
    grep -m1 'image: radar' compose.yml && cp -n compose.yml compose.yml.anterior
    ```
 
-2. Copia encima los ficheros de la versión nueva. Si habías cambiado `compose.yml`, pasa antes tus cambios a `compose.override.yml`: ese no se sustituye nunca. No borres lo que es tuyo: `.env`, `compose.override.yml`, `config`, `geo`, `logs`, `entrada`, `web-ui` y, dentro de `crowdsec`, las carpetas `config`, `data` y `radar`.
+2. Copia encima los ficheros de la versión nueva. Si habías cambiado `compose.yml`, pasa antes tus cambios a `compose.override.yml`: ese no se sustituye nunca. No borres lo que es tuyo: `.env`, `compose.override.yml`, `config`, `geo`, `logs`, `entrada`, `web-ui`, `postgresql` y, dentro de `crowdsec`, las carpetas `config`, `data` y `radar`.
 
 3. Construye la imagen y recrea el contenedor de Radar:
 
@@ -37,7 +37,30 @@ Los cambios de cada versión están en **Ajustes, Acerca de**.
 Mira la que tienes en el paso 1. Haz esto una sola vez, antes del paso 3.
 
 :::pestanas
+=== Anterior a la 0.29
+`compose.yml` trae ahora su propia base de datos y su propia red, y las dos son opcionales. Para seguir con las tuyas, añade esto a `.env`, con los nombres de tu contenedor de PostgreSQL y de su red:
+
+```sh
+cat >> .env <<FIN
+COMPOSE_PROFILES=consola
+RADAR_DB_HOST=postgresql
+RADAR_NETWORK=backend
+RADAR_TZ=Europe/Madrid
+RADAR_IP=IP_DEL_SERVIDOR
+FIN
+```
+
+Y esto al final de `compose.override.yml`:
+
+```yaml compose.override.yml
+networks:
+  backend:
+    external: true
+```
+
+Si no usas la consola, deja `COMPOSE_PROFILES` vacía. El router no necesita nada.
 === Anterior a la 0.25
+Haz también lo de la pestaña anterior.
 La web, el colector y `radar-control` son ahora un solo contenedor, `radar`, y la consola pasa a llamarse `crowdsec-web-ui`. Quita los antiguos: los datos no están dentro de ellos, así que no se pierde nada.
 
 ```sh
@@ -52,7 +75,7 @@ docker compose up -d --no-deps crowdsec-web-ui
 
 Cuando todo funcione, borra lo que ya no se usa: la carpeta `control` y la línea `RADAR_DOCKER_GID` de `.env`.
 === Anterior a la 0.23
-Haz también lo de la pestaña anterior.
+Haz también lo de las pestañas anteriores.
 Radar descarga él mismo la base de geolocalización, así que su carpeta tiene que ser suya:
 
 ```sh
@@ -72,13 +95,13 @@ Mientras no elijas nada, todo sigue como estaba.
 Haz también lo de las demás pestañas. La contraseña, las claves y las listas que tenías en `.env` se copian a Ajustes la primera vez que arranca. Para que Radar las vea esa vez, crea este fichero antes del paso 3:
 
 ```sh
-printf 'services:\n  radar:\n    env_file: .env\n' > compose.override.yml
+printf 'services:\n  radar:\n    env_file: .env\nnetworks:\n  backend:\n    external: true\n' > compose.override.yml
 ```
 
-Comprueba que todo funciona. Luego quítalas de `.env`, donde solo quedan las de [Variables y puertos](/manual/variables), borra el fichero y recrea Radar:
+Comprueba que todo funciona. Luego quítalas de `.env`, donde solo quedan las de [Variables y puertos](/manual/variables), quita del fichero las tres primeras líneas y recrea Radar:
 
 ```sh
-rm compose.override.yml && docker compose up -d --no-deps radar
+sed -i 1,3d compose.override.yml && docker compose up -d --no-deps radar
 ```
 :::
 

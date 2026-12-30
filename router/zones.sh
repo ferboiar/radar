@@ -44,6 +44,6 @@ have=$(version)
 [ -z "$have" ] && [ -s $COPY ] && load $COPY && { have=$(version); report; }
 
 case "$have" in *[!0-9a-z]*) have= ;; esac
-code=$(curl -g -s -m 25 --max-filesize 8000000 -o $T.gz -w '%{http_code}' -H "@$D/zones.auth" "http://$LOG_IP:8120/router/zones?v=$have")
+code=$(curl -g -s -m 25 --max-filesize 8000000 -o $T.gz -w '%{http_code}' -H "@$D/zones.auth" "http://$LOG_IP:${WEB_PORT:-8120}/router/zones?v=$have")
 [ "$code" = 200 ] || exit 0
 if load $T.gz; then cp $T.gz $COPY; report; else logger -t radar "reparacion: lista de paises no valida, se mantiene la anterior"; fi

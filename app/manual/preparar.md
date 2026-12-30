@@ -1,4 +1,4 @@
-Carpetas, claves, red de Docker y base de datos. Todo se hace una sola vez.
+Copiar los ficheros y saber qué te va a preguntar el instalador.
 ---
 :::figura pasos Lo que vas a hacer, por orden.
 
@@ -10,133 +10,34 @@ Elige una carpeta que esté en tus copias de seguridad. En el manual es `/opt/ra
 cd /opt/radar && ls
 ```
 ```salida
-README.md  app  compose.yml  crowdsec  ejemplo.env  ejemplo.override.yml  nginx-pm  router
+README.md  app  compose.yml  crowdsec  ejemplo.env  ejemplo.override.yml  instalar.sh  nginx-pm  router
 ```
 
-Crea las carpetas que faltan:
+## 2. Pensar las respuestas
 
-```sh
-mkdir -p config logs geo entrada web-ui crowdsec/radar/orden crowdsec/radar/estado
-sudo chown 1000:1000 config logs geo crowdsec/radar/orden
-sudo chmod 700 config
-```
+El instalador propone una respuesta para cada cosa. En la mayoría de los casos basta con aceptarlas.
 
-El colector y la web funcionan con el usuario 1000, sin privilegios. Por eso `config`, `logs`, `geo` y `crowdsec/radar/orden` tienen que ser suyas.
-
-## 2. Crear las claves
-
-Parte del ejemplo y protégelo:
-
-```sh
-cp ejemplo.env .env && chmod 600 .env
-```
-
-Ahora edita `.env` y rellena las obligatorias. Crea cada clave por separado con esta orden:
-
-```sh
-openssl rand -hex 24
-```
-
-| Variable | Para qué |
+| Pregunta | Qué contestar |
 |---|---|
-| `RADAR_DB_PASSWORD` | Usuario de Radar en PostgreSQL |
-| `CROWDSEC_UI_PASSWORD` | La consola en CrowdSec |
-| `BOUNCER_KEY` | El router, para recoger los bloqueos |
+| Dirección de este servidor | Su IP en tu red. Es donde el router buscará a Radar, así que no debe cambiar |
+| Zona horaria | La tuya, como `Europe/Madrid` |
+| ¿Crear una base de datos? | Sí, salvo que ya tengas un PostgreSQL y quieras usarlo |
+| ¿Instalar la consola de CrowdSec? | Es opcional. Radar ya enseña las detecciones y los bloqueos |
+| ¿Tienes Nginx Proxy Manager? | Si lo tienes en este servidor, la carpeta de sus registros |
 
-Pon también en `RADAR_UID` y `RADAR_GID` tu usuario, el que devuelve `id -u` e `id -g`: es quien escribirá en `web-ui`. Lo demás de ese fichero es opcional y casi nadie lo necesita; está explicado en [Variables y puertos](/manual/variables).
+Si algún puerto está ocupado, propone otro libre.
 
-:::aviso
-`.env` contiene todas las claves. No lo subas a un repositorio ni lo compartas al pedir ayuda.
-:::
-
-## 3. Crear la red de Docker
-
-Los contenedores de Radar y PostgreSQL hablan por una red llamada `backend`:
-
-```sh
-docker network inspect backend >/dev/null 2>&1 || docker network create backend
-```
-
-## 4. Preparar la base de datos
+### Usar un PostgreSQL que ya tengas
 
 :::pestanas
-=== Ya tengo PostgreSQL
-Si está en un contenedor, conéctalo a la red. Aquí se llama `postgresql`:
-
-```sh
-docker network connect backend postgresql
-```
-
-Si ya estaba conectado, la orden lo dirá y no pasa nada.
-=== No tengo PostgreSQL
-Crea la carpeta `/opt/postgresql` con este `compose.yml`:
-
-```yaml /opt/postgresql/compose.yml
-services:
-  postgresql:
-    image: postgres:17
-    container_name: postgresql
-    restart: unless-stopped
-    environment:
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    volumes: ["./data:/var/lib/postgresql/data"]
-    networks: [backend]
-networks:
-  backend:
-    external: true
-```
-
-Guarda una clave nueva en su `.env` y arráncalo:
-
-```sh
-cd /opt/postgresql
-echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env && chmod 600 .env
-docker compose up -d && cd /opt/radar
-```
-
-No publica ningún puerto: solo se llega a él desde la red `backend`.
-=== Está en otro equipo
-Crea `compose.override.yml` con los datos de tu servidor:
-
-```yaml compose.override.yml
-services:
-  radar:
-    environment:
-      PGHOST: 192.168.1.20
-      PGPORT: "5432"
-```
+=== En un contenedor
+Contesta que no quieres crear una base de datos y escribe el nombre de su contenedor. El instalador se conecta a su red de Docker y, si le dejas, crea en él el usuario y la base de datos `radar`. No toca nada más.
+=== En otro equipo
+Contesta que no quieres crear una base de datos y escribe su dirección. El instalador te enseña las dos órdenes que tienes que ejecutar allí y espera.
 
 Después de entrar, en **Ajustes, Sistema, Base de datos** puedes activar el cifrado.
 :::
 
-Crea el usuario y la base de datos de Radar. La orden toma la clave de `.env`:
-
-```sh
-P=$(grep '^RADAR_DB_PASSWORD=' .env | cut -d= -f2)
-docker exec -i postgresql psql -U postgres <<SQL
-create user radar password '$P';
-create database radar owner radar;
-SQL
-```
-```salida
-CREATE ROLE
-CREATE DATABASE
-```
-
-Las tablas las crea Radar al arrancar.
-
-## 5. Añadir lo propio de tu servidor
-
-`compose.yml` no se toca: al actualizar Radar se sustituye por el nuevo. Lo que sea solo de tu servidor va en otro fichero, `compose.override.yml`, que Docker suma a ese.
-
-Si solo vas a conectar un router, no necesitas ninguno. Si usas Nginx Proxy Manager, parte del ejemplo y pon la ruta de su carpeta de registros:
-
-```sh
-cp ejemplo.override.yml compose.override.yml
-```
-
-Comprueba que todo es correcto. Si no contesta nada, lo es:
-
-```sh
-docker compose config -q
-```
+:::nota La carpeta de los registros de Nginx Proxy Manager
+Es la que contiene ficheros como `proxy-host-1_access.log`. Suele llamarse `log` o `logs` dentro de la carpeta de configuración de ese contenedor. Si no la sabes ahora, contesta que no: se puede [añadir después](/manual/proxy).
+:::

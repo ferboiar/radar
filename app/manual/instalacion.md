@@ -1,77 +1,56 @@
-Construir la imagen, dar de alta a los usuarios de CrowdSec y arrancar.
+Una orden instala Radar, su base de datos y CrowdSec.
 ---
-Todas las órdenes se ejecutan en la carpeta de Radar.
+## 1. Ejecutar el instalador
 
-## 1. Construir la imagen
-
-La versión está escrita en `compose.yml`. Esta orden la lee de ahí:
+En la carpeta de Radar:
 
 ```sh
-V=$(grep -m1 -o 'radar:[0-9.]*' compose.yml)
-docker build -t $V app && echo "Construida $V"
+sh instalar.sh
 ```
 
-La primera vez tarda unos minutos.
+En un NAS Synology, o si tu usuario no puede usar Docker, ejecútalo con `sudo`.
 
-## 2. Arrancar CrowdSec
+Primero comprueba el servidor, luego pregunta y después trabaja solo unos minutos. Al final verás algo así:
 
-```sh
-docker compose up -d crowdsec
-docker exec crowdsec cscli lapi status
+```salida
+Radar está en marcha: http://192.168.1.20:8120
+Ábrelo y elige tu contraseña con este código: XXXX-XXXX
 ```
 
-La segunda orden debe acabar diciendo que ha podido hablar con la API. Si da error, espera medio minuto: al arrancar por primera vez descarga sus reglas, y para eso necesita Internet.
+Con eso ya puedes [entrar por primera vez](/manual/primer-acceso).
 
-## 3. Dar de alta a los usuarios
-
-La primera orden te pide una contraseña para Radar: invéntala y apúntala, la escribirás en su web. La consola y el router entran con las claves que pusiste en `.env`:
-
-```sh
-c() { grep "^$1=" .env | cut -d= -f2; }
-docker exec -it crowdsec cscli machines add radar-web --interactive -f /dev/null
-docker exec crowdsec cscli machines add radar-web-ui --password "$(c CROWDSEC_UI_PASSWORD)" -f /dev/null
-docker exec crowdsec cscli bouncers add radar-router --key "$(c BOUNCER_KEY)"
-```
-
-Comprueba que están:
-
-```sh
-docker exec crowdsec cscli machines list && docker exec crowdsec cscli bouncers list
-```
-
-:::nota Por qué «-f /dev/null»
-Sin eso, CrowdSec intentaría guardar esa clave en su propio fichero de acceso y dejaría de funcionar.
+:::consejo Sin preguntas
+`sh instalar.sh --si` acepta todo lo que propone. Sirve para probar Radar en un equipo que no tenga nada más.
 :::
 
-## 4. Arrancar el resto
+## 2. Si se detiene
 
-:::pestanas
-=== Con la consola de CrowdSec
-```sh
-docker compose up -d
-```
-=== Sin la consola
-La consola es opcional: Radar ya enseña las detecciones y los bloqueos.
+Dice qué falta. Arréglalo y ejecútalo otra vez: conserva las claves y las respuestas, y sigue donde estaba. Repetirlo cuando todo funciona no cambia nada.
 
-```sh
-docker compose up -d radar
-```
-
-Después, en **Ajustes, Sistema, CrowdSec**, desactiva el enlace a la consola.
-:::
-
-## 5. Comprobar que todo funciona
-
-```sh
-docker compose ps
-```
-
-Todos deben decir `Up`, y `radar`, al cabo de un minuto, `healthy`. Comprueba también la web:
-
-```sh
-curl -s http://127.0.0.1:8120/healthz
-```
+Para cambiar una respuesta ya dada, edita su línea en `.env` o bórrala para que vuelva a preguntar.
 
 :::consejo Si algo no arranca
-El motivo suele estar en la última línea de su registro: `docker logs --tail 20 radar`. En [Solución de problemas](/manual/problemas) están los casos más comunes.
+El motivo suele estar en la última línea de su registro: `docker compose logs --tail 20 radar`. En [Solución de problemas](/manual/problemas) están los casos más comunes.
 :::
+
+## Qué ha hecho
+
+- Ha creado `.env`, con cinco claves al azar que solo puedes leer tú. No tienes que apuntarlas ni escribirlas en ningún sitio.
+- Ha creado las carpetas y ha dado a cada programa permiso solo sobre las suyas.
+- Ha construido la imagen de Radar y ha descargado las demás.
+- Ha dado de alta en CrowdSec a Radar, a la consola y al router, y ha dejado puesta la conexión.
+- Si le has dado algo propio de tu servidor, lo ha escrito en `compose.override.yml`.
+
+:::aviso
+`.env` contiene todas las claves. No lo subas a un repositorio ni lo compartas al pedir ayuda.
+:::
+
+## Lo propio de tu servidor
+
+`compose.yml` no se toca: al actualizar Radar se sustituye por el nuevo. Lo que sea solo de tu servidor va en `compose.override.yml`, que Docker suma a ese. Hay un ejemplo en `ejemplo.override.yml`.
+
+Después de cambiarlo, comprueba que es correcto y aplícalo. La primera orden no debe contestar nada:
+
+```sh
+docker compose config -q && docker compose up -d
+```

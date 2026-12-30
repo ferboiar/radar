@@ -1,5 +1,11 @@
 // Historial de versiones de «Acerca de», de la más nueva a la más antigua.
 export const CHANGELOG = [
+  { v: '0.29.0', date: '2026-12-30', title: 'Instalar sin editar ficheros', items: [
+    'Una orden instala Radar en el servidor: pregunta lo mínimo, crea las claves, da de alta a los usuarios de CrowdSec y lo deja en marcha.',
+    'Otra conecta el router OpenWrt. Antes de tocar nada comprueba que sirve y, si falta algo, lo dice y se detiene.',
+    'Se puede elegir entre una base de datos propia o una que ya tengas, y si quieres la consola de CrowdSec. Si un puerto está ocupado, propone otro.',
+    'El manual se ha reescrito con el nuevo orden: servidor, primer acceso y router.',
+  ] },
   { v: '0.28.2', date: '2026-12-30', title: 'Lo tuyo, aparte', items: [
     'Lo propio de cada servidor va en compose.override.yml. Así compose.yml se puede sustituir al actualizar sin perder nada.',
     'El manual y las instrucciones de cada entrada explican cómo hacerlo.',

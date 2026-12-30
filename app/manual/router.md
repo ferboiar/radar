@@ -2,72 +2,66 @@ Conectar un router OpenWrt para ver cada intento y bloquear en su cortafuegos.
 ---
 :::figura router Qué pasa con cada conexión que llega, y quién mantiene las listas.
 
-:::aviso Antes de empezar
-Vas a tocar el cortafuegos de tu router. Hazlo conectado por cable a tu red, no desde fuera, y guarda antes una copia de su configuración.
+Todo se hace desde el servidor, en la carpeta de Radar, y una sola orden lo deja listo. Cambia `IP_DEL_ROUTER` por la suya.
+
+:::nota Qué routers valen
+OpenWrt con `iptables` e `ipset`, hasta la versión 21.02, y los GL.iNet basados en ella. Está probado en un GL.iNet Flint 2 con el firmware 4.11. OpenWrt 22.03 y posteriores usan `nftables` y no sirven para bloquear.
 :::
 
-```sh En el router
-mkdir -p /root/backup-radar && sysupgrade -b /root/backup-radar/antes-de-radar.tar.gz
-```
+## 1. Comprobar que sirve
 
-## 1. Copiar los ficheros
-
-Todo se hace desde la carpeta de Radar, en el servidor. Primero descarga el bouncer, el programa de CrowdSec que aplica los bloqueos:
+Esta orden solo mira. No copia ni cambia nada en el router:
 
 ```sh
-U=https://github.com/crowdsecurity/cs-firewall-bouncer/releases/download/v0.0.38
-curl -fsSL $U/crowdsec-firewall-bouncer-linux-arm64.tgz | tar xzO --wildcards '*/crowdsec-firewall-bouncer' > router/crowdsec-firewall-bouncer
-ls -lh router/crowdsec-firewall-bouncer
+sh router/enviar.sh root@IP_DEL_ROUTER --comprobar
+```
+```salida
+1. Comprobar el router (no cambia nada)
+OK     OpenWrt 21.02, GL.iNet GL-MT6000
+OK     iptables v1.8.7 (legacy)
+OK     ipset
+OK     Procesador aarch64
+OK     Espacio: 6633 MB
+
+Este router sirve.
 ```
 
-Debe ocupar unos 11 MB. Es para procesadores `aarch64`, los habituales en routers actuales. Si `uname -m` dice otra cosa en el tuyo, elige el de tu procesador en [sus publicaciones](https://github.com/crowdsecurity/cs-firewall-bouncer/releases).
+Te pide la contraseña del router, la misma de su página de administración. Si falta algo, sale una línea que empieza por `FALTA` con lo que hay que hacer.
 
-Ahora copia todo al router. Cambia `IP_DEL_ROUTER` por la suya:
+## 2. Instalarlo
+
+:::aviso Antes de empezar
+Vas a tocar el cortafuegos de tu router. Hazlo conectado a tu red, no desde fuera.
+:::
 
 ```sh
-ssh root@IP_DEL_ROUTER mkdir -p /root/radar
-scp -O router/* root@IP_DEL_ROUTER:/root/radar/
+sh router/enviar.sh root@IP_DEL_ROUTER
 ```
 
-| Fichero | Para qué |
+Vuelve a comprobarlo, te cuenta lo que va a poner y pregunta antes de seguir. Después:
+
+1. Descarga en el servidor el bouncer, el programa de CrowdSec que aplica los bloqueos, y comprueba que es el oficial.
+2. Copia los programas a `/root/radar`, con la dirección del servidor y las claves ya puestas.
+3. Guarda una copia de la configuración del router en `/root/backup-radar`.
+4. Pone las reglas y el servicio, y activa el envío de registros.
+5. Mira que el router llegue a Radar.
+
+:::aviso Si ya enviabas los registros a otro sitio
+Un router solo puede enviarlos a uno. Si ya lo hacía, la orden te dice adónde antes de cambiarlo.
+:::
+
+| Fichero en el router | Para qué |
 |---|---|
 | `firewall.radar` | Las reglas: anotar y descartar |
-| `crowdsec-firewall-bouncer` | Recoge los bloqueos de IP y redes |
+| `crowdsec-firewall-bouncer`, `bouncer.yaml` | Recogen y aplican los bloqueos de IP y redes |
 | `zones.sh` | Recoge la lista de países y operadores, y las listas públicas que bloqueen ahí |
 | `exposure.sh` | Mira qué puertos acepta el router desde Internet |
-| `ensure.sh` | Repone lo que falte y cuenta a Radar cómo va todo |
+| `ensure.sh` | Cada cinco minutos repone lo que falte y cuenta a Radar cómo va todo |
 | `ensure.conf` | La dirección de tu servidor |
 
-## 2. Decirle dónde está Radar
+Puedes repetir la orden cuando quieras: para actualizar estos programas o si cambian la dirección del servidor o alguna clave.
 
-En el router, escribe la IP de tu servidor. El resto de órdenes usan ese dato:
-
-```sh En el router
-cd /root/radar
-SERVIDOR=IP_DEL_SERVIDOR
-printf 'LOG_IP=%s\nLOG_PORT=1514\n' "$SERVIDOR" > ensure.conf
-sed "s#^api_url:.*#api_url: http://$SERVIDOR:8088/#" bouncer.yaml.ejemplo > bouncer.yaml
-chmod 600 bouncer.yaml && chmod +x *.sh firewall.radar crowdsec-firewall-bouncer
-```
-
-## 3. Poner las claves
-
-1. Edita `bouncer.yaml` con `vi bouncer.yaml` y cambia `PONER_AQUI_BOUNCER_KEY` por el valor de `BOUNCER_KEY` de `.env`.
-2. En Radar, abre **Ajustes, Sistema, Entradas**, tu router, **Bloqueos**, y pulsa **Crear la clave**. Ejecuta en el router la orden que aparece.
-
-## 4. Ponerlo en marcha
-
-`ensure.sh` hace todo lo demás: pone las reglas, activa el envío de registros y arranca el servicio. Se ejecuta cada cinco minutos y, si todo está en su sitio, no cambia nada:
-
-```sh En el router
-echo '*/5 * * * * /root/radar/ensure.sh' >> /etc/crontabs/root
-/etc/init.d/cron restart
-/root/radar/ensure.sh; cat /tmp/radar_ensure.log
-```
-
-Verás una línea por cada cosa que ha puesto. Si lo ejecutas otra vez, no debe añadir ninguna.
-
-## 5. Comprobarlo
+## 3. Comprobarlo
 
 En Radar, abre **Ajustes, Sistema, Entradas**, tu router, **Registros**. En «Qué está llegando» debe salir la última línea recibida.
 
@@ -98,7 +92,7 @@ logread | grep -i bouncer | tail
 ipset list radar-block | head
 ```
 
-Un error 403 indica que `BOUNCER_KEY` no es la misma en `.env`, en CrowdSec y en `bouncer.yaml`.
+Un error 403 indica que la clave no es la buena. Repite `sh router/enviar.sh` desde el servidor.
 :::
 
 ## Lo que nunca se corta
@@ -111,9 +105,9 @@ Los países y operadores solo cortan conexiones **nuevas que empiezan fuera**. S
 
 :::pestanas
 === Conservando la configuración
-No hay que hacer nada. `/root` y las tareas programadas se conservan, y `ensure.sh` repone el resto en cinco minutos.
+No hay que hacer nada. La carpeta de Radar y las tareas programadas se conservan, y `ensure.sh` repone el resto en cinco minutos.
 === Sin conservarla
-Repite esta página entera. Las claves siguen en el `.env` del servidor.
+Repite el paso 2. Las claves siguen en el servidor.
 :::
 
 ## Otros routers

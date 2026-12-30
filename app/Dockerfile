@@ -1,5 +1,5 @@
 FROM node:22-alpine
-ENV NODE_ENV=production TZ=Europe/Madrid
+ENV NODE_ENV=production TZ=UTC
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund

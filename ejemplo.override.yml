@@ -4,3 +4,8 @@ services:
     volumes:
       # Los registros de tus otras entradas: una carpeta por programa, con el nombre que quieras después de /entradas/.
       - /ruta/de/nginx-pm/config/log:/entradas/nginx-pm:ro
+
+# Solo si usas un PostgreSQL que ya tenías en un contenedor: su red, la misma que en RADAR_NETWORK. Quita las almohadillas.
+#networks:
+#  backend:
+#    external: true

@@ -44,7 +44,7 @@ rules_ok || { /etc/firewall.radar; rules_ok && say "repuestas las reglas" || say
 
 # --- 2) Envio de registros al servidor ---
 . $D/ensure.conf
-[ "$(uci -q get system.@system[0].log_ip)" = "$LOG_IP" ] || {
+[ "$(uci -q get system.@system[0].log_ip):$(uci -q get system.@system[0].log_port)" = "$LOG_IP:$LOG_PORT" ] || {
     uci set system.@system[0].log_ip="$LOG_IP"
     uci set system.@system[0].log_port="$LOG_PORT"
     uci set system.@system[0].log_proto=tcp

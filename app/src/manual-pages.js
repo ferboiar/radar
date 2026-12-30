@@ -13,7 +13,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dir = path.join(root, 'manual');
 export const SECTIONS = [
   ['Empezar', [['introduccion', 'Qué es Radar'], ['arquitectura', 'Cómo funciona por dentro'], ['requisitos', 'Antes de empezar']]],
-  ['Instalación', [['preparar', 'Preparar el servidor'], ['instalacion', 'Desplegar los contenedores'], ['primer-acceso', 'Primer acceso']]],
+  ['Instalación', [['preparar', 'Preparar el servidor'], ['instalacion', 'Instalar Radar'], ['primer-acceso', 'Primer acceso']]],
   ['Puntos de entrada', [['entradas', 'Qué es una entrada'], ['router', 'Router OpenWrt'], ['proxy', 'Nginx Proxy Manager'], ['otras-entradas', 'Otros programas']]],
   ['Configuración', [['proteccion', 'Bloqueo automático'], ['avisos', 'Avisos por Telegram'], ['ajustes', 'Aspecto y sistema'], ['seguridad', 'Seguridad y HTTPS']]],
   ['Uso diario', [['mapa', 'Mapa y análisis'], ['ficha-ip', 'Página de una IP'], ['detecciones', 'Detecciones'], ['bloqueos', 'Bloquear y desbloquear']]],

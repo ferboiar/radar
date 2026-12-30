@@ -2,6 +2,23 @@ Los fallos más comunes, por lo que ves en pantalla.
 ---
 Empieza siempre por **Ajustes, Sistema, Estado**. Casi todo lo que falla se ve ahí. **Refrescar** vuelve a comprobarlo.
 
+## La instalación
+
+### El instalador se detiene
+
+La última línea dice por qué. Lo más común:
+
+| Lo que dice | Qué hacer |
+|---|---|
+| Tu usuario no puede usar Docker | Ejecútalo con `sudo` |
+| Ya hay un contenedor llamado… | Es de otra instalación. Si no la usas, quítalo; si es la tuya, lo que buscas es [Actualizar](/manual/actualizar) |
+| Aquí ya hay un Radar instalado a mano | Ya tienes un `.env`. El instalador no lo toca: mira [Actualizar](/manual/actualizar) |
+| Ya existe el usuario «radar», con otra clave | Queda de un Radar anterior. Pon su clave en `.env`, en `RADAR_DB_PASSWORD` |
+
+### «Desde el router no se llega a Radar»
+
+El servidor tiene un cortafuegos que no deja entrar al router. Permite desde su IP los puertos 8120, 1514 y 8088, y repite la orden. Mira también que `RADAR_IP`, en `.env`, sea la dirección del servidor.
+
 ## La web
 
 ### No abre
@@ -13,7 +30,7 @@ docker compose ps radar && docker logs --tail 30 radar
 | Lo que dice el registro | Qué hacer |
 |---|---|
 | `password authentication failed` | La clave de `RADAR_DB_PASSWORD` no es la del usuario de PostgreSQL |
-| `ENOTFOUND postgresql` | PostgreSQL no está en la red `backend` |
+| `ENOTFOUND` y un nombre | Ese PostgreSQL no está en la red de Docker que dice `RADAR_NETWORK` |
 | `ECONNREFUSED` | PostgreSQL está parado o arrancando |
 | `EACCES` en `/config` | `sudo chown 1000:1000 config` |
 
@@ -39,7 +56,7 @@ Vuelve a la conexión de `.env` en unos segundos, sin reiniciar nada.
 
 1. ¿El periodo es de 1 hora? Prueba con 24 horas.
 2. ¿Hay algún filtro puesto? Quítalo con la equis.
-3. ¿Dice que el router no envía registros? Mira [Comprobarlo](/manual/router#5-comprobarlo).
+3. ¿Dice que el router no envía registros? Mira [Comprobarlo](/manual/router#3-comprobarlo).
 
 ### No salen países, banderas ni operadores
 
@@ -95,7 +112,11 @@ Tiene su propio usuario, distinto del de Radar. Se crea la primera vez que se ab
 docker logs --tail 30 crowdsec && docker exec crowdsec cscli lapi status
 ```
 
-Si CrowdSec va bien pero Radar no entra, revisa la dirección y la contraseña en **Ajustes, Sistema, CrowdSec**. Si no la recuerdas, repite el [alta de usuarios](/manual/instalacion#3-dar-de-alta-a-los-usuarios) añadiendo `--force` y escríbela después en Radar.
+Si CrowdSec va bien pero Radar no entra, revisa la dirección y la contraseña en **Ajustes, Sistema, CrowdSec**. Si no la recuerdas, esta orden te deja elegir otra; escríbela después en Radar:
+
+```sh
+docker exec -it crowdsec cscli machines add radar-web --interactive -f /dev/null --force
+```
 
 ### «CrowdSec no ha aceptado el cambio»
 

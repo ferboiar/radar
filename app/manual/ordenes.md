@@ -78,6 +78,15 @@ docker logs --tail 200 crowdsec 2>&1 | grep radar:
 ipset list radar-block | head -20
 ```
 
+Desde el servidor, para mirar si el router sirve o para volver a poner los programas y las claves:
+
+```sh Solo comprobar
+sh router/enviar.sh root@IP_DEL_ROUTER --comprobar
+```
+```sh Instalar otra vez
+sh router/enviar.sh root@IP_DEL_ROUTER
+```
+
 :::consejo Este manual, sin Radar
 Se puede leer antes de instalar nada, sin base de datos ni claves. Construye la imagen, ejecuta esto y abre `http://IP_DEL_SERVIDOR:8130`:
 

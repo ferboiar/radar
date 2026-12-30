@@ -626,7 +626,7 @@ function paintHow() {
   const proto = how() === 'udp' ? 'udp' : 'tcp';
   const s = setup.source;
   $('#source-net').textContent = `El router envía sus registros (syslog) a ${location.hostname}, puerto ${s.port}, por ${proto.toUpperCase()}. Si cambias aquí de protocolo, cámbialo también en el router: mientras no coincidan no se recibe nada.`;
-  $('#cmd-send').textContent = [`uci set system.@system[0].log_ip='${/^\d+(\.\d+){3}$/.test(location.hostname) ? location.hostname : 'IP-DE-TU-NAS'}'`, `uci set system.@system[0].log_port='${s.port}'`, `uci set system.@system[0].log_proto='${proto}'`, 'uci commit system', '/etc/init.d/log restart'].join('\n');
+  $('#cmd-send').textContent = [`uci set system.@system[0].log_ip='${/^\d+(\.\d+){3}$/.test(location.hostname) ? location.hostname : 'IP_DEL_SERVIDOR'}'`, `uci set system.@system[0].log_port='${s.port}'`, `uci set system.@system[0].log_proto='${proto}'`, 'uci commit system', '/etc/init.d/log restart'].join('\n');
   $('#cmd-rule').textContent = `iptables -I input_wan_rule -m conntrack --ctstate NEW \\\n  -m limit --limit 20/second --limit-burst 100 \\\n  -j LOG --log-prefix "${origin.elements.prefix.value.replace(/[^A-Za-z0-9 ._:[\]-]/g, '').trim()} "`;
 }
 function paintOrigin() {

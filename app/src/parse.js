@@ -22,7 +22,7 @@ function inZone(tz, ...wall) {
   return new Date(utc - offset(utc - offset(utc)));
 }
 
-// La cabecera clásica no lleva año ni zona: sin otra indicación, vale la del proceso (TZ=Europe/Madrid).
+// La cabecera clásica no lleva año ni zona: sin otra indicación, vale la del proceso (TZ, en .env RADAR_TZ).
 export function parseHeader(line, now = new Date(), tz = '') {
   const wall = (...a) => (tz ? inZone(tz, ...a) : new Date(...a));
   const iso = ISO.exec(line);

@@ -1,5 +1,5 @@
 # No cambies este fichero: al actualizar se sustituye. Lo tuyo va en compose.override.yml, que Docker suma a este.
-# Hay un ejemplo en ejemplo.override.yml.
+# Lo crea instalar.sh si hace falta; hay un ejemplo en ejemplo.override.yml. Claves, puertos y piezas opcionales, en .env.
 name: radar
 
 x-common: &common
@@ -12,18 +12,18 @@ x-common: &common
   security_opt: ["no-new-privileges:true"]
 
 x-pg: &pg
-  PGHOST: postgresql
-  PGPORT: "5432"
-  PGDATABASE: radar
-  PGUSER: radar
+  PGHOST: ${RADAR_DB_HOST:-radar-db}
+  PGPORT: ${RADAR_DB_PORT:-5432}
+  PGDATABASE: ${RADAR_DB_NAME:-radar}
+  PGUSER: ${RADAR_DB_USER:-radar}
   PGPASSWORD: ${RADAR_DB_PASSWORD}
-  TZ: ${RADAR_TZ:-Europe/Madrid}
+  TZ: ${RADAR_TZ:-UTC}
 
 services:
   # La web, el colector de registros y el proceso principal, que los lanza sin privilegios y es el único que habla con Docker.
   radar:
     <<: *common
-    image: radar:0.28.2
+    image: radar:0.29.0
     container_name: radar
     user: "0:0" # solo el proceso principal: la web y el colector van con el usuario 1000
     read_only: true # solo se escribe en las carpetas de abajo
@@ -35,6 +35,10 @@ services:
       RADAR_JOBS: "on" # avisos y bloqueo automático
       RADAR_GATE: ${RADAR_GATE_DIR:+/puerta} # puerta del proxy inverso: solo si se indica su carpeta en .env
       RADAR_CROWDSEC: /crowdsec # límites, registros y alertas de CrowdSec, desde Ajustes
+      # Las crea instalar.sh. Se copian a Ajustes la primera vez y desde entonces manda lo de allí.
+      CROWDSEC_PASSWORD: ${CROWDSEC_PASSWORD:-}
+      ROUTER_KEY: ${ROUTER_KEY:-}
+      SYSLOG_PUBLIC: ${RADAR_SYSLOG_PORT:-1514} # el que se enseña en las órdenes para el router
       RADAR_CONSOLE: ${RADAR_CONSOLE_URL:-${RADAR_CONSOLE_PORT:-8121}} # consola de CrowdSec: su puerto, otra dirección o «no»
     volumes:
       - ./config:/config
@@ -49,7 +53,7 @@ services:
       - ./crowdsec/radar/estado:/crowdsec/estado:ro
       # Para arrancar, parar y reiniciar contenedores desde Estado. Si no lo quieres, quita esta línea: lo demás funciona igual.
       - /var/run/docker.sock:/var/run/docker.sock
-    ports: ["8120:8120", "1514:1514/tcp", "1514:1514/udp"]
+    ports: ["${RADAR_PORT:-8120}:8120", "${RADAR_SYSLOG_PORT:-1514}:1514/tcp", "${RADAR_SYSLOG_PORT:-1514}:1514/udp"]
     networks: [backend]
     stop_grace_period: 20s # el colector guarda lo que le quede antes de parar
     mem_limit: 1152m # en marcha usa unos 300; el resto es para cambiar la base de geolocalización y preparar las redes de cada país
@@ -64,7 +68,7 @@ services:
     container_name: crowdsec
     entrypoint: ["/bin/bash", "/radar/vigilar.sh"] # aplica lo elegido en Radar y arranca CrowdSec como siempre
     environment:
-      TZ: ${RADAR_TZ:-Europe/Madrid}
+      TZ: ${RADAR_TZ:-UTC}
       COLLECTIONS: "crowdsecurity/linux crowdsecurity/iptables crowdsecurity/nginx-proxy-manager"
       # Ni envía detecciones a CrowdSec ni recibe listas suyas. Las colecciones sí se descargan.
       DISABLE_ONLINE_API: "true"
@@ -82,22 +86,44 @@ services:
       - ./crowdsec/radar/estado:/radar/estado
       - ./logs:/logs:ro
     # La usa el bouncer del router; exige clave.
-    ports: ["8088:8080"]
+    ports: ["${RADAR_BLOCKS_PORT:-8088}:8080"]
     networks: [backend]
     mem_limit: 768m # al cambiar algo se comprueba antes con una segunda copia, unos 150 más
 
-  # Consola web local de CrowdSec (proyecto de la comunidad). El primer acceso crea su usuario administrador.
+  # Base de datos propia, para quien no tenga otra: COMPOSE_PROFILES=postgresql en .env. No publica ningún puerto.
+  radar-db:
+    <<: *common
+    profiles: [postgresql]
+    image: postgres:17.11
+    container_name: radar-db
+    environment:
+      TZ: ${RADAR_TZ:-UTC}
+      POSTGRES_USER: radar
+      POSTGRES_DB: radar
+      POSTGRES_PASSWORD: ${RADAR_DB_PASSWORD}
+    volumes: ["./postgresql:/var/lib/postgresql/data"]
+    networks: [backend]
+    shm_size: 128m
+    mem_limit: 1g
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U radar -d radar"]
+      interval: 30s
+      timeout: 5s
+
+  # Consola web local de CrowdSec (proyecto de la comunidad): COMPOSE_PROFILES=consola. El primer acceso crea su usuario administrador.
   crowdsec-web-ui:
     <<: *common
+    profiles: [consola]
     image: ghcr.io/theduffman85/crowdsec-web-ui:2026.12.13-rootless
     container_name: crowdsec-web-ui
-    user: "${RADAR_UID}:${RADAR_GID}"
+    user: "${RADAR_UID:-1000}:${RADAR_GID:-1000}"
     environment:
-      TZ: ${RADAR_TZ:-Europe/Madrid}
+      TZ: ${RADAR_TZ:-UTC}
       CONFIG_AUTH_ENABLED: "true"
       CONFIG_INSTANCE_LAPI_URL: http://crowdsec:8080
       CONFIG_INSTANCE_LAPI_AUTH_USERNAME: radar-web-ui
-      CONFIG_INSTANCE_LAPI_AUTH_PASSWORD: ${CROWDSEC_UI_PASSWORD}
+      CONFIG_INSTANCE_LAPI_AUTH_PASSWORD: ${CROWDSEC_UI_PASSWORD:-}
       CONFIG_CROWDSEC_SIMULATIONS_ENABLED: "true"
     volumes: ["./web-ui:/app/data"]
     ports: ["${RADAR_CONSOLE_PORT:-8121}:3000"]
@@ -105,6 +131,7 @@ services:
     cap_drop: [ALL]
     mem_limit: 512m
 
+# Para usar una red que ya exista, como la de tu PostgreSQL: su nombre en RADAR_NETWORK y «external: true» en compose.override.yml.
 networks:
   backend:
-    external: true
+    name: ${RADAR_NETWORK:-radar}

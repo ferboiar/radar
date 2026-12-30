@@ -40,7 +40,7 @@ function steps({ config: c, files }) {
     el('ol', { class: 'steps' },
       el('li', {}, 'Copia de seguridad:', code(`cp -a ${n}/nginx ${n}/nginx.antes && cp -p ${n}/database.sqlite ${n}/database.sqlite.antes`)),
       el('li', {}, 'Carpetas compartidas:', code(`mkdir -p ${n}/nginx/custom/radar/lista ${n}/nginx/custom/radar/estado\nchmod 777 ${n}/nginx/custom/radar/lista`)),
-      el('li', {}, 'En el .env de Radar, añade esta línea y recrea la web:', code(`RADAR_GATE_DIR=${n}/nginx/custom/radar`), code('docker compose up -d --no-deps web')),
+      el('li', {}, 'En el .env de Radar, añade esta línea y recrea la web:', code(`RADAR_GATE_DIR=${n}/nginx/custom/radar`), code('docker compose up -d --no-deps radar')),
       el('li', {}, 'Copia los ficheros del filtro:', code(files.map((f) => `docker exec radar node src/gate-files.js ${f} > /tmp/${f} && mv /tmp/${f} ${n}/nginx/custom/${f}`).join('\n'))),
       c.early
         ? el('li', {}, 'Justo después, recrea el contenedor del proxy con esta variable:', code(`NPM_HTTPS_PORT=${c.inner}`))

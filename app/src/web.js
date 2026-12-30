@@ -40,7 +40,7 @@ import { valid } from '../public/coords.js';
 
 const { allowlist } = own;
 const PORT = +(process.env.PORT ?? 8120);
-const SYSLOG_PORT = +(process.env.SYSLOG_PORT ?? 1514);
+const SYSLOG_PORT = +(process.env.SYSLOG_PUBLIC ?? process.env.SYSLOG_PORT ?? 1514); // el que ve el router
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const app = express();

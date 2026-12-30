@@ -9,7 +9,7 @@ Las piezas de Radar, qué hace cada una y por dónde pasan los datos. Entenderlo
 | `radar` | La página, los avisos, el bloqueo automático, la base de geolocalización y el colector, que recibe los registros del router y los guarda | No puedes entrar y se pierden los intentos de ese rato; los bloqueos siguen puestos |
 | `crowdsec` | Analiza los registros y guarda la lista de bloqueos | No hay detecciones nuevas; los bloqueos siguen en el router |
 | `crowdsec-web-ui` | Consola de CrowdSec, para mirar el detalle. Es opcional | Nada más deja de funcionar |
-| `postgresql` | Base de datos: historial, notas y ajustes | Radar no puede guardar ni enseñar nada |
+| `radar-db`, o tu PostgreSQL | Base de datos: historial, notas y ajustes | Radar no puede guardar ni enseñar nada |
 
 Dentro de `radar`, la web y el colector son procesos separados: si uno falla, el otro sigue. Un tercero, muy pequeño, los arranca y los levanta si se caen.
 

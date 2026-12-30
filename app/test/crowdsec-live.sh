@@ -30,7 +30,7 @@ if [ -n "$2" ]; then
   start
   docker run -d --name $N-pg --network none --tmpfs /var/lib/postgresql/data -e POSTGRES_USER=radar -e POSTGRES_PASSWORD=prueba postgres:17.11 >/dev/null
   i=0; until docker exec $N-pg psql -h 127.0.0.1 -U radar -qc 'select 1' </dev/null >/dev/null 2>&1; do i=$((i+1)); [ $i -gt 40 ] && fail PostgreSQL no arranca; sleep 1; done
-  docker run -d --name $N-radar --network container:$N-pg --cap-drop ALL -v $N-orden:/crowdsec/orden -v $N-estado:/crowdsec/estado:ro --tmpfs /config:mode=1777 \
+  docker run -d --name $N-radar --network container:$N-pg --user 0:0 --cap-drop ALL --cap-add SETUID --cap-add SETGID --cap-add KILL -v $N-orden:/crowdsec/orden -v $N-estado:/crowdsec/estado:ro --tmpfs /config:mode=1777 \
     -e PGHOST=127.0.0.1 -e PGUSER=radar -e PGPASSWORD=prueba -e PGDATABASE=radar -e RADAR_CROWDSEC=/crowdsec -e RADAR_JOBS=on -e RADAR_PASSWORD=prueba-local "$2" >/dev/null
   wait_for '"at"'
   docker exec $N-radar node test/tune-live.mjs </dev/null || { docker logs --tail 20 $N-radar; fail Radar y CrowdSec no se entienden; }

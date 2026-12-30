@@ -2,7 +2,7 @@ Elegir la contraseña y dejar Radar a tu gusto en cinco minutos.
 ---
 ## Entrar
 
-Abre `http://IP_DEL_SERVIDOR:8120`. La primera vez te pide elegir una contraseña, con un código que sale en el registro:
+Abre `http://IP_DEL_SERVIDOR:8120`. La primera vez te pide elegir una contraseña, con el código que te dio el instalador. Si lo has perdido, sale también en el registro:
 
 ```sh
 docker logs --tail 20 radar
@@ -14,17 +14,16 @@ El código demuestra que quien elige la contraseña tiene acceso al servidor, y 
 
 ## Lo primero que conviene hacer
 
-1. **Conecta con CrowdSec** en Ajustes, Sistema, CrowdSec, con la contraseña que inventaste al darle de alta.
-2. **Revisa la zona horaria** en Ajustes, Sistema, General. En una instalación nueva Radar toma la de tu navegador.
-3. **Descarga la base de geolocalización** ahí mismo, con su botón. Es gratuita y dice de qué país y operador es cada IP. Activa también **Actualizarla sola cada mes**.
-4. **Ponle nombre a tu entrada** en Ajustes, Sistema, Entradas: por ejemplo, «Casa». Elige también su color y su icono.
-5. **Comprueba «Nunca bloquear»** en Ajustes, Protección, Bloqueo automático. Vienen las redes privadas. Si usas Tailscale, añade `100.64.0.0/10`.
-6. **Mira el estado** en Ajustes, Sistema, Estado.
+1. **Revisa la zona horaria** en Ajustes, Sistema, General. En una instalación nueva Radar toma la de tu navegador.
+2. **Descarga la base de geolocalización** ahí mismo, con su botón. Es gratuita y dice de qué país y operador es cada IP. Activa también **Actualizarla sola cada mes**.
+3. **Ponle nombre a tu entrada** en Ajustes, Sistema, Entradas: por ejemplo, «Casa». Elige también su color y su icono.
+4. **Comprueba «Nunca bloquear»** en Ajustes, Protección, Bloqueo automático. Vienen las redes privadas. Si usas Tailscale, añade `100.64.0.0/10`.
+5. **Mira el estado** en Ajustes, Sistema, Estado. CrowdSec ya debe salir conectado.
 
 ![El estado de cada entrada y de los contenedores](estado.webp 1440x900)
 
 :::nota El mapa estará vacío
-Hasta que conectes una entrada no hay nada que enseñar. Es el siguiente paso: [Qué es una entrada](/manual/entradas).
+Hasta que conectes una entrada no hay nada que enseñar. Es el siguiente paso: [Router OpenWrt](/manual/router), o [Qué es una entrada](/manual/entradas) si tienes otra cosa.
 :::
 
 ## El menú

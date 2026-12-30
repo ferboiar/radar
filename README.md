@@ -2,16 +2,27 @@
 
 Registra quién intenta entrar en tu red desde Internet, lo enseña en un mapa y permite bloquearlo en el router y en el proxy inverso.
 
+## Instalar
+
+En la carpeta de Radar, en un Linux o un NAS con Docker:
+
+    sh instalar.sh
+
+Y para conectar un router OpenWrt con `iptables`, primero comprobando si sirve:
+
+    sh router/enviar.sh root@IP_DEL_ROUTER --comprobar
+    sh router/enviar.sh root@IP_DEL_ROUTER
+
 ## Manual
 
 Está en la propia web: rueda dentada, **Manual**. Explica la instalación, cada ajuste, el uso diario y los problemas más comunes. Para leerlo antes de instalar, construye la imagen y abre `http://IP_DEL_SERVIDOR:8130`:
 
-    docker build -t radar:0.28.2 app
-    docker run --rm -p 8130:8120 radar:0.28.2 node src/manual.js
+    docker build -t radar:0.29.0 app
+    docker run --rm -p 8130:8120 radar:0.29.0 node src/manual.js
 
 | Para… | Página del manual |
 |---|---|
-| Instalar | Preparar el servidor, Desplegar los contenedores |
+| Instalar | Preparar el servidor, Instalar Radar |
 | Conectar un router o un proxy | Router OpenWrt, Nginx Proxy Manager, Otros programas |
 | Actualizar o volver atrás | Actualizar |
 | Entrar si has olvidado la contraseña | Primer acceso |
@@ -25,7 +36,8 @@ Este fichero cuenta solo lo que hace falta para tocar el código.
 |---|---|
 | `radar` | La web (8120), el colector de registros del router (1514), los avisos, el bloqueo automático y la base de geolocalización |
 | `crowdsec` | Detecta y guarda los bloqueos (8088, con clave). Está en simulación: quien bloquea es Radar |
-| `crowdsec-web-ui` | Consola de CrowdSec (8121), de la comunidad. Opcional |
+| `crowdsec-web-ui` | Consola de CrowdSec (8121), de la comunidad. Opcional: perfil `consola` |
+| `radar-db` | PostgreSQL, para quien no tenga otro. Opcional: perfil `postgresql` |
 
 Dentro de `radar` hay tres procesos. `main.js` arranca los otros dos, los levanta si se caen y es el único que habla con Docker. `web.js` y `collector.js` van con el uid 1000. Lo nuevo va ahí dentro, no en otro contenedor.
 
@@ -81,6 +93,7 @@ La contraseña de esa web es `prueba-local`. Sus ajustes van aparte, pero los bl
 | `test/jobs-live.mjs` | Avisos y bloqueo automático, sin enviar ni bloquear nada | La orden está al principio del fichero |
 | `bash app/test/crowdsec-live.sh CARPETA_CONFIG [IMAGEN_RADAR]` | Los cambios en un CrowdSec de verdad, aparte del que esté en marcha | Docker |
 | `sh app/test/control-live.sh IMAGEN` | Los botones de los contenedores, con otros de usar y tirar | Docker |
+| `bash app/test/install-live.sh propia`, `ajena` o `remota` | `instalar.sh` y `router/enviar.sh` de principio a fin, con otros nombres, sin puertos y con un router de mentira. `ajena` y `remota` usan un PostgreSQL que ya existe | Docker |
 | `bash app/test/geo-live.sh IMAGEN CARPETA_GEO` | La descarga y el cambio de la base de geolocalización | Docker |
 
 ## Publicar una versión
@@ -88,7 +101,7 @@ La contraseña de esa web es `prueba-local`. Sus ajustes van aparte, pero los bl
 1. Cambia el número en `app/package.json`, `compose.yml` y este fichero (dos veces), y añade la entrada en `app/public/changelog.js`. Una prueba comprueba que coinciden.
 2. Construye la imagen y recrea los contenedores:
 
-       docker build -t radar:0.28.2 app
+       docker build -t radar:0.29.0 app
        docker compose up -d --no-deps radar
        docker exec radar node test/smoke.mjs
 

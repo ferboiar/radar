@@ -24,7 +24,7 @@ Instala **Container Manager** desde el Centro de paquetes y activa SSH en Panel 
 
 ## PostgreSQL
 
-Radar guarda todo en una base de datos PostgreSQL, versión 14 o posterior. Vale una que ya tengas. Si no tienes ninguna, en [Preparar el servidor](/manual/preparar) se crea.
+Radar guarda todo en una base de datos PostgreSQL. El instalador puede crear una solo para él. Si ya tienes una, versión 14 o posterior, también vale.
 
 ## Al menos un punto de entrada
 
@@ -34,10 +34,10 @@ Es lo que da datos a Radar. Con uno basta para empezar.
 === Router OpenWrt
 Es lo que más enseña: cada intento contra tu IP pública. Necesitas acceso por SSH como `root` y un OpenWrt que use `iptables` e `ipset` (hasta la versión 21.02, y muchos GL.iNet).
 
-Compruébalo en el router:
+Compruébalo desde el servidor, en la carpeta de Radar. Solo mira, no cambia nada, y se puede hacer antes de instalar:
 
-```sh En el router
-iptables -V && ipset -v && uname -m
+```sh
+sh router/enviar.sh root@IP_DEL_ROUTER --comprobar
 ```
 
 :::aviso
@@ -64,14 +64,11 @@ Sirve si puede enviar sus registros por syslog y anota los intentos con el forma
 Son para tu red local. Para entrar desde fuera usa una VPN, como WireGuard o Tailscale.
 :::
 
-Mira que estén libres. Si la orden no contesta nada, lo están:
-
-```sh
-ss -lntu | grep -E ':(8120|1514|8088|8121) '
-```
+Si alguno está ocupado, el instalador propone otro.
 
 ## Datos que conviene tener a mano
 
 - La IP del servidor en tu red. Debe ser fija: resérvala en el DHCP del router.
 - La IP del router en tu red.
-- Un gestor de contraseñas: vas a crear varias claves. Tres van en `.env`; las demás se eligen al dar de alta a Radar en CrowdSec y al entrar por primera vez en cada web.
+- La contraseña de administración del router.
+- Un gestor de contraseñas, para la de Radar y la de la consola. Las demás claves se crean solas.
