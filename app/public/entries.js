@@ -59,6 +59,13 @@ export function cleanEntries(list) {
   }
   return out.length ? out : DEFAULTS;
 }
+// El identificador de una entrada nueva, a partir de su nombre.
+export function newId(name, entries) {
+  const base = name.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12) || 'entrada';
+  let id = base;
+  for (let i = 2; id === 'nueva' || entries.some((e) => e.id === id); i++) id = base + i;
+  return id;
+}
 // «*» vale por cualquier texto. Se compara trozo a trozo: una expresión regular con muchos asteriscos podría tardar minutos.
 export function matches(pattern, text) {
   const parts = pattern.split('*');

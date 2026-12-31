@@ -1,4 +1,4 @@
-// Lo que Radar sabe hacer con Docker: mirar, arrancar, parar y reiniciar, y solo los contenedores elegidos en Ajustes.
+// Lo que Radar sabe hacer con Docker: mirar, arrancar, parar y reiniciar, y solo los contenedores que usa Radar.
 // Solo lo usa main.js. La web no puede: quien manda en Docker manda en el servidor.
 import fs from 'node:fs';
 import http from 'node:http';
@@ -30,28 +30,35 @@ const zero = (d) => (!d || d.startsWith('0001') ? null : d);
 export const ME = (() => {
   try { return /\/containers\/([0-9a-f]{64})\//.exec(fs.readFileSync('/proc/self/mountinfo', 'utf8'))?.[1]; } catch { return null; }
 })() ?? os.hostname();
-let names = []; // los elegidos en Ajustes
+let names = []; // los que usa Radar: los reconoce la web (containers.js)
 export const choose = (list) => (names = (Array.isArray(list) ? list : []).filter((n) => typeof n === 'string' && NAME.test(n)).slice(0, 20));
 
 export async function look() {
   try {
     const { status, body } = await ask('GET', '/containers/json?all=1');
     if (status !== 200 || !Array.isArray(body)) throw new Error(body?.message ?? `Docker ha contestado ${status}.`);
-    const named = body.map((c) => ({ id: c.Id, name: String(c.Names?.[0] ?? '').slice(1) })).filter((c) => NAME.test(c.name));
+    // De cada uno, lo justo para saber cuál es: cómo se le llama y por dónde se llega a él.
+    const named = body.map((c) => {
+      const nets = Object.values(c.NetworkSettings?.Networks ?? {});
+      return {
+        id: c.Id, name: String(c.Names?.[0] ?? '').slice(1), service: c.Labels?.['com.docker.compose.service'] ?? '', image: String(c.Image ?? ''),
+        nets: Object.keys(c.NetworkSettings?.Networks ?? {}).filter((n) => !['none', 'host'].includes(n)), ips: nets.flatMap((n) => [n?.IPAddress, n?.GlobalIPv6Address]).filter(Boolean), ports: (c.Ports ?? []).map((p) => p.PublicPort).filter(Boolean),
+      };
+    }).filter((c) => NAME.test(c.name));
     const all = named.map((c) => c.name).sort();
     const boxes = {};
     for (const name of names.filter((n) => all.includes(n))) {
       const { body: c } = await ask('GET', `/containers/${name}/json`);
       if (c?.State) boxes[name] = { state: c.State.Status, since: zero(c.State.StartedAt), ended: zero(c.State.FinishedAt) };
     }
-    return { self: named.find((c) => c.id.startsWith(ME))?.name ?? null, all, boxes, error: null };
+    return { self: named.find((c) => c.id.startsWith(ME))?.name ?? null, all, list: named.map(({ id, ...c }) => c), boxes, error: null };
   } catch (e) {
-    return { self: null, all: [], boxes: {}, error: explain(e) };
+    return { self: null, all: [], list: [], boxes: {}, error: explain(e) };
   }
 }
 export async function perform(action, name) {
   if (!Object.hasOwn(ACTIONS, action)) throw new Error('Radar no sabe hacer eso.');
-  if (!names.includes(name)) throw new Error('Ese contenedor no está entre los elegidos en Ajustes.');
+  if (!names.includes(name)) throw new Error('Ese contenedor no es de Radar.');
   const { self, boxes, error } = await look();
   if (error) throw new Error(error);
   if (name === self) throw new Error('Radar no puede pararse a sí mismo.');

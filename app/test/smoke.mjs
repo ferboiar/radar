@@ -126,7 +126,7 @@ assert.equal((await call('DELETE', '/api/lists/sources/otra', {})).status, 404);
 assert.equal((await call('PUT', '/api/lists/sources', { auto: 'no' })).status, 400);
 assert.equal((await call('POST', '/api/lists/update', { id: 'otra' })).status, 404);
 assert.equal((await call('POST', '/api/lists/sources/ipsum/original', {})).status, 400, 'ya es la original');
-for (const [method, path, body] of [['PUT', '/api/containers', { names: {} }], ['POST', '/api/setup/router', {}], ['DELETE', '/api/setup/telegram', {}], ['DELETE', '/api/setup/db', {}]]) {
+for (const [method, path, body] of [['PUT', '/api/containers/db', { name: '' }], ['POST', '/api/setup/router', {}], ['DELETE', '/api/setup/telegram', {}], ['DELETE', '/api/setup/db', {}]]) {
   const r = await call(method, path, body);
   assert.ok(r.status === 400 && r.json.field === 'current', `${path} pide la contraseña`);
 }
@@ -167,7 +167,7 @@ for (const range of ['1h', '24h', '7d', '30d']) {
 for (const days of ['30', '90', 'all']) assert.equal((await call('GET', `/api/patterns?days=${days}`)).status, 200);
 ok('análisis por horas');
 
-for (const f of ['/', '/analysis', '/analysis.js', '/heat.js', '/changes.js', '/picker.js', '/attention.js', '/blocks.js', '/blocklist.js', '/dirty.js', '/containers.js', '/ports.js', '/ip', '/blocks', '/login', '/settings', '/settings.js', '/themes.js', '/theme.css', '/theme.css?id=crowdsec', '/theme.css?id=phosphor', '/theme.css?id=press', '/verdict.js', '/detections', '/detections.js', '/entries.js', '/entries-panel.js', '/gate-panel.js', '/rules.js', '/states.js', '/help.js', '/fonts/instrument-latin.woff2', '/icons.js', '/manual', '/manual/instalacion', '/manual.js', '/manual.css', '/manual/indice.json', '/dashboard.js', '/map.js', '/arcs.js', '/coords.js', '/intel.js', '/common.js', '/changelog.js', '/vendor/flags/es.svg', '/style.css', '/icon.svg', '/fonts/hanken-latin.woff2', '/fonts/hanken-latin-ext.woff2', '/vendor/leaflet/leaflet.js', '/vendor/cluster/leaflet.markercluster.js', '/vendor/topojson/topojson-client.min.js', '/vendor/atlas/countries-50m.json'])
+for (const f of ['/', '/analysis', '/analysis.js', '/heat.js', '/changes.js', '/picker.js', '/attention.js', '/blocks.js', '/blocklist.js', '/dirty.js', '/containers.js', '/start', '/start.js', '/copy.js', '/ports.js', '/ip', '/blocks', '/login', '/settings', '/settings.js', '/themes.js', '/theme.css', '/theme.css?id=crowdsec', '/theme.css?id=phosphor', '/theme.css?id=press', '/verdict.js', '/detections', '/detections.js', '/entries.js', '/entries-panel.js', '/gate-panel.js', '/rules.js', '/states.js', '/help.js', '/fonts/instrument-latin.woff2', '/icons.js', '/manual', '/manual/instalacion', '/manual.js', '/manual.css', '/manual/indice.json', '/dashboard.js', '/map.js', '/arcs.js', '/coords.js', '/intel.js', '/common.js', '/changelog.js', '/vendor/flags/es.svg', '/style.css', '/icon.svg', '/fonts/hanken-latin.woff2', '/fonts/hanken-latin-ext.woff2', '/vendor/leaflet/leaflet.js', '/vendor/cluster/leaflet.markercluster.js', '/vendor/topojson/topojson-client.min.js', '/vendor/atlas/countries-50m.json'])
   assert.equal((await call('GET', f)).status, 200, f);
 ok('ficheros de la web');
 const st = (await call('GET', '/api/status')).json;
@@ -177,8 +177,9 @@ ok('estado', JSON.stringify(st));
 const boxes = (await call('GET', '/api/containers')).json.list;
 assert.ok(boxes.length >= 4 && boxes.every((x) => x.ok), JSON.stringify(boxes));
 for (const [role, action] of [['nadie', 'parar'], ['radar', 'borrar'], ['radar', 'parar'], ['db', 'parar']]) assert.equal((await call('POST', `/api/containers/${role}`, { action })).status, 400, `${role} ${action}`);
-assert.equal((await call('PUT', '/api/containers', { names: {}, current: 'no-es-esta' })).status, 400, 'los nombres piden la contraseña');
-assert.equal((await call('PUT', '/api/settings/containers', { names: {} })).status, 404, 'y no se cambian por otro lado');
+assert.ok(boxes.every((x) => !x.ask), 'los reconoce todos');
+assert.equal((await call('PUT', '/api/containers/db', { name: 'nginx-pm', current: 'no-es-esta' })).status, 400, 'lo que ya sabe no se cambia');
+assert.equal((await call('PUT', '/api/settings/containers', { picked: {} })).status, 404, 'y tampoco por otro lado');
 ok('contenedores', boxes.map((x) => `${x.name} ${x.since}`).join(', '));
 
 const set = (await call('GET', '/api/settings')).json;

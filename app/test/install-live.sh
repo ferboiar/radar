@@ -60,12 +60,15 @@ const u = 'http://127.0.0.1:8120'; const h = { 'content-type': 'application/json
 const r = await fetch(`${u}/api/first`, { method: 'POST', headers: h, body: JSON.stringify({ code: process.argv[2], next: 'prueba-instala', zone: 'UTC' }) });
 const cookie = r.headers.get('set-cookie')?.split(';')[0];
 if (!r.ok || !cookie) throw new Error(`primer acceso: ${r.status} ${await r.text()}`);
+if ((await r.json()).start !== true || (await fetch(`${u}/start`)).status !== 200) throw new Error('no lleva a la puesta en marcha');
 const get = async (p) => (await fetch(u + p, { headers: { cookie } })).json();
 let s; for (let i = 0; i < 20; i++) { s = await get('/api/status'); if (JSON.stringify(s).includes('"crowdsec"')) break; await new Promise((ok) => setTimeout(ok, 1000)); }
 // Recién arrancado, un disco lento puede tardar más de lo que Radar espera.
 let b; for (let i = 0; i < 4 && !b?.ok; i++) b = await fetch(`${u}/api/blocks`, { method: 'POST', headers: { ...h, cookie }, body: JSON.stringify({ value: '203.0.113.9', duration: '4h', reason: 'prueba' }) });
 if (!b.ok) throw new Error(`bloquear: ${b.status} ${await b.text()}`);
-console.log('OK primer acceso, conexión con CrowdSec ya puesta y un bloqueo');
+const start = await get('/api/start');
+if (!start.open || !(await get('/api/status')).start) throw new Error(`puesta en marcha: ${JSON.stringify(start)}`);
+console.log('OK primer acceso, puesta en marcha abierta, conexión con CrowdSec ya puesta y un bloqueo');
 JS
 docker exec $N-crowdsec cscli decisions list -o raw </dev/null | grep -q 203.0.113.9 || fail el bloqueo no llega a CrowdSec
 K=$(sed -n 's/^BOUNCER_KEY=//p' .env)

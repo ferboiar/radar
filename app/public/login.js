@@ -1,7 +1,8 @@
 import { $, api } from './common.js';
 import { worldMap } from './map.js';
 
-const enter = () => {
+const enter = (start) => {
+  if (start) return void (location.href = '/start');
   const next = new URL(new URLSearchParams(location.search).get('next') ?? '/', location.origin);
   location.href = next.origin === location.origin ? next.href : '/';
 };
@@ -39,7 +40,7 @@ first.addEventListener('submit', async (e) => {
   try {
     const r = await fetch('/api/first', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: F.code.value, next: F.next.value, zone }) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) return enter();
+    if (r.ok) return enter(j.start);
     fail(j.error ?? `Error ${r.status}`, j.field);
   } catch {
     fail('No hay conexión con Radar.');

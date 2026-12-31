@@ -1,5 +1,10 @@
 // Historial de versiones de «Acerca de», de la más nueva a la más antigua.
 export const CHANGELOG = [
+  { v: '0.30.0', date: '2026-12-31', title: 'Puesta en marcha guiada', items: [
+    'Al entrar por primera vez, Radar pregunta qué router, proxy u honeypot tienes y enseña los pasos con las órdenes ya escritas. Cada uno se marca solo cuando funciona.',
+    'La puedes dejar a medias y seguir después. Está también en Ajustes, Sistema, Estado, por si añades algo más adelante.',
+    'Radar reconoce sus contenedores por las conexiones que ya usa, así que desaparece la ventana de los nombres. Solo pregunta si no hay forma de saber cuál es.',
+  ] },
   { v: '0.29.0', date: '2026-12-30', title: 'Instalar sin editar ficheros', items: [
     'Una orden instala Radar en el servidor: pregunta lo mínimo, crea las claves, da de alta a los usuarios de CrowdSec y lo deja en marcha.',
     'Otra conecta el router OpenWrt. Antes de tocar nada comprueba que sirve y, si falta algo, lo dice y se detiene.',

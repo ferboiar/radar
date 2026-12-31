@@ -53,7 +53,7 @@ const restart = () => Promise.all(Object.keys(parts).map(async (name) => {
 
 // --- Lo que pide la web, y lo que se le cuenta ---
 const can = ROOT || DEV; // sin ser administrador no se podría separar a la web de Docker, así que no se usa
-const now = { self: null, error: can ? null : 'Radar no tiene permiso para usar Docker.', all: [], boxes: {}, doing: null, last: null };
+const now = { self: null, error: can ? null : 'Radar no tiene permiso para usar Docker.', all: [], list: [], boxes: {}, doing: null, last: null };
 const tell = () => { if (parts.web?.child?.connected) parts.web.child.send({ state: now }, () => {}); };
 let turn = Promise.resolve();
 const report = () => (turn = turn.then(async () => {

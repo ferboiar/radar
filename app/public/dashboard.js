@@ -1,6 +1,6 @@
 import {
   $, el, api, num, plural, date, time, clock, dayOf, ago, country, flag, nation, place, portName, portInfo, portNode,
-  swap, table, rank, columns, fillGaps, byDay, byTime, sheet, blockButton, releaseButton, blockText, toastError, pending, NOT_ENFORCED, entrySwitch, ruleName, icon, closeButton,
+  swap, table, rank, columns, fillGaps, byDay, byTime, sheet, blockButton, releaseButton, blockText, toastError, pending, NOT_ENFORCED, entrySwitch, ruleName, icon, closeButton, toast,
 } from './common.js';
 import { drawExposure } from './attention.js';
 import { changesNodes } from './changes.js';
@@ -377,7 +377,9 @@ async function status() {
     if (id !== entry.id) return;
     const age = (d) => (d ? (Date.now() - new Date(d)) / 1000 : Infinity);
     $('#t-blocks').textContent = s.blocks ? plural(s.blocks, 'bloqueo activo', 'bloqueos activos') : 'Ningún bloqueo activo';
-    $('#status').textContent = paused ? `En pausa desde las ${time(paused)}` : entry.other ? (s.lastEvent ? `Última detección ${ago(s.lastEvent)}` : 'Aún sin detecciones') : `Último intento ${ago(s.lastEvent)}`;
+    $('#status').textContent = paused ? `En pausa desde las ${time(paused)}` : entry.other ? (s.lastEvent ? `Última detección ${ago(s.lastEvent)}` : 'Aún sin detecciones') : s.lastEvent ? `Último intento ${ago(s.lastEvent)}` : 'Aún sin intentos';
+    $('#setup-note').hidden = !s.start;
+    if (s.start && !s.lastLine && s.crowdsec.ok) return warn(null); // aún no hay nada conectado: no es un fallo
     // Lo que falle en el router no afecta a otra entrada: allí solo cuenta CrowdSec.
     if (entry.other) return warn(s.crowdsec.ok ? null : `CrowdSec no responde: no se puede bloquear ni ver detecciones. ${s.crowdsec.error}`);
     if (age(s.collectorBeat) > 60) warn('El colector no responde: no se están guardando intentos.');
@@ -391,6 +393,15 @@ async function status() {
   }
 }
 
+$('#setup-end').addEventListener('click', async () => {
+  try {
+    await api('/settings/start', { method: 'PUT', body: { ...(await api('/start')), open: false } });
+    $('#setup-note').hidden = true;
+    toast('No volverá a salir. La tienes en Ajustes, Sistema, Estado.');
+  } catch (e) {
+    toast(e.message, { error: true });
+  }
+});
 $('#ranges').addEventListener('click', (e) => {
   if (e.target.dataset.range) {
     state.range = e.target.dataset.range;

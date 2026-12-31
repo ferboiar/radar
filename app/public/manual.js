@@ -1,5 +1,6 @@
 // El manual se lee entero sin este fichero: aquí van copiar, pestañas, buscar y saber por dónde se va leyendo.
-import { icon, iconButton } from './icons.js';
+import { icon } from './icons.js';
+import { copyButton } from './copy.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -15,31 +16,7 @@ for (const a of $$('article a[target=_blank]:not(.shot a)')) a.append(icon('exte
 $('.prev')?.prepend(icon('chevron-left'));
 $('.next')?.append(icon('chevron-right'));
 
-// --- Copiar ---
-// Sin HTTPS el navegador no deja usar el portapapeles directamente: se copia como lo haría una persona.
-async function copy(text) {
-  if (navigator.clipboard) return navigator.clipboard.writeText(text);
-  const t = make('textarea', { class: 'sr' });
-  t.value = text;
-  document.body.append(t);
-  t.select();
-  const ok = document.execCommand('copy');
-  t.remove();
-  if (!ok) throw new Error();
-}
-const said = make('p', { class: 'sr', role: 'status' });
-document.body.append(said);
-for (const box of $$('.code:not(.output)')) {
-  const b = iconButton('copy', 'Copiar', async () => {
-    let ok = true;
-    await copy($('code', box).textContent).catch(() => (ok = false));
-    b.replaceChildren(icon(ok ? 'check' : 'x'));
-    b.title = said.textContent = ok ? 'Copiado' : 'No se ha podido copiar: selecciónalo a mano';
-    b.classList.toggle('done', ok);
-    setTimeout(() => { b.replaceChildren(icon('copy')); b.title = 'Copiar'; said.textContent = ''; b.classList.remove('done'); }, 1800);
-  });
-  $('.code-head', box).append(b);
-}
+for (const box of $$('.code:not(.output)')) $('.code-head', box).append(copyButton(() => $('code', box).textContent));
 
 // --- Pestañas: la elección se recuerda y vale para todas las que tengan ese nombre ---
 const KEY = 'radar-manual';

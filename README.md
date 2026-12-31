@@ -17,8 +17,8 @@ Y para conectar un router OpenWrt con `iptables`, primero comprobando si sirve:
 
 Está en la propia web: rueda dentada, **Manual**. Explica la instalación, cada ajuste, el uso diario y los problemas más comunes. Para leerlo antes de instalar, construye la imagen y abre `http://IP_DEL_SERVIDOR:8130`:
 
-    docker build -t radar:0.29.0 app
-    docker run --rm -p 8130:8120 radar:0.29.0 node src/manual.js
+    docker build -t radar:0.30.0 app
+    docker run --rm -p 8130:8120 radar:0.30.0 node src/manual.js
 
 | Para… | Página del manual |
 |---|---|
@@ -71,7 +71,9 @@ Lo que no se haya elegido sale de `crowdsec/scenarios/radar.yaml`, `crowdsec/con
 - Los intentos sueltos solo existen para el router principal. De las demás entradas se cuentan las detecciones.
 - Las listas públicas (`src/lists.js`, catálogo en `src/lists-catalog.js`) empiezan solo observando. Las que se elija cortan por el mismo camino que los países: `zones.js` las añade a lo que recoge el router y `gate.js`, a la lista del proxy. El router no necesita nada nuevo. Van en su propia tabla porque `build-zones.js` vacía la de zonas. En `lists_seen`, la fila de la IP `0.0.0.0` es el total de intentos.
 - Los países y operadores no pasan por CrowdSec: son miles de redes. Se sacan de `geo/` (tabla `zones`) y solo cortan conexiones nuevas que empiezan fuera.
-- Ni la web ni el colector tienen acceso a Docker, aunque compartan contenedor con quien lo tiene: el socket es de root y ellos no lo son ni pueden serlo. Por eso `main.js` no abre puertos ni lee nada de fuera, y por eso el `Dockerfile` quita los permisos de escritura de `/app`: si la web pudiera cambiar ese fichero, en el siguiente arranque sería root. La web se lo pide por el canal entre procesos y solo se admite arrancar, parar y reiniciar los contenedores elegidos en Ajustes.
+- Ni la web ni el colector tienen acceso a Docker, aunque compartan contenedor con quien lo tiene: el socket es de root y ellos no lo son ni pueden serlo. Por eso `main.js` no abre puertos ni lee nada de fuera, y por eso el `Dockerfile` quita los permisos de escritura de `/app`: si la web pudiera cambiar ese fichero, en el siguiente arranque sería root. La web se lo pide por el canal entre procesos y solo se admite arrancar, parar y reiniciar los contenedores que usa Radar.
+- Los contenedores no se configuran: `containers.js` los reconoce por la conexión que ya hay (nombre, servicio de Compose, dirección o puerto publicado). Solo se pregunta por el que no encaje con ninguno, y se vuelve a mirar si cambia la conexión.
+- La puesta en marcha (`/start`) no guarda qué pasos están hechos: cada marca sale de mirar si aquello funciona. Solo se abre sola en una instalación nueva.
 - «Reiniciar Radar» vuelve a lanzar los dos procesos, sin Docker. Pararlo no se ofrece: no se podría volver a arrancar desde la web.
 - `docker exec radar` entra como root sin permisos sobre `config/`. Las órdenes que la usan cambian solas de usuario con `plain-user.js`.
 - Los usuarios de CrowdSec se siguen llamando `radar-web` y `radar-web-ui`: son cuentas, no contenedores.
@@ -101,7 +103,7 @@ La contraseña de esa web es `prueba-local`. Sus ajustes van aparte, pero los bl
 1. Cambia el número en `app/package.json`, `compose.yml` y este fichero (dos veces), y añade la entrada en `app/public/changelog.js`. Una prueba comprueba que coinciden.
 2. Construye la imagen y recrea los contenedores:
 
-       docker build -t radar:0.29.0 app
+       docker build -t radar:0.30.0 app
        docker compose up -d --no-deps radar
        docker exec radar node test/smoke.mjs
 

@@ -143,9 +143,9 @@ docker logs radar 2>&1 | grep docker:
 - **Radar no tiene acceso a Docker**: falta en `compose.yml` la línea de `/var/run/docker.sock`, dentro de `radar`. Ponla y ejecuta `docker compose up -d radar`.
 - **Radar no tiene permiso para usar Docker**: el contenedor no funciona como administrador. Deja `user: "0:0"` en `radar`, como viene en `compose.yml`.
 
-### «No se encuentra»
+### «Decir qué contenedor es»
 
-El contenedor tiene otro nombre en tu servidor. Elígelo en **Ajustes, Sistema, General**, apartado **Contenedores**.
+Radar llega a esa pieza por una dirección que no es de ningún contenedor de los que ve, así que no sabe a cuál darle los botones. Púlsalo y elige cuál es. Si está en otro servidor, elige **No está en este servidor**: seguirá diciendo si responde, sin botones.
 
 ## Pedir ayuda
 

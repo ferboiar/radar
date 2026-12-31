@@ -49,7 +49,7 @@ Radar no publica ni comparte tus registros. Solo sale fuera para esto:
 ## Qué puede hacer cada pieza
 
 - La web y el colector funcionan sin privilegios y sin acceso a Docker.
-- El proceso principal de `radar` es el único que habla con Docker, porque quien manda en Docker manda en el servidor. No abre puertos ni lee nada de fuera. Sabe hacer tres cosas, arrancar, parar y reiniciar, y solo con los contenedores elegidos en Ajustes.
+- El proceso principal de `radar` es el único que habla con Docker, porque quien manda en Docker manda en el servidor. No abre puertos ni lee nada de fuera. Sabe hacer tres cosas, arrancar, parar y reiniciar, y solo con los contenedores que usa Radar.
 - El programa es de solo lectura: ni la web ni el colector pueden cambiarlo.
 - Quien entre en Radar con tu contraseña podrá parar contenedores de tu servidor. Si prefieres que nadie pueda, quita de `compose.yml` la línea de `/var/run/docker.sock` y ejecuta `docker compose up -d radar`: lo demás funciona igual.
 - A CrowdSec, Radar solo le puede pedir números y nombres. CrowdSec los revisa antes de usarlos.

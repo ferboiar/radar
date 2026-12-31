@@ -25,7 +25,7 @@ h1 strong { font-weight: 600; letter-spacing: -.045em; }
 h1, .settings h1 { font-weight: 500; }
 main a:not(.button, .row, .brand), footer a { text-decoration-color: var(--signal); text-decoration-thickness: 2px; }
 button, .button, input, textarea, select { box-shadow: inset 0 0 0 1px var(--line); }
-.top button, .top input, .primary, .plain, .menu > *, .tabs button, .segments button, .rank button, .hit { box-shadow: none; }
+.top button, .top input, .primary, .plain, .as-link, .menu > *, .tabs button, .segments button, .rank button, .hit { box-shadow: none; }
 .segments { background: var(--control); box-shadow: inset 0 0 0 1px var(--line); }
 .segments button[aria-pressed=true], .sub button[aria-selected=true], .paper .segments button[aria-selected=true] { background: var(--link); color: #fff; box-shadow: none; }
 .tabs [aria-selected=true] { border-bottom-color: var(--signal); }

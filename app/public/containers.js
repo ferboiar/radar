@@ -1,8 +1,7 @@
-// Los contenedores de Radar: la lista de Estado, con sus botones y la ventana para cambiar sus nombres.
+// Los contenedores de Radar: la lista de Estado, con sus botones.
 import { $, el, api, swap, icon, iconButton, plural, toast, sheet, confirmSheet, withPassword } from './common.js';
 
-const LABELS = { crowdsec: 'CrowdSec', db: 'La base de datos', console: 'La consola de CrowdSec' };
-const STATES = { on: ['', 'Funciona'], starting: [' none', 'Arrancando'], off: [' bad', 'Parado'], mute: [' bad', 'No responde'], missing: [' bad', 'No se encuentra'] };
+const STATES = { on: ['', 'Funciona'], starting: [' none', 'Arrancando'], off: [' bad', 'Parado'], mute: [' bad', 'No responde'] };
 const BUTTONS = { arrancar: ['play', 'Arrancar'], reiniciar: ['rotate-cw', 'Reiniciar'], parar: ['pause', 'Parar'] };
 const DOING = { arrancar: 'Arrancando', reiniciar: 'Reiniciando', parar: 'Parando' };
 const DONE = { arrancar: 'está en marcha', reiniciar: 'se ha reiniciado', parar: 'está parado' };
@@ -38,14 +37,14 @@ const uptime = (since, least) => {
 };
 const working = (b) => (busy?.role === b.role ? busy.action : V.doing && V.doing.name === (b.role === 'radar' ? null : b.name) ? V.doing.action : null);
 
-// Con la base de datos parada no se pueden guardar.
-const namesButton = (text, key) => el('button', { type: 'button', class: 'as-link', 'data-key': key, onclick: rename }, text);
 function card(b) {
   const now = working(b);
   const [cls, text] = now ? [' none', DOING[now]] : STATES[b.state];
   return el('li', { 'aria-busy': now ? 'true' : null },
     el('div', {}, el('b', {}, b.name), el('small', {}, b.what),
-      el('small', {}, b.error ?? (b.lost ? ['Docker no tiene ninguno con ese nombre. ', !rescued && namesButton('Cambiarlo', `names-${b.role}`)] : b.since ? `Desde hace ${uptime(b.since, b.least)}` : b.ok ? 'En línea' : 'Sin respuesta'))),
+      el('small', {}, b.error ?? (b.since ? `Desde hace ${uptime(b.since, b.least)}` : b.ok ? 'En línea' : 'Sin respuesta')),
+      // Con la base de datos parada no se podría guardar.
+      b.ask && !rescued && el('button', { type: 'button', class: 'as-link', 'data-key': `${b.role}-which`, onclick: () => which(b) }, 'Decir qué contenedor es')),
     el('div', { class: 'box-side' }, el('span', { class: `state${cls}` }, text),
       b.can.length > 0 && el('div', { class: 'box-actions' }, b.can.map((a) => iconButton(BUTTONS[a][0], `${BUTTONS[a][1]} ${b.name}`, () => order(b, a), { 'data-key': `${b.role}-${a}`, ...((busy || V.doing) && { disabled: '' }) })))));
 }
@@ -56,7 +55,7 @@ export function containersRow() {
   const bad = V.list.filter((b) => !b.ok);
   const list = el('ul', { class: 'items inner', id: 'containers' }, V.list.map(card));
   const more = el('div', { class: 'box-list', hidden: !unfolded }, list,
-    el('p', { class: 'muted' }, !V.manage && ['Radar no puede arrancar ni parar los demás. ', el('a', { href: '/manual/problemas#no-salen-los-botones-de-reiniciar-y-parar' }, 'Por qué'), '. '], !rescued && namesButton('Cambiar los nombres', 'names')));
+    !V.manage && el('p', { class: 'muted' }, 'Radar no puede arrancar ni parar los demás. ', el('a', { href: '/manual/problemas#no-salen-los-botones-de-reiniciar-y-parar' }, 'Por qué'), '.'));
   const button = el('button', { type: 'button', class: 'fold-row', 'data-key': 'containers', 'aria-expanded': String(unfolded), 'aria-controls': 'containers', onclick: () => {
     unfolded = !unfolded;
     more.hidden = !unfolded;
@@ -124,38 +123,27 @@ async function order(b, action) {
   }
 }
 
-// --- Los nombres, en una ventana ---
-function rename() {
-  const general = el('p', { class: 'error', role: 'alert' });
-  const field = (role) => {
-    const now = V.names[role];
-    const props = { name: role, 'aria-describedby': `boxes-${role}-error` };
-    const options = [...new Set([now, ...V.all].filter(Boolean))].sort();
-    // Si se ve Docker se elige entre los que hay. Si no, se escribe.
-    const input = V.manage
-      ? el('select', props, el('option', { value: '', selected: !now }, 'No va en un contenedor de aquí'), options.map((n) => el('option', { value: n, selected: n === now }, V.all.includes(n) ? n : `${n} (no se encuentra)`)))
-      : el('input', { ...props, value: now, maxlength: 128, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
-    return el('div', {}, el('label', { class: 'field' }, LABELS[role], input), el('p', { id: `boxes-${role}-error`, class: 'error', role: 'alert' }));
-  };
-  const form = el('form', { id: 'boxes-form', novalidate: true, onsubmit: async (ev) => {
+// --- El que Radar no puede reconocer ---
+const LABELS = { crowdsec: 'CrowdSec', db: 'la base de datos', console: 'la consola de CrowdSec' };
+function which(b) {
+  const field = `which-${b.role}`;
+  const error = el('p', { class: 'error', role: 'alert' });
+  const form = el('form', { id: 'which-form', onsubmit: async (ev) => {
     ev.preventDefault();
-    for (const p of form.querySelectorAll('.error')) p.textContent = '';
-    for (const i of form.querySelectorAll('[aria-invalid]')) i.removeAttribute('aria-invalid');
-    const names = Object.fromEntries(new FormData(form));
+    error.textContent = '';
+    const name = form.elements.name.value === '-' ? '' : form.elements.name.value;
     try {
-      const v = await withPassword('Cambiar los nombres de los contenedores', 'Los botones de reiniciar y parar actúan sobre los que hayas elegido.', (current) => api('/containers', { method: 'PUT', body: { names, current } }));
+      const v = await withPassword(name ? `¿Es ${name}?` : '¿Está en otro sitio?', name ? (b.role === 'db' ? 'El botón de Radar podrá reiniciarlo.' : 'Los botones de Radar podrán reiniciarlo y pararlo.') : 'Radar no lo volverá a preguntar.', (current) => api(`/containers/${b.role}`, { method: 'PUT', body: { name, current } }));
       if (!v) return;
       V = v;
       d.close();
       paint();
-      toast('Nombres guardados.');
+      toast(name ? `Radar ya sabe que es ${name}.` : 'Guardado.');
     } catch (e) {
-      const input = form.elements[e.field];
-      (input ? form.querySelector(`#boxes-${e.field}-error`) : general).textContent = e.message;
-      input?.setAttribute('aria-invalid', 'true');
-      input?.focus();
+      error.textContent = e.message;
     }
-  } }, Object.keys(LABELS).map(field), general,
+  } }, el('label', { class: 'field', for: field }, 'Contenedor', el('select', { id: field, name: 'name', required: true }, el('option', { value: '' }, 'Elige uno'), V.free.map((n) => el('option', { value: n }, n)), el('option', { value: '-' }, 'No está en este servidor'))), error,
   el('div', { class: 'actions' }, el('button', { class: 'primary' }, 'Guardar'), el('button', { type: 'button', class: 'plain', onclick: () => d.close() }, 'Cancelar')));
-  const d = sheet('modal', 'Nombres de los contenedores', el('h2', {}, 'Nombres de los contenedores'), el('p', {}, 'Cuál es cada pieza en tu servidor. El de Radar se reconoce solo.'), form);
+  const title = `¿Cuál es el contenedor de ${LABELS[b.role]}?`;
+  const d = sheet('modal', title, el('h2', {}, title), el('p', {}, 'Radar llega a esta pieza por una dirección que no es de ningún contenedor. Si te lo dice, podrás reiniciarla desde aquí.'), form);
 }

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b2239">
+<title>Puesta en marcha · Radar</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/hanken-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/theme.css" id="theme">
+</head>
+<body>
+<a class="skip" href="#main">Saltar a los pasos</a>
+<header class="top">
+  <a class="brand" href="/"><img src="/icon.svg" alt="" width="26" height="26">Radar</a>
+  <nav aria-label="Secciones"><a href="/">Mapa</a><a href="/analysis">Análisis</a><a href="/detections">Detecciones</a><a href="/blocks">Bloqueos</a></nav>
+  <form id="search" action="/ip" role="search"><input id="search-ip" name="ip" type="search" placeholder="Buscar IP o red" aria-label="Buscar una IP o una red" autocomplete="off" required></form>
+  <div class="user"></div>
+</header>
+<main class="band start" id="main" tabindex="-1">
+  <h1>Puesta en marcha</h1>
+  <p class="lead" id="lead" role="status">Cargando…</p>
+  <form id="have" hidden>
+    <fieldset>
+      <legend>¿Qué router tienes?</legend>
+      <div class="haves" id="routers"></div>
+    </fieldset>
+    <fieldset>
+      <legend>¿Recibes visitas por algo más?</legend>
+      <div class="haves" id="extras"></div>
+    </fieldset>
+    <p id="have-error" class="error" role="alert"></p>
+    <div class="actions"><button class="primary">Ver los pasos</button><button type="button" class="plain" id="have-cancel" hidden>Cancelar</button></div>
+  </form>
+  <div id="plan" hidden>
+    <p id="chosen"></p>
+    <ol id="steps" class="todo-steps"></ol>
+    <div class="actions" id="end"></div>
+  </div>
+</main>
+<script type="module" src="/start.js"></script>
+</body>
+</html>

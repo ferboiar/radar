@@ -4,7 +4,6 @@ import { themeId, ownColors, THEMES } from '../public/themes.js';
 import { valid } from '../public/coords.js';
 import { cleanEntries, mainEntry } from '../public/entries.js';
 import { usable } from './zone.js';
-import { db } from './config.js';
 import { cleanLists } from './lists-catalog.js';
 
 // La copia de desarrollo usa la misma base de datos: con un prefijo no toca los ajustes reales.
@@ -29,8 +28,6 @@ const CONSOLE = process.env.RADAR_CONSOLE ?? '8121'; // lo que diga la instalaci
 
 // El nombre de un contenedor, como lo admite Docker.
 export const BOX_NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/;
-// Los de la instalación normal. El de la base de datos es el nombre por el que se llega a ella, si no es una dirección ni un nombre con punto.
-const BOXES = () => ({ crowdsec: 'crowdsec', db: db().host !== 'localhost' && /^[a-zA-Z0-9][\w-]*$/.test(db().host) ? db().host : '', console: 'crowdsec-web-ui' });
 
 const point = (v) => (valid(v.lat, v.lon) ? { lat: +v.lat.toFixed(6), lon: +v.lon.toFixed(6) } : { lat: null, lon: null });
 // Lo de ALLOWLIST solo es el punto de partida: en cuanto se guarda la lista, manda ella.
@@ -79,6 +76,14 @@ const SECTIONS = {
     ...ports(+v.port, +v.inner),
   }),
   entries: (v) => ({ list: cleanEntries(v.list) }),
+  // La puesta en marcha: si está a medias, qué ha dicho que tiene y lo que hace falta para escribirle las órdenes.
+  start: (v) => ({
+    open: v.open === true,
+    router: pick(v.router, ['openwrt', 'other', 'none'], ''),
+    extra: ['proxy', 'honeypot'].filter((x) => Array.isArray(v.extra) && v.extra.includes(x)),
+    address: typeof v.address === 'string' && v.address.length <= 253 && /^[a-zA-Z0-9]([\w.-]*[a-zA-Z0-9])?$/.test(v.address) ? v.address : '',
+    folders: Object.fromEntries(['proxy', 'honeypot'].map((x) => [x, folder(v.folders?.[x]) ? v.folders[x].replace(/\/+$/, '') : ''])),
+  }),
   data: (v) => ({ retention: pick(+v.retention, RETENTION, 90), totals: pick(v.totals == null ? null : +v.totals, TOTALS, 365) }),
   // Nombres propios de puertos, para los servicios que no usan el suyo habitual.
   ports: (v) => ({
@@ -91,8 +96,9 @@ const SECTIONS = {
     hosts: [...new Set((Array.isArray(v.hosts) ? v.hosts : words(process.env.RADAR_HOSTS)).map(hostName).filter(Boolean))].slice(0, 20),
     console: { on: typeof v.console?.on === 'boolean' ? v.console.on : !!consoleAt(CONSOLE), at: consoleAt(v.console?.at) ?? consoleAt(CONSOLE) ?? '8121' },
   }),
-  // Vacío: esa pieza no va en un contenedor de este servidor.
-  containers: (v) => ({ names: Object.fromEntries(Object.entries(BOXES()).map(([role, name]) => [role, v.names?.[role] === '' || BOX_NAME.test(v.names?.[role] ?? '') ? v.names[role] : name])) }),
+  // Los contenedores se reconocen solos. Aquí solo está lo que se haya tenido que preguntar, y para qué conexión: si cambia,
+  // se vuelve a mirar. Sin nombre, esa pieza no va en un contenedor de este servidor.
+  containers: (v) => ({ picked: Object.fromEntries(['crowdsec', 'db', 'console'].map((role) => [role, v.picked?.[role]]).filter(([, p]) => typeof p?.at === 'string' && p.at.length <= 300 && (p.name === '' || BOX_NAME.test(p.name ?? ''))).map(([role, { at, name }]) => [role, { at, name }])) }),
   // Empieza con las redes privadas. Hasta la 0.18 estaban fijas, con la de Tailscale: quien viene de ahí las conserva todas.
   allow: (v) => ({
     seeded: true, nets: true,

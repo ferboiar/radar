@@ -105,10 +105,10 @@ async function guess(password, req, res, check) {
 const jsonOnly = (req, res, next) => (req.is('application/json') ? next() : res.status(415).json({ error: 'Se esperaba JSON.' }));
 
 // En una instalación recién hecha, la zona horaria es la del navegador con el que se entra por primera vez.
+const isNew = async () => !(await pool.query("select exists(select 1 from ips where first_seen < now() - interval '1 day') old")).rows[0].old;
 async function firstZone(zone) {
   if (!usable(zone) || (await read('system')).zone) return;
-  const { rows: [{ old }] } = await pool.query("select exists(select 1 from ips where first_seen < now() - interval '1 day') old");
-  if (!old) setZone((await write('system', { ...(await read('system')), zone })).zone);
+  if (await isNew()) setZone((await write('system', { ...(await read('system')), zone })).zone);
 }
 const badPassword = (v) => (typeof v !== 'string' || v.length < 8 ? 'La contraseña debe tener al menos 8 caracteres.' : v.length > 200 ? 'La contraseña es demasiado larga: el máximo son 200 caracteres.' : null);
 app.get('/api/login', h(async (_, res) => res.set('cache-control', 'no-store').json({ first: await auth.pending() })));
@@ -124,7 +124,9 @@ app.post('/api/first', jsonOnly, h(async (req, res) => {
   console.log('contraseña elegida en el primer acceso');
   const token = await auth.openSession(req.headers['user-agent']);
   await firstZone(req.body.zone).catch((e) => console.error('zona horaria:', e.message));
-  res.set('set-cookie', cookie(req, token, auth.SESSION_S)).json({ ok: true });
+  // En una instalación nueva lo siguiente es la puesta en marcha. Si solo se ha restablecido la contraseña, no.
+  const start = await isNew().then(async (yes) => yes && !(await read('start')).router && (await write('start', { open: true })).open).catch(() => false);
+  res.set('set-cookie', cookie(req, token, auth.SESSION_S)).json({ ok: true, start });
 }));
 app.post('/api/login', jsonOnly, h(async (req, res) => {
   const before = await auth.passwordChanged();
@@ -369,7 +371,7 @@ app.get('/api/status', h(async (req, res) => {
     collectorBeat: s?.updated ?? null,
     lastLine: s?.value?.lastLine ?? null,
     geo: s?.value?.geo ?? null,
-    lastEvent: last, console: await consoleLink(),
+    lastEvent: last, console: await consoleLink(), start: (await read('start')).open,
     door: door && { ...door, on }, proxies: [gateEntry(list)?.name].filter(Boolean),
     crowdsec: b.error ? { ok: false, error: b.error } : { ok: true },
     blocks: b.list.length + (await zones.list()).length + (await lists.cutting()).length, zones: await zones.applied(),
@@ -796,6 +798,12 @@ app.put('/api/settings/:section', h(async (req, res) => {
     if (zone && !(usable(zone) && (await pool.query('select now() at time zone $1', [zone]).catch(() => null)))) return res.status(400).json({ error: 'Esa zona horaria no existe. Prueba con Europe/Madrid o UTC.', field: 'zone' });
     if (c?.at != null && !consoleAt(c.at)) return res.status(400).json({ error: 'Escribe un puerto, como 8121, o una dirección que empiece por http:// o https://.', field: 'console' });
   }
+  if (section === 'start') {
+    const c = clean('start', req.body);
+    if (req.body?.address && !c.address) return res.status(400).json({ error: 'Escribe la dirección de tu router, como 192.168.1.1.', field: 'address' });
+    const bad = Object.keys(c.folders).find((k) => req.body?.folders?.[k] && !c.folders[k]);
+    if (bad) return res.status(400).json({ error: 'La carpeta debe ser una ruta completa, como /opt/proxy/logs, sin espacios.', field: bad });
+  }
   if (section === 'gate') {
     const b = req.body ?? {};
     const c = clean('gate', b);
@@ -837,10 +845,11 @@ async function confirmed(req, res) {
   if (good === false) res.status(400).json({ error: 'La contraseña actual no es correcta.', field: 'current' });
   return !!good;
 }
-app.put('/api/containers', h(async (req, res) => {
-  containers.valid(req.body?.names);
+// Cuál es el que Radar no ha podido reconocer. Los botones actúan sobre él: por eso pide la contraseña.
+app.put('/api/containers/:role', h(async (req, res) => {
+  await containers.verify(req.params.role, req.body?.name);
   if (!(await confirmed(req, res))) return;
-  await containers.rename(req.body?.names);
+  await containers.pick(req.params.role, req.body.name);
   res.json(await containers.view());
 }));
 app.post('/api/password', h(async (req, res) => {
@@ -877,6 +886,11 @@ const publicDb = ({ password, ...c }) => ({ ...c, hasPassword: !!password });
 const mustSave = () => {
   if (!config.writable()) throw new config.Invalid('Radar no puede guardar la configuración: revisa los permisos de la carpeta «config».');
 };
+// Lo de la puesta en marcha que no se sabe por otro lado.
+app.get('/api/start', h(async (_, res) => {
+  const [start, place, { list }, home, { on }] = await Promise.all([read('start'), read('place'), read('entries'), getState('home'), read('auto')]);
+  res.json({ ...start, placed: list.every((e) => placeOf(e.id, place, list, home?.value)), auto: on });
+}));
 app.get('/api/setup', h(async (_, res) => {
   const { token, ...tg } = config.telegram();
   const { password, ...lapi } = config.crowdsec();

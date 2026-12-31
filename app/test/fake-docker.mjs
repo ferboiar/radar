@@ -6,7 +6,10 @@ import path from 'node:path';
 
 export const SOCKET = process.platform === 'win32' ? `\\\\.\\pipe\\radar-docker-${process.pid}` : path.join(os.tmpdir(), `radar-docker-${process.pid}.sock`);
 const hours = (h) => new Date(Date.now() - h * 3600e3).toISOString();
-const box = (name, h, id = name) => [name, { id, state: 'running', since: hours(h), ended: null }];
+let last = 1;
+// Por dónde llega a ellos la web de desarrollo. RADAR_FAKE_UNKNOWN=db: ese no se puede reconocer, y Radar lo pregunta.
+const AT = { crowdsec: '127.0.0.1', postgresql: /^[\d.]+$/.test(process.env.PGHOST ?? '') && process.env.RADAR_FAKE_UNKNOWN !== 'db' && process.env.PGHOST };
+const box = (name, h, id = name) => [name, { id, state: 'running', since: hours(h), ended: null, nets: ['radar_default'], ip: (++last, AT[name] || `172.30.0.${last}`), ports: name === 'crowdsec-web-ui' ? [8121] : [] }];
 export const boxes = new Map([box('radar', 3, os.hostname()), box('crowdsec', 51), box('postgresql', 610), box('crowdsec-web-ui', 75), box('nginx-pm', 60)]);
 export const calls = [];
 export const delay = { ms: 1500 };
@@ -21,7 +24,8 @@ http.createServer(async (req, res) => {
     listeners.add(res.writeHead(200));
     return res.on('close', () => listeners.delete(res)).flushHeaders();
   }
-  if (url.pathname === '/containers/json') return send(200, [...boxes].map(([name, b]) => ({ Id: b.id, Names: [`/${name}`], State: b.state })));
+  if (url.pathname === '/containers/json') return send(200, [...boxes].map(([name, b]) => ({ Id: b.id, Names: [`/${name}`], State: b.state, Image: `prueba/${name}:1`, Labels: { 'com.docker.compose.service': b.service ?? name },
+    Ports: b.state === 'running' ? b.ports.map((p) => ({ PrivatePort: 1, PublicPort: p })) : [], NetworkSettings: { Networks: Object.fromEntries(b.nets.map((n) => [n, { IPAddress: b.state === 'running' ? b.ip : '' }])) } })));
   const [, name, what] = /^\/containers\/([^/]+)\/(\w+)$/.exec(url.pathname) ?? [];
   const b = boxes.get(name);
   if (!b) return send(404, { message: `No such container: ${name}` });

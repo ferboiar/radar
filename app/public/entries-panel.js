@@ -1,6 +1,6 @@
 // Ajustes, Entradas: la lista y la página de cada una, con sus datos, de dónde salen sus registros y qué corta en ella.
 import { $, el, api, num, plural, ago, swap, choices, toast, toastError, confirmSheet, entryTag, entryMark, tabs, selectTab, icon, iconButton } from './common.js';
-import { SOFTWARE, KINDS, COLORS, UNKNOWN, ICONS, FORMS, defaultIcon, ipOf } from './entries.js';
+import { SOFTWARE, KINDS, COLORS, UNKNOWN, ICONS, FORMS, defaultIcon, ipOf, newId } from './entries.js';
 import { iconSelect } from './iconselect.js';
 import { logsState, routerState, filterState } from './states.js';
 import { saved, isDirty } from './dirty.js';
@@ -29,12 +29,7 @@ const save = async (next, message) => {
   window.dispatchEvent(new Event('radar-entries')); // Ubicación y Avisos también las enseñan
   return list;
 };
-const slug = (name) => {
-  const base = name.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12) || 'entrada';
-  let id = base;
-  for (let i = 2; id === 'nueva' || D.entries.some((e) => e.id === id); i++) id = base + i;
-  return id;
-};
+const slug = (name) => newId(name, D.entries);
 const code = (text) => el('pre', { class: 'log', tabindex: 0 }, text);
 // Lo que hay que poner en CrowdSec. Darle la carpeta es cosa de Docker; el resto lo hace Radar si comparte carpeta con él.
 function recipe(software, folder) {

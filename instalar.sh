@@ -218,9 +218,10 @@ while [ -z "$code" ] && [ $left -gt 0 ]; do code=$(dc logs --no-log-prefix radar
 case $(get COMPOSE_PROFILES) in *consola*) say "Consola de CrowdSec: http://$(get RADAR_IP):$(get RADAR_CONSOLE_PORT)" ;; esac
 cat <<FIN
 
-Lo siguiente, conectar tu router OpenWrt. Primero solo se comprueba, sin cambiar nada:
+Al entrar, Radar te dice qué montar según lo que tengas, con las órdenes ya escritas.
+Si lo tuyo es un router OpenWrt, se conecta con esta, que pregunta antes de cambiar nada:
 
   sh router/enviar.sh root@IP_DEL_ROUTER
 
-El resto está en el manual: $at/manual
+Manual: $at/manual
 FIN

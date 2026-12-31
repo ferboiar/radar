@@ -10,7 +10,7 @@ Todo lo demás que se puede cambiar desde la web, y dónde está.
 
 ## Sistema
 
-- **Estado**: si llegan los registros, si se aplican los bloqueos y si funcionan los contenedores, con botones para reiniciarlos, pararlos y arrancarlos.
+- **Estado**: si llegan los registros, si se aplican los bloqueos y si funcionan los contenedores, con botones para reiniciarlos, pararlos y arrancarlos. Abajo está la [puesta en marcha](/manual/primer-acceso#la-puesta-en-marcha), por si añades algo más.
 - **General**: zona horaria, nombres por los que se entra y base de geolocalización.
 - **Conservación**: cuánto guardan Radar y CrowdSec, y descargas para Excel.
 - **Entradas**: se explican en [Qué es una entrada](/manual/entradas).
@@ -35,9 +35,7 @@ Nadie puede entrar en Radar mientras esté parada. El navegador que ya tenía la
 
 Para los demás contenedores, Radar necesita acceso a Docker. Es opcional: sin él, Estado dice igualmente si cada pieza responde. Cómo se quita está en [Seguridad](/manual/seguridad#que-puede-hacer-cada-pieza).
 
-### Cambiar los nombres de los contenedores
-
-Solo hace falta si has llamado de otra forma a los tuyos. En **Estado**, despliega **Contenedores** y pulsa **Cambiar los nombres**. Elige cuál es cada pieza entre los que hay en tu servidor. Al guardar te pide tu contraseña, porque los botones actúan sobre los que elijas aquí. Si una pieza no está en un contenedor de este servidor, déjala en **No va en un contenedor de aquí**. El de Radar no sale: se reconoce solo.
+Radar sabe cuál es cada contenedor por las conexiones que ya usa: no hay que decirle ningún nombre. Si no puede saberlo, en ese contenedor sale **Decir qué contenedor es**. Pasa cuando la conexión va por una IP que no es de ninguno. Eliges cuál es, o que no está en este servidor, y no lo vuelve a preguntar.
 
 ### Zona horaria, nombres y geolocalización
 
