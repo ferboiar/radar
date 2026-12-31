@@ -88,9 +88,11 @@ sh router/enviar.sh root@IP_DEL_ROUTER
 ```
 
 :::consejo Este manual, sin Radar
-Se puede leer antes de instalar nada, sin base de datos ni claves. Construye la imagen, ejecuta esto y abre `http://IP_DEL_SERVIDOR:8130`:
+Se puede leer antes de instalar nada, sin base de datos ni claves. En la carpeta de Radar, ejecuta esto y abre `http://IP_DEL_SERVIDOR:8130`:
 
 ```sh
-docker run --rm -p 8130:8120 $(grep -m1 -o 'radar:[0-9.]*' compose.yml) node src/manual.js
+V=$(grep -m1 -o 'ghcr.io/ferboiar/radar:[0-9.]*' compose.yml)
+docker pull $V || docker build -t $V app
+docker run --rm -p 8130:8120 $V node src/manual.js
 ```
 :::

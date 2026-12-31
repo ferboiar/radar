@@ -93,10 +93,18 @@ Al añadir, quitar o actualizar una, ejecuta `npm run avisos` en `app`: escribe 
 ## Publicar una versión
 
 1. Cambia el número en `app/package.json`, `app/package-lock.json` (dos veces) y `compose.yml`, y añade la entrada en `app/public/changelog.js`. Una prueba comprueba que coinciden.
-2. Construye la imagen y recrea los contenedores:
+2. Pruébala en tu servidor, construida allí:
 
-       docker build -t radar:VERSION app
+       docker build -t ghcr.io/ferboiar/radar:VERSION app
        docker compose up -d --no-deps radar
        docker exec radar node test/smoke.mjs
 
-El colector pierde los registros de unos 30 segundos. Los bloqueos siguen puestos.
+   El colector pierde los registros de unos 30 segundos. Los bloqueos siguen puestos.
+
+3. Sube el cambio y su etiqueta:
+
+       git tag vVERSION && git push origin main vVERSION
+
+   GitHub construye la imagen para Intel y ARM, la prueba entera en los dos y la guarda en `ghcr.io/ferboiar/radar`. Está en `.github/workflows/imagen.yml`. Una versión ya publicada no se cambia: si algo sale mal, publica la siguiente.
+
+Si cambias el código y usas el instalador, ejecútalo con `--construir`. Sin eso descarga la versión publicada.

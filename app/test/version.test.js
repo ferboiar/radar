@@ -10,7 +10,7 @@ test('todos los ficheros dicen la misma versión', (t) => {
   assert.deepEqual([lock.version, lock.packages[''].version, JSON.parse(fs.readFileSync(at('package.json'))).version], [v, v, v]);
   // Dentro de la imagen no está el resto del repositorio.
   if (!fs.existsSync(at('../compose.yml'))) return t.skip('sin compose.yml');
-  assert.match(fs.readFileSync(at('../compose.yml'), 'utf8'), new RegExp(`image: radar:${v.replaceAll('.', '\\.')}$`, 'm'));
+  assert.match(fs.readFileSync(at('../compose.yml'), 'utf8'), new RegExp(`image: ghcr\\.io/ferboiar/radar:${v.replaceAll('.', '\\.')}$`, 'm'));
 });
 test('los enlaces y las imágenes de la portada existen', (t) => {
   if (!fs.existsSync(at('../README.md'))) return t.skip('sin README.md');

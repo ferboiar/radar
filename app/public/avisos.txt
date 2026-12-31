@@ -6,7 +6,8 @@ Radar lleva o usa trabajo de otras personas, que conserva su propia licencia. Es
 1. Lo que va copiado en Radar: tipografías e iconos
 2. Paquetes de Node.js que se instalan con Radar
 3. Programas aparte, que Radar usa sin incluirlos
-4. Datos y servicios de otros
+4. Lo que lleva la imagen de Docker
+5. Datos y servicios de otros
 
 ==============================================================================
 1. LO QUE VA COPIADO EN RADAR
@@ -2458,8 +2459,6 @@ THE SOFTWARE.
 
 Se descargan de sus autores al instalar Radar, o ya los tienes. Son programas independientes y cada uno trae su licencia.
 
-- Node.js
-  MIT, con partes de otros. https://nodejs.org
 - PostgreSQL
   PostgreSQL License. https://www.postgresql.org
 - CrowdSec y sus reglas
@@ -2472,7 +2471,37 @@ Se descargan de sus autores al instalar Radar, o ya los tienes. Son programas in
   BSD. https://github.com/openresty/lua-nginx-module
 
 ==============================================================================
-4. DATOS Y SERVICIOS DE OTROS
+4. LO QUE LLEVA LA IMAGEN DE DOCKER
+==============================================================================
+
+La imagen de Radar parte de la oficial de Node.js, node:22-alpine, sin cambiarle nada: https://hub.docker.com/_/node. Trae estos
+programas, y el código de cada uno está en la dirección que lo acompaña.
+
+- Node.js y npm
+  MIT y Artistic 2.0, con partes de otros. https://github.com/nodejs/node, https://github.com/npm/cli
+- Yarn
+  BSD de 2 cláusulas. https://github.com/yarnpkg/yarn
+- BusyBox
+  GPL-2.0. https://busybox.net/downloads
+- apk-tools y los ficheros base de Alpine Linux
+  GPL-2.0 y MIT. https://gitlab.alpinelinux.org/alpine
+- musl
+  MIT, con partes BSD y GPL-2.0 o posterior. https://musl.libc.org
+- libgcc, libstdc++ y libatomic, de GCC
+  GPL-3.0 o posterior, con la excepción que permite usarlas desde cualquier programa. https://gcc.gnu.org
+- OpenSSL
+  Apache 2.0. https://github.com/openssl/openssl
+- pax-utils (scanelf)
+  GPL-2.0. https://github.com/gentoo/pax-utils
+- zlib
+  Zlib. https://zlib.net
+- Certificados raíz de Mozilla
+  MPL-2.0. https://gitlab.alpinelinux.org/alpine/ca-certificates
+
+La receta con la que Alpine construye cada paquete está en https://gitlab.alpinelinux.org/alpine/aports.
+
+==============================================================================
+5. DATOS Y SERVICIOS DE OTROS
 ==============================================================================
 
 Radar no los reparte: los pide desde tu servidor o tu navegador cuando los usas. Quien los usa eres tú, y valen las condiciones

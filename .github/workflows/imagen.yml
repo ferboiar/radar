@@ -1,0 +1,98 @@
+name: Imagen
+
+# Al subir una etiqueta como v0.32.0: construye la imagen en un equipo Intel y en otro ARM, la prueba en los dos y, si todo va bien,
+# las junta en ghcr.io/ferboiar/radar:0.32.0.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: imagen-${{ github.ref }}
+
+env:
+  IMAGEN: ghcr.io/ferboiar/radar
+
+jobs:
+  construir:
+    name: Construir y probar (${{ matrix.cpu }})
+    if: github.repository == 'ferboiar/radar'
+    runs-on: ${{ matrix.equipo }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - { cpu: amd64, equipo: ubuntu-24.04 }
+          - { cpu: arm64, equipo: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: La etiqueta es la versión del código, y no está publicada
+        env:
+          CLAVE: ${{ github.token }}
+        run: |
+          V=${GITHUB_REF_NAME#v}
+          grep -qx "    image: $IMAGEN:$V" compose.yml || { echo "compose.yml no dice $V"; exit 1; }
+          echo "$CLAVE" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if docker manifest inspect "$IMAGEN:$V" >/dev/null 2>&1; then echo "$V ya está publicada: sube el número"; exit 1; fi
+          echo "V=$V" >> "$GITHUB_ENV"
+      - run: docker build --label org.opencontainers.image.version="$V" --label org.opencontainers.image.revision="$GITHUB_SHA" -t "$IMAGEN:$V-${{ matrix.cpu }}" app
+      - name: Las pruebas pasan dentro de la imagen
+        run: |
+          [ "$(docker image inspect -f '{{.Architecture}}' "$IMAGEN:$V-${{ matrix.cpu }}")" = ${{ matrix.cpu }} ]
+          docker run --rm --network none "$IMAGEN:$V-${{ matrix.cpu }}" sh -c 'node --test test/*.test.js'
+      - name: Procesos sin privilegios y botones
+        run: sh app/test/control-live.sh "$IMAGEN:$V-${{ matrix.cpu }}"
+      - name: Instalación completa
+        run: bash app/test/install-live.sh propia
+      - run: docker push "$IMAGEN:$V-${{ matrix.cpu }}"
+
+  publicar:
+    name: Publicar
+    needs: construir
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - name: Juntar las dos en una
+        env:
+          CLAVE: ${{ github.token }}
+        run: |
+          V=${GITHUB_REF_NAME#v}
+          echo "$CLAVE" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create -t "$IMAGEN:$V" "$IMAGEN:$V-amd64" "$IMAGEN:$V-arm64"
+          docker buildx imagetools inspect "$IMAGEN:$V"
+
+  descargar:
+    name: Instalar la publicada (${{ matrix.cpu }})
+    needs: publicar
+    runs-on: ${{ matrix.equipo }}
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cpu: amd64, equipo: ubuntu-24.04 }
+          - { cpu: arm64, equipo: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: El instalador la descarga y funciona
+        env:
+          CLAVE: ${{ github.token }}
+          DESCARGADA: 1
+        run: |
+          echo "$CLAVE" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          unset CLAVE
+          bash app/test/install-live.sh propia

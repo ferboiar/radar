@@ -1,4 +1,8 @@
 FROM node:22-alpine
+LABEL org.opencontainers.image.title="Radar" \
+      org.opencontainers.image.description="Quién intenta entrar en tu red desde Internet, en un mapa, y cómo bloquearlo" \
+      org.opencontainers.image.source="https://github.com/ferboiar/radar" \
+      org.opencontainers.image.licenses="AGPL-3.0-or-later"
 ENV NODE_ENV=production TZ=UTC
 WORKDIR /app
 COPY package.json package-lock.json ./

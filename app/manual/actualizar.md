@@ -9,16 +9,16 @@ Guarda una copia de la base de datos y de `compose.yml`: son los dos ficheros pa
 1. Apunta la versión que tienes y guarda su fichero:
 
    ```sh
-   grep -m1 'image: radar' compose.yml && cp -n compose.yml compose.yml.anterior
+   grep -m1 'radar:[0-9]' compose.yml && cp -n compose.yml compose.yml.anterior
    ```
 
 2. Trae los ficheros de la versión nueva. Si lo descargaste con `git`, basta con `git pull`. Si no, cópialos encima. Si habías cambiado `compose.yml`, pasa antes tus cambios a `compose.override.yml`: ese no se sustituye nunca. No borres lo que es tuyo: `.env`, `compose.override.yml`, `config`, `geo`, `logs`, `entrada`, `web-ui`, `postgresql` y, dentro de `crowdsec`, las carpetas `config`, `data` y `radar`.
 
-3. Construye la imagen y recrea el contenedor de Radar:
+3. Descarga la imagen, o constrúyela si no se puede, y recrea el contenedor de Radar:
 
    ```sh
-   V=$(grep -m1 -o 'radar:[0-9.]*' compose.yml)
-   docker build -t $V app
+   V=$(grep -m1 -o 'ghcr.io/ferboiar/radar:[0-9.]*' compose.yml)
+   docker pull $V || docker build -t $V app
    docker compose up -d --no-deps radar
    ```
 

@@ -3,6 +3,7 @@
 #
 #   sh instalar.sh        pregunta, proponiendo una respuesta
 #   sh instalar.sh --si   acepta lo que propone, sin preguntar
+#   sh instalar.sh --construir   construye Radar aquí en vez de descargarlo, por si has cambiado el código
 #
 # Si algo falla, arréglalo y vuelve a ejecutarlo: conserva las claves y las respuestas y sigue donde estaba.
 # No sirve para actualizar: eso está en el manual, en «Actualizar».
@@ -11,7 +12,10 @@ cd "$(dirname "$0")" || exit 1
 umask 077
 PATH=$PATH:/usr/local/bin
 MARK='# Creado por instalar.sh'
-YES=''; [ "${1:-}" = --si ] && YES=1
+YES=''; BUILD=''
+for a in "$@"; do
+  case $a in --si) YES=1 ;; --construir) BUILD=1 ;; *) echo "No conozco «$a». Se puede usar --si y --construir." >&2; exit 1 ;; esac
+done
 
 say() { printf '%s\n' "$*"; }
 step() { printf '\n\033[1m%s\033[0m\n' "$*"; }
@@ -157,10 +161,18 @@ say 'Guardadas en .env, que solo puedes leer tú.'
 
 # --- 4. La imagen ---
 step '4. Preparar los programas (unos minutos la primera vez)'
-V=$(sed -n 's/^ *image: *\(radar:[0-9.]*\)$/\1/p' compose.yml)
+V=$(sed -n 's/^ *image: *\(ghcr.io\/ferboiar\/radar:[0-9.]*\)$/\1/p' compose.yml)
+[ -n "$V" ] || stop 'compose.yml no dice qué versión de Radar usar. Vuelve a copiar el original.'
 chmod -R u+rwX,go+rX app crowdsec/acquis.yaml crowdsec/simulation.yaml crowdsec/vigilar.sh crowdsec/config.yaml.local crowdsec/scenarios crowdsec/entradas 2>/dev/null
-out=$(docker build -q -t "$V" app </dev/null 2>&1) || { echo "$out" | tail -n 15; stop 'No se ha podido construir la imagen de Radar. Mira el error de arriba: casi siempre es que no hay Internet.'; }
-say "$V construida."
+if [ -z "$BUILD" ] && docker pull -q "$V" >/dev/null 2>&1 </dev/null; then
+  say "Radar ${V##*:} descargado."
+elif [ -z "$BUILD" ] && docker image inspect "$V" >/dev/null 2>&1 </dev/null; then
+  say "Radar ${V##*:} ya estaba aquí."
+else
+  [ -n "$BUILD" ] || say 'No se puede descargar ya preparado: se construye aquí, que tarda algo más.'
+  out=$(docker build -q -t "$V" app </dev/null 2>&1) || { echo "$out" | tail -n 15; stop 'No se ha podido construir la imagen de Radar. Mira el error de arriba: casi siempre es que no hay Internet.'; }
+  say "Radar ${V##*:} construido."
+fi
 dc pull -q --ignore-buildable crowdsec 2>/dev/null || dc pull -q crowdsec || stop 'No se ha podido descargar CrowdSec. ¿Hay Internet?'
 # La web y el colector van con el usuario 1000 y la consola, con el tuyo. Se hace con Docker para no pedir permisos de administrador.
 docker run --rm --network none -v "$PWD":/r "$V" sh -c "cd /r && chown 1000:1000 config logs geo crowdsec/radar/orden puerta/lista && chmod 700 config && chmod 755 logs geo entrada puerta puerta/lista puerta/estado crowdsec crowdsec/radar crowdsec/radar/orden crowdsec/radar/estado && chown $(get RADAR_UID):$(get RADAR_GID) web-ui && chmod 700 web-ui" </dev/null || stop 'No se han podido dar permisos a las carpetas.'

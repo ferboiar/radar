@@ -23,6 +23,8 @@ Con eso ya puedes [entrar por primera vez](/manual/primer-acceso).
 `sh instalar.sh --si` acepta todo lo que propone. Sirve para probar Radar en un equipo que no tenga nada más.
 :::
 
+Radar se descarga ya preparado. Si has cambiado su código, usa `sh instalar.sh --construir` para que se construya en tu servidor.
+
 ## 2. Si se detiene
 
 Dice qué falta. Arréglalo y ejecútalo otra vez: conserva las claves y las respuestas, y sigue donde estaba. Repetirlo cuando todo funciona no cambia nada.
@@ -37,7 +39,7 @@ El motivo suele estar en la última línea de su registro: `docker compose logs 
 
 - Ha creado `.env`, con cinco claves al azar que solo puedes leer tú. No tienes que apuntarlas ni escribirlas en ningún sitio.
 - Ha creado las carpetas y ha dado a cada programa permiso solo sobre las suyas.
-- Ha construido la imagen de Radar y ha descargado las demás.
+- Ha descargado las imágenes de Radar y de las demás piezas. Si la de Radar no se puede descargar, la construye.
 - Ha dado de alta en CrowdSec a Radar, a la consola y al router, y ha dejado puesta la conexión.
 - Si le has dado algo propio de tu servidor, lo ha escrito en `compose.override.yml`.
 

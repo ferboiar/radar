@@ -1,5 +1,9 @@
 // Historial de versiones de «Acerca de», de la más nueva a la más antigua.
 export const CHANGELOG = [
+  { v: '0.32.0', date: '2026-12-31', title: 'Lista para usar en Intel y ARM', items: [
+    'El instalador descarga la imagen de Radar ya preparada, para procesadores Intel, AMD y ARM de 64 bits. Si no puede, la construye en tu servidor, como hasta ahora.',
+    'Con «sh instalar.sh --construir» se construye siempre en tu servidor, por si has cambiado el código.',
+  ] },
   { v: '0.31.0', date: '2026-12-31', title: 'Elige quién busca las direcciones', items: [
     'Ajustes, Ubicación: el buscador de direcciones se puede cambiar por otro servidor, también uno tuyo, o apagar. Sigue siendo OpenStreetMap si no tocas nada.',
     'El manual explica cómo descargar Radar y traer cada versión nueva con git.',

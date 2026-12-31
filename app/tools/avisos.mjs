@@ -32,7 +32,8 @@ Radar lleva o usa trabajo de otras personas, que conserva su propia licencia. Es
 1. Lo que va copiado en Radar: tipografías e iconos
 2. Paquetes de Node.js que se instalan con Radar
 3. Programas aparte, que Radar usa sin incluirlos
-4. Datos y servicios de otros
+4. Lo que lleva la imagen de Docker
+5. Datos y servicios de otros
 `,
   part('1. LO QUE VA COPIADO EN RADAR', `${list([
     ['Hanken Grotesk, tipografía', 'SIL Open Font License 1.1. https://github.com/marcologous/hanken-grotesk'],
@@ -43,14 +44,25 @@ Radar lleva o usa trabajo de otras personas, que conserva su propia licencia. Es
   part('2. PAQUETES DE NODE.JS', `Radar usa directamente ${Object.keys(JSON.parse(read('package.json')).dependencies).join(', ')}.\nLos demás los necesitan ellos. El mapa del mundo de world-atlas sale de Natural Earth, que es de dominio público.`),
   ...packages.map(([dir, v]) => `--- ${dir.replace(/^.*node_modules\//, '')} ${v.version} (${v.license}) ---\n\n${text(dir)}\n`),
   part('3. PROGRAMAS APARTE', `Se descargan de sus autores al instalar Radar, o ya los tienes. Son programas independientes y cada uno trae su licencia.\n\n${list([
-    ['Node.js', 'MIT, con partes de otros. https://nodejs.org'],
     ['PostgreSQL', 'PostgreSQL License. https://www.postgresql.org'],
     ['CrowdSec y sus reglas', 'MIT. https://github.com/crowdsecurity/crowdsec, https://github.com/crowdsecurity/hub'],
     ['crowdsec-firewall-bouncer', 'MIT. https://github.com/crowdsecurity/cs-firewall-bouncer'],
     ['crowdsec-web-ui, opcional', 'AGPL-3.0. https://github.com/TheDuffman85/crowdsec-web-ui'],
     ['lua-nginx-module, dentro de Nginx Proxy Manager', 'BSD. https://github.com/openresty/lua-nginx-module'],
   ])}`),
-  part('4. DATOS Y SERVICIOS DE OTROS', `Radar no los reparte: los pide desde tu servidor o tu navegador cuando los usas. Quien los usa eres tú, y valen las condiciones\nde cada uno. Varios solo permiten el uso no comercial.\n\n${list([
+  part('4. LO QUE LLEVA LA IMAGEN DE DOCKER', `La imagen de Radar parte de la oficial de Node.js, node:22-alpine, sin cambiarle nada: https://hub.docker.com/_/node. Trae estos\nprogramas, y el código de cada uno está en la dirección que lo acompaña.\n\n${list([
+    ['Node.js y npm', 'MIT y Artistic 2.0, con partes de otros. https://github.com/nodejs/node, https://github.com/npm/cli'],
+    ['Yarn', 'BSD de 2 cláusulas. https://github.com/yarnpkg/yarn'],
+    ['BusyBox', 'GPL-2.0. https://busybox.net/downloads'],
+    ['apk-tools y los ficheros base de Alpine Linux', 'GPL-2.0 y MIT. https://gitlab.alpinelinux.org/alpine'],
+    ['musl', 'MIT, con partes BSD y GPL-2.0 o posterior. https://musl.libc.org'],
+    ['libgcc, libstdc++ y libatomic, de GCC', 'GPL-3.0 o posterior, con la excepción que permite usarlas desde cualquier programa. https://gcc.gnu.org'],
+    ['OpenSSL', 'Apache 2.0. https://github.com/openssl/openssl'],
+    ['pax-utils (scanelf)', 'GPL-2.0. https://github.com/gentoo/pax-utils'],
+    ['zlib', 'Zlib. https://zlib.net'],
+    ['Certificados raíz de Mozilla', 'MPL-2.0. https://gitlab.alpinelinux.org/alpine/ca-certificates'],
+  ])}\n\nLa receta con la que Alpine construye cada paquete está en https://gitlab.alpinelinux.org/alpine/aports.`),
+  part('5. DATOS Y SERVICIOS DE OTROS', `Radar no los reparte: los pide desde tu servidor o tu navegador cuando los usas. Quien los usa eres tú, y valen las condiciones\nde cada uno. Varios solo permiten el uso no comercial.\n\n${list([
     ['DB-IP Lite, ubicación y operador de cada IP', 'Creative Commons Attribution 4.0. «IP Geolocation by DB-IP», https://db-ip.com'],
     ['OpenStreetMap, mapa de calles y búsqueda de direcciones', 'Datos de los colaboradores de OpenStreetMap, con licencia ODbL. https://www.openstreetmap.org/copyright'],
     ['FireHOL, nivel 1', 'Junta listas de varios autores, y cada una es de quien la hace. https://iplists.firehol.org'],

@@ -2,10 +2,13 @@
 # Prueba instalar.sh y router/enviar.sh de principio a fin, con contenedores de usar y tirar. No publica puertos, no crea redes de Docker
 # y no toca otro Radar que haya en marcha: todo cuelga de la red de un contenedor propio y lleva otros nombres.
 #   bash app/test/install-live.sh propia|ajena|remota
+# Prueba el código de esta carpeta. Con DESCARGADA=1, la imagen ya publicada de esta versión.
 set -u
 KIND=${1:?propia, ajena o remota: con su base de datos, con una de otro contenedor o con la de otro equipo}
 HERE=$(cd "$(dirname "$0")/../.." && pwd); N=radar-instala-$KIND; T=$(mktemp -d "$HERE/.prueba.XXXXXX")
 export COMPOSE_PROJECT_NAME=$N
+BUILD=--construir; [ -n "${DESCARGADA:-}" ] && BUILD=''
+case $(uname -m) in aarch64|arm64) OWN=arm64; OTHER=amd64; CPU=x86_64 ;; *) OWN=amd64; OTHER=arm64; CPU=aarch64 ;; esac
 clean() {
   docker rm -f $N-radar $N-crowdsec $N-db $N-consola $N-ajena $N-router $N-red
   docker run --rm --network none -v "$T":/t node:22-alpine sh -c 'rm -rf /t/* /t/.[!.]*'; rmdir "$T"
@@ -19,7 +22,7 @@ cd "$T" || exit 1
 # La misma instalación con otros nombres, sin puertos y en una sola red prestada.
 sed -i "/^networks:/,\$d; s/^name: radar$/name: $N/; /^    ports: /d; s/^    networks: \[backend\]/    network_mode: container:$N-red/
   s/container_name: radar-db/container_name: $N-db/; s/container_name: radar$/container_name: $N-radar/; s/container_name: crowdsec$/container_name: $N-crowdsec/; s/container_name: crowdsec-web-ui/container_name: $N-consola/
-  /docker.sock/d; s/image: radar:\([0-9.]*\)/image: radar:\1/" compose.yml
+  /docker.sock/d" compose.yml
 grep -Eq '^networks|ports:|backend|container_name: (radar|crowdsec|radar-db|crowdsec-web-ui)$|docker.sock' compose.yml && { echo 'MAL el compose de prueba no está aislado'; exit 1; }
 # Una base ajena suele estar en su propia red; aquí todas comparten la prestada.
 sed -i 's/^      \[ -n "\$net" \] || stop .*/      :/' instalar.sh
@@ -28,7 +31,7 @@ docker rm -f $N-red >/dev/null 2>&1
 docker run -d --name $N-red --network bridge --add-host crowdsec:127.0.0.1 --add-host radar-db:127.0.0.1 --add-host $N-ajena:127.0.0.1 --add-host $N-radar:127.0.0.1 node:22-alpine sleep 1500 >/dev/null || exit 1
 
 if [ "$KIND" = propia ]; then
-  sh instalar.sh --si > salida 2>&1 || fail la instalación
+  sh instalar.sh $BUILD --si > salida 2>&1 || fail la instalación
 else
   docker run -d --name $N-ajena --network container:$N-red --tmpfs /var/lib/postgresql/data -e POSTGRES_USER=jefe -e POSTGRES_PASSWORD=otra postgres:17.11 >/dev/null
   mkdir -p "$T/npm"; sleep 6
@@ -36,16 +39,17 @@ else
   PORTS=''; for p in 8120 1514 8088; do docker ps --format '{{.Ports}}' | grep -q ":$p->" && PORTS="$PORTS -"; done
   if [ $KIND = remota ]; then
     # Enseña las órdenes y, si no están hechas, se detiene. Al repetirlo sigue donde estaba.
-    printf '%s\n' 127.0.0.1 UTC n 127.0.0.1 5432 n n $PORTS - | sed 's/^-$//' | sh instalar.sh > salida 2>&1 && fail sigue sin base de datos
+    printf '%s\n' 127.0.0.1 UTC n 127.0.0.1 5432 n n $PORTS - | sed 's/^-$//' | sh instalar.sh $BUILD > salida 2>&1 && fail sigue sin base de datos
     grep -q 'Radar no puede usar la base de datos' salida || fail no explica qué pasa
     sed -n 's/^  \(create .*\)/\1/p' salida | docker exec -i $N-ajena psql -q -v ON_ERROR_STOP=1 -U jefe -d postgres || fail las órdenes que enseña
-    sh instalar.sh --si > salida 2>&1 </dev/null || fail la segunda vez
+    sh instalar.sh $BUILD --si > salida 2>&1 </dev/null || fail la segunda vez
     grep -q 'Radar está en marcha' salida && ok con un PostgreSQL de otro equipo; exit
   fi
   # IP, zona, ¿base propia?, su nombre, puerto, ¿consola?, ¿NPM?, carpeta que no existe, la buena, ¿crear usuario?
-  printf '%s\n' no-es-ip 192.168.1.20 America/Mexico_City n $N-ajena 5432 n s /no/existe "$T/npm" $PORTS s | sed 's/^-$//' | sh instalar.sh > salida 2>&1 || fail la instalación
+  printf '%s\n' no-es-ip 192.168.1.20 America/Mexico_City n $N-ajena 5432 n s /no/existe "$T/npm" $PORTS s | sed 's/^-$//' | sh instalar.sh $BUILD > salida 2>&1 || fail la instalación
 fi
 grep -q 'Radar está en marcha' salida || fail no termina
+grep -Eq "^Radar [0-9.]+ $([ -n "$BUILD" ] && echo construido || echo descargado)" salida || fail la imagen no viene de donde debe
 sed 's/\x1b\[[0-9;]*m//g' salida | grep -E '^[0-9]\. |marcha|código' | cut -c1-110
 CODE=$(sed -n 's/.*con este código: \([A-Z0-9-]*\).*/\1/p' salida); [ -n "$CODE" ] || fail sin código
 ok instalado
@@ -76,7 +80,7 @@ rx node -e "fetch('http://crowdsec:8080/v1/decisions/stream?startup=true',{heade
 ok el router recogería ese bloqueo con su clave
 
 # Otra vez encima: ni cambia claves ni pregunta.
-A=$(sha256sum .env); sh instalar.sh --si > salida 2>&1 </dev/null || fail la segunda vez; [ "$A" = "$(sha256sum .env)" ] || fail ha cambiado .env
+A=$(sha256sum .env); sh instalar.sh $BUILD --si > salida 2>&1 </dev/null || fail la segunda vez; [ "$A" = "$(sha256sum .env)" ] || fail ha cambiado .env
 grep -q 'con este código' salida && fail enseña un código que ya no hace falta
 ok se puede repetir sin cambiar nada
 [ "$KIND" = ajena ] && exit 0
@@ -132,7 +136,7 @@ sed -i 's/^RADAR_PORT=.*/RADAR_PORT=8120/' .env # dentro de su red
 V=crowdsec-firewall-bouncer-v0.0.38; mkdir $V
 printf '#!/bin/sh\n[ "$1" = -V ] && exit 0\nsleep 1000\n' > $V/crowdsec-firewall-bouncer; chmod +x $V/crowdsec-firewall-bouncer; tar czf bueno.tgz $V
 printf '#!/bin/sh\nwhile [ "$1" != -o ]; do shift; done; cat "$FALSO" > "$2"\n' > bin/curl; chmod +x bin/curl
-sed -i "s/H=3cb7ca[0-9a-f]*/H=$(sha256sum bueno.tgz | cut -d' ' -f1)/" router/enviar.sh
+sed -i "/A=$OWN;/s/H=[0-9a-f]*/H=$(sha256sum bueno.tgz | cut -d' ' -f1)/" router/enviar.sh
 sh router/enviar.sh root@router --comprobar > salida 2>&1 </dev/null || fail comprobar el router
 grep -q 'Este router sirve' salida || fail comprobar
 [ "$(docker exec $N-router sh -c 'ls /root/radar 2>/dev/null | wc -l; wc -l < /etc/crontabs/root 2>/dev/null || echo 0' </dev/null | head -1)" = 0 ] || fail la comprobación ha escrito algo
@@ -144,13 +148,11 @@ ok con nftables se detiene y lo dice
 echo s | FALSO=.env sh router/enviar.sh root@router 2>&1 | grep -q 'su huella no coincide' || fail aceptar un programa que no es
 docker exec $N-router test -e /root/radar </dev/null && fail ha copiado algo sin tener el programa
 ok un programa con otra huella no se instala
-# La descarga de verdad: el oficial para ARM llega entero y se acepta, pero en este servidor no se puede ejecutar.
-docker exec $N-router sh -c 'printf "#!/bin/sh\necho aarch64\n" > /usr/local/bin/uname; chmod +x /usr/local/bin/uname' </dev/null
+# La descarga de verdad: el oficial para el otro procesador llega entero y se acepta, pero aquí no se puede ejecutar.
+docker exec -e CPU=$CPU $N-router sh -c 'printf "#!/bin/sh\necho $CPU\n" > /usr/local/bin/uname; chmod +x /usr/local/bin/uname' </dev/null
 mv bin/curl bin/curl.no; echo s | sh router/enviar.sh root@router > salida 2>&1; mv bin/curl.no bin/curl
-if [ "$(uname -m)" = x86_64 ]; then
-  grep -q 'no funciona en este procesador' salida && [ -s router/descargas/crowdsec-firewall-bouncer-v0.0.38-linux-arm64.tgz ] || fail la descarga de verdad
-  ok el bouncer oficial se descarga y su huella coincide
-fi
+grep -q 'no funciona en este procesador' salida && [ -s router/descargas/crowdsec-firewall-bouncer-v0.0.38-linux-$OTHER.tgz ] || fail la descarga de verdad
+ok el bouncer oficial se descarga y su huella coincide
 docker exec $N-router sh -c 'rm -r /usr/local/bin/uname /root/radar; grep -c radar /etc/crontabs/root' </dev/null | grep -qx 0 || fail un programa que no funciona deja cosas puestas
 export FALSO=$T/bueno.tgz
 echo s | sh router/enviar.sh root@router > salida 2>&1; R=$?
@@ -168,7 +170,7 @@ ok se puede repetir en el router
 docker exec $N-db pg_dump -U radar -Fc radar </dev/null > copia.dump && docker run --rm --network none -v "$T":/t node:22-alpine tar czf /t/copia.tgz -C /t .env config crowdsec/config crowdsec/data crowdsec/radar || fail copiar
 docker compose down >/dev/null 2>&1 </dev/null
 docker run --rm --network none -v "$T":/t node:22-alpine sh -c 'cd /t && rm -rf .env config postgresql logs geo web-ui crowdsec/config crowdsec/data crowdsec/radar && tar xzpf copia.tgz && chown '"$(id -u):$(id -g)"' .env' </dev/null
-sh instalar.sh --si > salida 2>&1 </dev/null || fail instalar sobre la copia
+sh instalar.sh $BUILD --si > salida 2>&1 </dev/null || fail instalar sobre la copia
 docker compose stop radar >/dev/null 2>&1 </dev/null
 docker exec -i $N-db pg_restore -U radar -d radar --clean --if-exists < copia.dump || fail recuperar la base de datos
 docker compose start radar >/dev/null 2>&1 </dev/null
