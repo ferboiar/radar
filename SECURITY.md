@@ -25,6 +25,6 @@ Esto es así a propósito. Lo que se salte uno de estos límites sí es un probl
 - La web es para la red local o una VPN. No está pensada para abrirla a Internet.
 - La web y el colector de registros no tienen privilegios ni acceso a Docker. Solo lo tiene el proceso principal, que no abre puertos y solo admite ver, arrancar, parar y reiniciar los contenedores que usa Radar.
 - Las claves se guardan en `.env` y en `config/`, que solo puede leer su usuario. Quien ya sea administrador del servidor puede verlas.
-- Los registros del router llegan por la red local sin cifrar, y solo se aceptan de las direcciones permitidas.
+- Los registros del router llegan por la red local sin cifrar. Al principio se aceptan de cualquier equipo de esa red; en los **Registros** de la entrada se elige de cuáles.
 
 Los fallos de CrowdSec, PostgreSQL u OpenWrt se comunican a sus proyectos. Si Radar los usa de forma insegura, entonces sí, aquí.
