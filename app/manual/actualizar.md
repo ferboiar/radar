@@ -8,6 +8,8 @@ Desde la 0.33, Radar se actualiza desde el propio Radar. Para llegar a ella, haz
 
 Cuando sale una versión nueva, un aviso arriba lo dice.
 
+![El aviso de una versión nueva y sus novedades](novedades.webp 1440x900)
+
 1. Pulsa **Ver novedades** para saber qué cambia.
 2. Pulsa **Actualizar** y escribe tu contraseña.
 3. Espera uno o dos minutos. La página sigue sola cuando Radar vuelve.

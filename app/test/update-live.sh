@@ -116,6 +116,7 @@ docker inspect -f '{{.Config.Env}}' $N | grep -q MIO=si || fail ha perdido compo
 [ -n "$HAD" ] || ! docker image inspect "$TOOLS" >/dev/null 2>&1 || fail quedan las herramientas
 [ "$(stat -c %u:%g compose.yml copias router/nuevo.sh | sort -u)" = "$(id -u):$(id -g)" ] || fail los ficheros tienen otro dueño
 docker compose up -d --no-deps radar >/dev/null 2>&1 </dev/null; [ "$(docker inspect -f '{{.Config.Image}}' $N)" = "$IMAGE:99.1.0" ] || fail Docker Compose no la reconoce
+for _ in $(seq 60); do docker exec $N wget -qO- http://127.0.0.1:8120/healthz >/dev/null 2>&1 </dev/null && break; sleep 1; done
 ok una versión que va bien: ficheros, imagen y copia, sin tocar la base de datos ni lo mío
 
 publish 99.2.0 99.1.0; OUT=$(ask - 99.2.0) || fail la que está rota
