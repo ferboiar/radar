@@ -42,7 +42,7 @@ let mine = null; // cómo se arrancó este contenedor: no cambia mientras funcio
 async function me() {
   if (mine) return mine;
   const c = fine(await ask('GET', `/containers/${ME}/json`), 'No se ha podido mirar el contenedor de Radar');
-  const image = (await ask('GET', `/images/${encodeURIComponent(c.Image)}/json`)).body;
+  const image = fine(await ask('GET', `/images/${encodeURIComponent(c.Image)}/json`), 'No se ha podido mirar la imagen de Radar');
   return (mine = { c, revision: image?.Config?.Labels?.[REVISION], why: whyNot(c, image) });
 }
 

@@ -39,6 +39,7 @@ Cualquier equipo de tu red podría enviar registros falsos al puerto 1514. Para 
 
 Radar no publica ni comparte tus registros. Solo sale fuera para esto:
 
+- Preguntar a GitHub, una vez al día, si hay una versión nueva, y descargarla si pides actualizar. No envía nada tuyo, y se puede [apagar](/manual/ajustes#version-zona-horaria-nombres-y-geolocalizacion).
 - Descargar la base de geolocalización, cuando la actualizas.
 - Saber cuál es la IP pública de cada entrada. Pregunta a Cloudflare, Amazon o ipify, que solo ven esa IP.
 - Descargar las [listas públicas](/manual/bloqueos#listas-publicas) que actives. Las baja enteras: su autor no sabe qué IP te interesan.
@@ -49,9 +50,11 @@ Radar no publica ni comparte tus registros. Solo sale fuera para esto:
 ## Qué puede hacer cada pieza
 
 - La web y el colector funcionan sin privilegios y sin acceso a Docker.
-- El proceso principal de `radar` es el único que habla con Docker, porque quien manda en Docker manda en el servidor. No abre puertos ni lee nada de fuera. Sabe hacer tres cosas, arrancar, parar y reiniciar, y solo con los contenedores que usa Radar.
+- El proceso principal de `radar` es el único que habla con Docker, porque quien manda en Docker manda en el servidor. No abre puertos. Sabe arrancar, parar y reiniciar los contenedores que usa Radar, y ponerse la última versión.
+- Para actualizar, la web solo le puede pedir «actualiza». Qué versión es lo decide el proceso principal: siempre la publicada en `ferboiar/radar` y siempre más nueva. Ni otra imagen ni una versión anterior.
+- Mientras dura el cambio hay un contenedor más, `radar-actualizador`, con acceso a Docker y a la carpeta de Radar, y sin red. Usa las herramientas oficiales de Docker y se borra al acabar.
 - El programa es de solo lectura: ni la web ni el colector pueden cambiarlo.
-- Quien entre en Radar con tu contraseña podrá parar contenedores de tu servidor. Si prefieres que nadie pueda, quita de `compose.yml` la línea de `/var/run/docker.sock` y ejecuta `docker compose up -d radar`: lo demás funciona igual.
+- Quien entre en Radar con tu contraseña podrá parar contenedores de tu servidor y actualizar Radar. Si prefieres que nadie pueda, quita de `compose.yml` la línea de `/var/run/docker.sock` y ejecuta `docker compose up -d radar`: lo demás funciona igual.
 - A CrowdSec, Radar solo le puede pedir números y nombres. CrowdSec los revisa antes de usarlos.
 - Las claves que escribes en Ajustes se guardan en `config/`, que solo puede leer Radar, y nunca se vuelven a enseñar.
 - El router solo puede **leer** la lista de bloqueos: su clave no sirve para añadir ni quitar.

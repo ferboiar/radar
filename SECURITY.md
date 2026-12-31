@@ -16,7 +16,7 @@ Radar lo mantiene una persona en su tiempo libre, así que no hay un plazo fijo.
 
 ## Qué versiones se corrigen
 
-Solo la última. Para actualizar, mira la página **Actualizar** del manual.
+Solo la última. Radar avisa cuando sale otra y se actualiza con un botón. También se puede a mano: mira la página **Actualizar** del manual.
 
 ## Con qué cuenta Radar
 

@@ -18,7 +18,7 @@ Las busca el servicio gratuito de OpenStreetMap, que mantienen voluntarios. Si p
 ## Sistema
 
 - **Estado**: si llegan los registros, si se aplican los bloqueos y si funcionan los contenedores, con botones para reiniciarlos, pararlos y arrancarlos. Abajo está la [puesta en marcha](/manual/primer-acceso#la-puesta-en-marcha), por si añades algo más.
-- **General**: zona horaria, nombres por los que se entra y base de geolocalización.
+- **General**: versión de Radar, zona horaria, nombres por los que se entra y base de geolocalización.
 - **Conservación**: cuánto guardan Radar y CrowdSec, y descargas para Excel.
 - **Entradas**: se explican en [Qué es una entrada](/manual/entradas).
 - **CrowdSec**: conexión con CrowdSec y enlace a su consola.
@@ -44,10 +44,11 @@ Para los demás contenedores, Radar necesita acceso a Docker. Es opcional: sin �
 
 Radar sabe cuál es cada contenedor por las conexiones que ya usa: no hay que decirle ningún nombre. Si no puede saberlo, en ese contenedor sale **Decir qué contenedor es**. Pasa cuando la conexión va por una IP que no es de ninguno. Eliges cuál es, o que no está en este servidor, y no lo vuelve a preguntar.
 
-### Zona horaria, nombres y geolocalización
+### Versión, zona horaria, nombres y geolocalización
 
 ![Los ajustes generales](general.webp 1440x900)
 
+- **Versión de Radar**: cuál tienes y si hay otra. **Comprobar ahora** la busca en el momento, y si apagas **Buscar versiones nuevas cada día** solo se busca ahí. Los pasos están en [Actualizar](/manual/actualizar#desde-radar).
 - **Zona horaria**: con ella se cuentan los días y se escriben las horas, también en los avisos.
 - **Nombres para entrar**: solo hacen falta si abres Radar con un nombre completo, como `radar.ejemplo.net`. Por la IP y por nombres de la red local se entra siempre.
 - **Base de geolocalización**: dice de qué país, ciudad y operador es cada IP. Actívale **Actualizarla sola cada mes** y olvídate de ella. Los detalles están en [Actualizar](/manual/actualizar#base-de-geolocalizacion).

@@ -84,6 +84,7 @@ En cada cambio, GitHub pasa tres: las que no necesitan servicios, la instalació
 | `bash app/test/crowdsec-live.sh CARPETA_CONFIG [IMAGEN_RADAR]` | Los cambios en un CrowdSec de verdad, aparte del que esté en marcha | Docker |
 | `sh app/test/control-live.sh IMAGEN` | Los botones de los contenedores, con otros de usar y tirar | Docker |
 | `bash app/test/install-live.sh propia`, `ajena` o `remota` | `instalar.sh` y `router/enviar.sh` de principio a fin, con otros nombres, sin puertos y con un router de mentira. `ajena` y `remota` usan un PostgreSQL que ya existe | Docker |
+| `bash app/test/update-live.sh` | Actualizar Radar desde Radar, con versiones de mentira: una buena, una rota que vuelve sola a la de antes y un `compose.yml` cambiado | Docker |
 | `bash app/test/geo-live.sh IMAGEN CARPETA_GEO` | La descarga y el cambio de la base de geolocalización | Docker |
 
 ## La web del manual

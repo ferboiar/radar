@@ -26,6 +26,7 @@ El token se guarda en tu servidor y no se vuelve a enseñar. Para cambiarlo o qu
 | Pico de intentos | En 10 minutos llegan muchos más que la media del día. Uno cada 3 horas como máximo |
 | Se abre un puerto nuevo | El router acepta desde Internet algo que antes no |
 | Una lista que bloquea deja de actualizarse | Pasan 3 días, una semana o un mes, como elijas, sin poder descargar una [lista pública](/manual/bloqueos#listas-publicas) con la que estás bloqueando |
+| Hay una versión nueva de Radar | Una sola vez por versión, si Radar las busca |
 | Resumen semanal | Los lunes a las 9:00, con un apartado por entrada |
 
 Cada mensaje empieza por **Radar** y dice de qué entrada viene. En el primero se elige qué entradas se vigilan y si se esperan 15, 30 o 60 minutos antes de avisar. En el segundo, cuánto es un pico: 3, 5 o 10 veces lo normal.

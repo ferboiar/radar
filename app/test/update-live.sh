@@ -1,10 +1,10 @@
 #!/bin/bash
 # Actualizar Radar desde Radar, con un Docker de verdad: una versión que va bien, otra rota que tiene que volver sola a la de antes y un
 # compose.yml cambiado a mano, que no se debe perder. Las versiones son de mentira y salen de un registro propio, no de Internet.
-# Solo toca los contenedores que crea, y los borra al terminar. No publica puertos salvo el del registro, en el propio equipo.
+# Solo toca los contenedores que crea, y los borra al terminar. Solo publica dos puertos, para este mismo equipo.
 #   bash app/test/update-live.sh
 set -u
-HERE=$(cd "$(dirname "$0")/../.." && pwd); N=radar-prueba-act; T=$(mktemp -d "$HERE/.prueba.XXXXXX"); PORT=${PUERTO:-5057}
+HERE=$(cd "$(dirname "$0")/../.." && pwd); N=radar-prueba-act; T=$(mktemp -d "$HERE/.prueba.XXXXXX"); PORT=${PUERTO:-5057}; WEB=$((PORT + 1))
 IMAGE=127.0.0.1:$PORT/radar; TOOLS=$(sed -n "s/^const TOOLS = \['docker', '\(sha256:[0-9a-f]*\)'.*/docker@\1/p" "$HERE/app/src/updater.js")
 A=$(printf 'a%.0s' {1..40}); B=${A//a/b}; C=${A//a/c}; D=${A//a/d}
 clean() {
@@ -24,7 +24,7 @@ tree() { # cambio, versión
   local d=$T/web/radar-$1; mkdir -p "$d"
   (cd "$HERE" && tar cf - --exclude=node_modules --exclude='.prueba.*' app crowdsec/{acquis.yaml,simulation.yaml,vigilar.sh,config.yaml.local,scenarios} router compose.yml instalar.sh ejemplo.env README.md) | tar xf - -C "$d"
   mkdir -p "$d/crowdsec/entradas"; touch "$d/crowdsec/entradas/.gitkeep"
-  sed -i "/^networks:/,\$d; s/^name: radar$/name: $N/; /^    ports: /d; s/^    networks: \[backend\]/    network_mode: container:$N-red/
+  sed -i "/^networks:/,\$d; s/^name: radar$/name: $N/; /^    ports: /d; s/^    networks: \[backend\]/    network_mode: bridge/
     s/container_name: radar$/container_name: $N/; s/container_name: radar-db/container_name: $N-db/; s/container_name: crowdsec/container_name: $N-otro/; s#ghcr.io/ferboiar/radar:[0-9.]*#$IMAGE:$2#" "$d/compose.yml"
   sed -i "0,/\"version\": \"[0-9.]*\"/s//\"version\": \"$2\"/" "$d/app/package.json"
 }
@@ -50,22 +50,26 @@ cat > "$T/web/servidor.mjs" <<'JS'
 import http from 'node:http'; import fs from 'node:fs';
 http.createServer((q, r) => { try { r.end(fs.readFileSync(`/web${new URL(q.url, 'http://x').pathname}`)); } catch { r.writeHead(404).end(); } }).listen(9000);
 JS
-docker run -d --name $N-red --network bridge --add-host radar-db:127.0.0.1 --add-host crowdsec:127.0.0.1 -v "$T/web":/web:ro node:22-alpine node /web/servidor.mjs >/dev/null || fail la red
+docker run -d --name $N-red --network bridge -v "$T/web":/web:ro node:22-alpine node /web/servidor.mjs >/dev/null || fail la web de las versiones
+ip() { docker inspect -f '{{.NetworkSettings.Networks.bridge.IPAddress}}' $1; }
 publish() { node -e '
   const list = process.argv.slice(1).map((v) => ({ tag_name: `v${v}`, published_at: "2027-01-01T00:00:00Z", body: `**La ${v}**\n\n- Un cambio.` }));
   process.stdout.write(JSON.stringify(list));' "$@" > "$T/web/releases"; }
 cp -a "$T/web/radar-$A/." "$T/casa/"; cd "$T/casa" || exit 1
 mkdir -p config logs geo entrada puerta/lista puerta/estado postgresql crowdsec/radar/orden crowdsec/radar/estado
 printf 'RADAR_DB_PASSWORD=prueba\nCOMPOSE_PROFILES=postgresql\n' > .env; chmod 600 .env
+docker compose up -d radar-db >/dev/null 2>&1 </dev/null || fail la base de datos
+echo "RADAR_DB_HOST=$(ip $N-db)" >> .env # sin red propia no hay nombres: por su dirección
 cat > compose.override.yml <<YML
 services:
   radar:
-    environment: { RADAR_IMAGE: "$IMAGE", RADAR_RELEASES: "http://127.0.0.1:9000/releases", RADAR_FILES: "http://127.0.0.1:9000/", RADAR_PLAZO: "45", MIO: "si" }
+    ports: ["127.0.0.1:$WEB:8120"]
+    environment: { RADAR_IMAGE: "$IMAGE", RADAR_RELEASES: "http://$(ip $N-red):9000/releases", RADAR_FILES: "http://$(ip $N-red):9000/", RADAR_PLAZO: "45", MIO: "si" }
 YML
 echo '# mío' >> crowdsec/simulation.yaml; echo '# mío' >> crowdsec/acquis.yaml # uno que la nueva no cambia y otro que sí
 docker run --rm --network none -v "$PWD":/r node:22-alpine sh -c 'cd /r && chown 1000:1000 config logs geo crowdsec/radar/orden puerta/lista && chmod 700 config'
 publish 99.0.0
-docker compose up -d radar-db radar >/dev/null 2>&1 </dev/null || fail arrancar
+docker compose up -d --no-deps radar >/dev/null 2>&1 </dev/null || fail arrancar
 CODE=; for _ in $(seq 60); do CODE=$(docker logs $N 2>&1 | sed -n 's/.*con este código: //p' | tail -n 1); [ -n "$CODE" ] && break; sleep 1; done
 [ -n "$CODE" ] || fail la web no arranca
 ok una instalación con la 99.0.0
@@ -73,7 +77,7 @@ ok una instalación con la 99.0.0
 # --- La web de cada paso, desde fuera de Radar: lo que se para es Radar ---
 cat > "$T/web/pedir.mjs" <<'JS'
 const [code, want] = process.argv.slice(2);
-const u = 'http://127.0.0.1:8120/api'; const h = { 'content-type': 'application/json' }; let cookie;
+const u = `http://127.0.0.1:${process.env.WEB}/api`; const h = { 'content-type': 'application/json' }; let cookie;
 const go = async (p, body) => { const r = await fetch(u + p, body ? { method: 'POST', headers: { ...h, cookie }, body: JSON.stringify(body) } : { headers: { cookie } }); return { r, j: await r.json() }; };
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const enter = code === '-' ? await go('/login', { password: 'prueba-actualiza' }) : await go('/first', { code, next: 'prueba-actualiza', zone: 'UTC' });
@@ -94,7 +98,7 @@ for (;;) {
 }
 console.log(JSON.stringify({ now: j.now, ok: j.last.ok, back: j.last.back ?? null, more: j.last.more ?? null, yours: j.last.yours ?? null, error: j.last.error ?? null, steps, s: Math.round((Date.now() - from) / 1000), down: Math.round(down / 2) }));
 JS
-ask() { docker exec $N-red node /web/pedir.mjs "$@" </dev/null; }
+ask() { docker run --rm --network host -e WEB=$WEB -v "$T/web":/web:ro node:22-alpine node /web/pedir.mjs "$@" </dev/null; }
 says() { echo "$OUT" | grep -qF "$1" || fail "se esperaba $1 en $OUT"; }
 state() { docker inspect -f '{{.State.StartedAt}}' $N-db; sha256sum .env compose.override.yml crowdsec/simulation.yaml; }
 settled() { for _ in $(seq 20); do docker inspect $N-actualizador >/dev/null 2>&1 || return 0; sleep 1; done; fail queda el contenedor temporal; }
