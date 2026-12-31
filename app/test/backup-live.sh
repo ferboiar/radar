@@ -44,5 +44,5 @@ docker exec $N sh -c 'stat -c "%U %a" /config/rclone.conf; ls -A /backup/.tmp 2>
 [ "$(docker exec $N stat -c '%U %a' /config/rclone.conf)" = 'node 600' ] && ok 'solo Radar lee la conexión' || bad 'permisos de rclone.conf'
 docker exec $N sh -c 'ls -A /config | grep -E "nuevo|prueba|vacio"' && bad 'quedan restos en /config'
 docker exec $N ps -o args | grep -q '[r]clone' && bad 'queda un rclone en marcha'
-[ $FAIL = 0 ] || { docker logs --tail 60 $N; docker logs --tail 10 $N-smb; docker logs --tail 10 $N-dav; }
+[ $FAIL = 0 ] || { docker logs --tail 60 $N; docker logs --tail 25 $N-cs; docker logs --tail 10 $N-smb; docker logs --tail 10 $N-dav; }
 exit $FAIL
