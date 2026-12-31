@@ -1,5 +1,9 @@
 // Historial de versiones de «Acerca de», de la más nueva a la más antigua.
 export const CHANGELOG = [
+  { v: '0.31.0', date: '2026-12-31', title: 'Elige quién busca las direcciones', items: [
+    'Ajustes, Ubicación: el buscador de direcciones se puede cambiar por otro servidor, también uno tuyo, o apagar. Sigue siendo OpenStreetMap si no tocas nada.',
+    'El manual explica cómo descargar Radar y traer cada versión nueva con git.',
+  ] },
   { v: '0.30.1', date: '2026-12-31', title: 'Software libre', items: [
     'Radar tiene licencia AGPL-3.0: se puede usar, cambiar y repartir, siempre que el código siga abierto. El resumen está en el manual.',
     'Acerca de enlaza el código, la licencia y los avisos de todo lo que Radar usa de otras personas.',

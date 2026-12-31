@@ -96,9 +96,12 @@
           <div id="place-mode"></div>
           <div id="place-entry"></div>
           <p id="place-now" role="status"></p>
-          <label class="field">Dirección o lugar<input name="q" type="search" autocomplete="street-address" maxlength="200" aria-describedby="find-help find-error" required><small id="find-help">Calle, número y población. La busca OpenStreetMap, que recibe lo que escribas.</small></label>
+          <p id="find-off" class="muted" hidden>El buscador está apagado. Pulsa en el mapa o escribe las coordenadas.</p>
+          <div id="find-box">
+          <label class="field">Dirección o lugar<input name="q" type="search" autocomplete="street-address" maxlength="200" aria-describedby="find-help find-error" required><small id="find-help">Calle, número y población. <span id="find-who"></span></small></label>
           <p id="find-error" class="error" role="alert"></p>
-          <button>Buscar</button>
+          <button style="margin-top:14px">Buscar</button>
+          </div>
           <ul id="found" class="items" aria-label="Resultados"></ul>
         </form>
         <form id="place-form">
@@ -110,6 +113,16 @@
             <button type="button" id="place-auto">Usar la automática</button>
           </div>
         </form>
+        <details class="more" id="finder"><summary>Cambiar el buscador de direcciones</summary>
+          <form id="finder-form" novalidate>
+            <div id="finder-mode"></div>
+            <div id="finder-own" hidden>
+              <label class="field">Dirección del servidor<input name="at" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" placeholder="http://192.168.1.20:8080" aria-describedby="finder-help finder-error"><small id="finder-help">Un servidor Nominatim, tuyo o de otra empresa. Recibirá lo que busques.</small></label>
+            </div>
+            <p id="finder-error" class="error" role="alert"></p>
+            <button class="primary">Guardar</button>
+          </form>
+        </details>
       </div>
       <div>
         <div id="street" class="street" role="application" aria-label="Mapa de calles para situar la entrada"></div>

@@ -4,14 +4,18 @@ Copiar los ficheros y saber qué te va a preguntar el instalador.
 
 ## 1. Copiar Radar al servidor
 
-Elige una carpeta que esté en tus copias de seguridad. En el manual es `/opt/radar`; en un NAS Synology suele ser `/volume1/docker/radar`. Copia en ella los ficheros de Radar y entra:
+Elige una carpeta que esté en tus copias de seguridad. En el manual es `/opt/radar`; en un NAS Synology suele ser `/volume1/docker/radar`. Descárgalo en ella y entra:
 
 ```sh
+git clone https://github.com/ferboiar/radar.git /opt/radar
 cd /opt/radar && ls
 ```
 ```salida
-README.md  app  compose.yml  crowdsec  ejemplo.env  ejemplo.override.yml  instalar.sh  nginx-pm  router
+CONTRIBUTING.md  LICENSE  README.md  SECURITY.md  app  compose.yml  crowdsec  dev-local.ps1
+ejemplo.env  ejemplo.override.yml  instalar.sh  nginx-pm  router
 ```
+
+Si el servidor no tiene `git`, abre [la página de Radar en GitHub](https://github.com/ferboiar/radar), pulsa **Code**, **Download ZIP** y descomprímelo en esa carpeta.
 
 ## 2. Pensar las respuestas
 

@@ -81,15 +81,21 @@ export async function daily(url, read, options) {
   return l.rows;
 }
 
-// Buscador de direcciones de OpenStreetMap. Pide como mucho una consulta por segundo.
+// Buscador de direcciones. El de OpenStreetMap lo pagan voluntarios: admite como mucho una consulta por segundo. «at» es otro
+// servidor Nominatim, el que haya elegido quien usa Radar.
+const OSM = 'https://nominatim.openstreetmap.org';
 let free = 0;
-export async function geocode(q) {
+export async function geocode(q, at) {
+  if (!at) await turnFor();
+  const found = await get(`${at || OSM}/search?${new URLSearchParams({ format: 'jsonv2', limit: 5, 'accept-language': 'es', q })}`);
+  if (at && !Array.isArray(found)) throw new Error('no contesta como un buscador Nominatim');
+  return (Array.isArray(found) ? found : []).slice(0, 5).map((x) => ({ name: String(x?.display_name).slice(0, 300), lat: +(+x?.lat).toFixed(6), lon: +(+x?.lon).toFixed(6), box: Array.isArray(x?.boundingbox) ? x.boundingbox.slice(0, 4).map(Number) : undefined }))
+    // Una calle larga viene en varios tramos con el mismo nombre: basta el primero.
+    .filter((x, i, all) => Number.isFinite(x.lat) && Number.isFinite(x.lon) && all.findIndex((y) => y.name === x.name) === i);
+}
+async function turnFor() {
   const wait = Math.max(0, free - Date.now());
   if (wait > 5000) throw new Error('tiene demasiadas búsquedas en espera');
   free = Date.now() + wait + 1100;
   if (wait) await new Promise((r) => setTimeout(r, wait));
-  const found = await get(`https://nominatim.openstreetmap.org/search?${new URLSearchParams({ format: 'jsonv2', limit: 5, 'accept-language': 'es', q })}`);
-  return (found ?? []).map((x) => ({ name: String(x.display_name).slice(0, 300), lat: +(+x.lat).toFixed(6), lon: +(+x.lon).toFixed(6), box: x.boundingbox?.map(Number) }))
-    // Una calle larga viene en varios tramos con el mismo nombre: basta el primero.
-    .filter((x, i, all) => Number.isFinite(x.lat) && Number.isFinite(x.lon) && all.findIndex((y) => y.name === x.name) === i);
 }

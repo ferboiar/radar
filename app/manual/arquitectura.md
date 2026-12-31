@@ -55,7 +55,7 @@ Todo se guarda en tu servidor. Radar solo pregunta fuera en estos casos:
 
 - Al abrir la página de una IP, a servicios públicos de reputación. Reciben esa IP, nunca datos tuyos.
 - Al actualizar la base de geolocalización, a DB-IP. Se descarga entera: DB-IP no sabe qué IP miras.
-- Al usar el mapa de calles de Ajustes, a OpenStreetMap.
+- Al usar el mapa de calles de Ajustes, a OpenStreetMap. El buscador de direcciones se puede cambiar por otro o apagar.
 - Cada cinco minutos, a tres servicios que contestan cuál es tu IP pública, para no bloquearla nunca.
 - Al enviar un aviso, a Telegram, si lo has configurado.
 

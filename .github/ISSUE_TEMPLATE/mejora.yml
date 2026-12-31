@@ -1,0 +1,39 @@
+name: Pedir una mejora
+description: Algo nuevo, o que Radar funcione con otro equipo.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ahora mismo Radar bloquea en routers OpenWrt con `iptables` y en Nginx Proxy Manager. Si quieres que funcione con otra cosa, este es el sitio para pedirlo.
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: Qué pides
+      options:
+        - Que funcione con otro router o cortafuegos
+        - Que funcione con otro proxy u otro programa
+        - Algo nuevo en la web
+        - Otro idioma
+        - Otra cosa
+    validations:
+      required: true
+  - type: textarea
+    id: para-que
+    attributes:
+      label: Qué necesitas y para qué
+      description: Cuenta el problema, no solo la solución. A veces hay otra forma de resolverlo.
+    validations:
+      required: true
+  - type: input
+    id: equipo
+    attributes:
+      label: Equipo o programa
+      description: Marca, modelo y versión, si pides que funcione con uno.
+      placeholder: "Router X, OpenWrt 23.05 con nftables"
+  - type: checkboxes
+    id: probar
+    attributes:
+      label: Colaborar
+      options:
+        - label: Puedo probarlo en mi equipo cuando haya algo que probar.

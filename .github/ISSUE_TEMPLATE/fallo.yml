@@ -1,0 +1,74 @@
+name: Algo falla
+description: Radar no hace lo que debería, o da un error.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Mira antes **Ajustes, Sistema, Estado** en tu Radar y la página **Solución de problemas** del manual.
+
+        **Esto es público.** Quita de los textos y de las capturas tu IP pública, tus claves, tus contraseñas y tus dominios.
+  - type: textarea
+    id: que
+    attributes:
+      label: Qué pasa
+      description: Qué ves y qué esperabas ver. Puedes pegar capturas.
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Cómo se repite
+      placeholder: |
+        1. Abro Bloqueos
+        2. Pulso …
+        3. Sale …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Radar
+      description: Está en Ajustes, Acerca de.
+      placeholder: 0.31.0
+    validations:
+      required: true
+  - type: dropdown
+    id: parte
+    attributes:
+      label: Dónde falla
+      options:
+        - La web
+        - La instalación
+        - El router
+        - El proxy inverso
+        - CrowdSec o las detecciones
+        - Los avisos de Telegram
+        - Otra cosa
+    validations:
+      required: true
+  - type: input
+    id: servidor
+    attributes:
+      label: Servidor
+      description: Equipo, sistema y versión de Docker.
+      placeholder: Synology DS920+, DSM 7.2, Docker 24
+  - type: input
+    id: router
+    attributes:
+      label: Router
+      description: Modelo y versión de OpenWrt, si tiene que ver.
+      placeholder: GL.iNet Flint 2, firmware 4.11, OpenWrt 21.02
+  - type: textarea
+    id: registros
+    attributes:
+      label: Registros
+      description: "La salida de `docker logs --tail 50 radar`, sin IP públicas ni claves."
+      render: text
+  - type: checkboxes
+    id: revisado
+    attributes:
+      label: Antes de enviar
+      options:
+        - label: He quitado mis datos personales, mis claves y mi IP pública.
+          required: true

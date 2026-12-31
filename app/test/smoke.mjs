@@ -251,6 +251,8 @@ for (const what of ['intentos', 'ips']) {
 assert.equal((await call('PUT', '/api/settings/place', { lat: 95, lon: 0 })).status, 400);
 assert.equal((await call('PUT', '/api/settings/place', { mode: 'each', own: { router: { lat: 95, lon: 0 } } })).status, 400);
 assert.equal((await call('POST', '/api/geocode', { q: 'x' })).status, 400);
+assert.equal((await call('PUT', '/api/settings/finder', { mode: 'own', at: 'file:///etc/passwd' })).json.field, 'at');
+assert.equal((await call('PUT', '/api/settings/finder', { mode: 'own', at: 'http://127.0.0.1:1' })).json.field, 'current', 'cambiar de buscador pide la contraseña');
 assert.match((await call('GET', '/settings')).headers.get('content-security-policy'), /tile\.openstreetmap\.org/);
 assert.doesNotMatch((await call('GET', '/')).headers.get('content-security-policy'), /openstreetmap/);
 const geo = await call('POST', '/api/geocode', { q: 'Puerta del Sol, Madrid' });

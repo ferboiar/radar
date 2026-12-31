@@ -1,0 +1,70 @@
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # a mano: todas
+  schedule:
+    - cron: "17 5 * * 1" # los lunes: todas, por si ha cambiado algo de fuera
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unitarias:
+    name: Sin servicios
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: app
+      - run: npm test
+        working-directory: app
+      - name: Los guiones no tienen errores de escritura
+        run: |
+          for f in $(git ls-files '*.sh'); do
+            case $(head -n 1 "$f") in *bash*) bash -n "$f" ;; *) dash -n "$f" ;; esac || { echo "Mal: $f"; exit 1; }
+          done
+
+  instalacion:
+    name: Instalación (${{ matrix.base }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        # En cada cambio, la normal. Las otras dos usan un PostgreSQL que ya existe.
+        base: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '["propia", "ajena", "remota"]' || '["propia"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar desde cero, conectar un router de mentira y recuperar una copia
+        run: bash app/test/install-live.sh ${{ matrix.base }}
+
+  contenedores:
+    name: Contenedores
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t radar:prueba app
+      - name: Las pruebas pasan dentro de la imagen
+        run: docker run --rm --network none radar:prueba sh -c 'node --test test/*.test.js'
+      - name: Procesos sin privilegios y botones
+        run: sh app/test/control-live.sh radar:prueba

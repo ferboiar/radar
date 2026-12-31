@@ -24,6 +24,16 @@ const ports = (port, inner) => (free(port) && free(inner) && port !== inner ? { 
 
 // La consola de CrowdSec: un puerto de esta misma máquina o una dirección completa.
 export const consoleAt = (v) => (typeof v === 'string' && v.length <= 200 && (/^https?:\/\/[^\s"'<>]+$/.test(v) || (/^\d{1,5}$/.test(v) && +v > 0 && +v < 65536)) ? v : null);
+// Un servidor Nominatim propio, que puede estar en la red de casa. Sin usuario, contraseña ni parámetros.
+export function finderAt(v) {
+  if (typeof v !== 'string' || v.length > 300 || !/^https?:\/\/[^\s"'<>\\]+$/i.test(v.trim())) return null;
+  try {
+    const u = new URL(v.trim());
+    return u.username || u.password || u.search || u.hash ? null : u.href.replace(/\/+$/, '');
+  } catch {
+    return null;
+  }
+}
 const CONSOLE = process.env.RADAR_CONSOLE ?? '8121'; // lo que diga la instalación, hasta que se elija en Ajustes
 
 // El nombre de un contenedor, como lo admite Docker.
@@ -96,6 +106,11 @@ const SECTIONS = {
     hosts: [...new Set((Array.isArray(v.hosts) ? v.hosts : words(process.env.RADAR_HOSTS)).map(hostName).filter(Boolean))].slice(0, 20),
     console: { on: typeof v.console?.on === 'boolean' ? v.console.on : !!consoleAt(CONSOLE), at: consoleAt(v.console?.at) ?? consoleAt(CONSOLE) ?? '8121' },
   }),
+  // Quién busca las direcciones al situar una entrada: OpenStreetMap, un servidor propio o nadie.
+  finder: (v) => {
+    const at = finderAt(v.at) ?? '';
+    return { mode: v.mode === 'off' || (v.mode === 'own' && at) ? v.mode : 'osm', at };
+  },
   // Los contenedores se reconocen solos. Aquí solo está lo que se haya tenido que preguntar, y para qué conexión: si cambia,
   // se vuelve a mirar. Sin nombre, esa pieza no va en un contenedor de este servidor.
   containers: (v) => ({ picked: Object.fromEntries(['crowdsec', 'db', 'console'].map((role) => [role, v.picked?.[role]]).filter(([, p]) => typeof p?.at === 'string' && p.at.length <= 300 && (p.name === '' || BOX_NAME.test(p.name ?? ''))).map(([role, { at, name }]) => [role, { at, name }])) }),

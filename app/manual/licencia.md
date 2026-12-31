@@ -36,4 +36,4 @@ Las listas empiezan apagadas: no se descarga ninguna hasta que la actives.
 ## Mapas y ubicaciones
 
 - La ubicación de cada IP sale de [DB-IP](https://db-ip.com), con licencia CC BY 4.0. Si publicas una captura o un informe con esos datos, cita su origen.
-- El mapa de calles y el buscador de direcciones son de [OpenStreetMap](https://www.openstreetmap.org/copyright). Los mantienen voluntarios: Radar solo los usa cuando sitúas una entrada, y busca una dirección cada vez.
+- El mapa de calles y el buscador de direcciones son de [OpenStreetMap](https://www.openstreetmap.org/copyright). Los mantienen voluntarios: Radar solo los usa cuando sitúas una entrada, y busca una dirección cada vez. Si vas a buscar muchas, [pon tu propio servidor](/manual/ajustes#quien-busca-las-direcciones).

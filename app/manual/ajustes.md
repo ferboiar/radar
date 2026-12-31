@@ -8,6 +8,13 @@ Todo lo demás que se puede cambiar desde la web, y dónde está.
 
 ![Los temas y sus colores](tema.webp 1440x900)
 
+### Quién busca las direcciones
+
+Las busca el servicio gratuito de OpenStreetMap, que mantienen voluntarios. Si prefieres otro, abre **Cambiar el buscador de direcciones** al final de Ubicación:
+
+- **Otro servidor**: uno con Nominatim, el programa que usa OpenStreetMap. Puede estar en tu red. Al guardarlo, Radar comprueba que responde y te pide la contraseña.
+- **Nadie**: el buscador desaparece. Sitúas las entradas en el mapa o con sus coordenadas, y el dibujo de las calles se sigue descargando de OpenStreetMap.
+
 ## Sistema
 
 - **Estado**: si llegan los registros, si se aplican los bloqueos y si funcionan los contenedores, con botones para reiniciarlos, pararlos y arrancarlos. Abajo está la [puesta en marcha](/manual/primer-acceso#la-puesta-en-marcha), por si añades algo más.

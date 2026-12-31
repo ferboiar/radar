@@ -34,7 +34,7 @@ import { lookup, forgetReputation } from './intel.js';
 import { ZONE, BASE, setZone, followZone, usable } from './zone.js';
 import { check as checkKey } from './reputation.js';
 import { geocode } from './outside.js';
-import { read, write, clean, copyEnv, hostName, isSection, badSeeds, placeNow, placeOf, noteOf, DURATIONS, LEVELS, RETENTION, TOTALS, consoleAt } from './settings.js';
+import { read, write, clean, copyEnv, hostName, isSection, badSeeds, placeNow, placeOf, noteOf, DURATIONS, LEVELS, RETENTION, TOTALS, consoleAt, finderAt } from './settings.js';
 import { THEMES, themeId, variables } from '../public/themes.js';
 import { valid } from '../public/coords.js';
 
@@ -777,7 +777,7 @@ app.get('/api/settings', h(async (req, res) => {
   const main = mainEntry(entries.list)?.id ?? null;
   // De qué entradas llega una señal continua, que es lo que permite avisar de que se ha cortado.
   const beats = [main, door && gateEntry(entries.list)?.id].filter(Boolean);
-  res.json({ theme, alerts, auto: block, data, entries, main, gate: gateEntry(entries.list)?.id ?? null, beats, ports: (await read('ports')).list, system: { ...(await read('system')), using: ZONE, base: BASE }, map: look, place: placeNow(place, entries.list), detected: detected.lat != null ? detected : null, allow: allow.list, own: await own.publicIps(), telegram: telegram.configured(), sessions, passwordChanged: changed, errors });
+  res.json({ theme, alerts, auto: block, data, entries, main, gate: gateEntry(entries.list)?.id ?? null, beats, ports: (await read('ports')).list, system: { ...(await read('system')), using: ZONE, base: BASE }, finder: await read('finder'), map: look, place: placeNow(place, entries.list), detected: detected.lat != null ? detected : null, allow: allow.list, own: await own.publicIps(), telegram: telegram.configured(), sessions, passwordChanged: changed, errors });
 }));
 app.put('/api/settings/:section', h(async (req, res) => {
   const { section } = req.params;
@@ -811,6 +811,17 @@ app.put('/api/settings/:section', h(async (req, res) => {
     if (c.container !== b.container) return res.status(400).json({ error: 'Ese nombre de contenedor no es válido.', field: 'container' });
     if (b.early && (c.port !== +b.port || c.inner !== +b.inner)) return res.status(400).json({ error: 'Los puertos deben ser distintos y estar entre 1024 y 65535.', field: 'port' });
   }
+  if (section === 'finder' && req.body?.mode === 'own') {
+    // Radar va a preguntar ahí desde dentro de la red, y le llegarán las direcciones que se busquen: por eso pide la contraseña.
+    const at = finderAt(req.body.at);
+    if (!at) return res.status(400).json({ error: 'Escribe la dirección completa, como http://192.168.1.20:8080.', field: 'at' });
+    const now = await read('finder');
+    if (now.mode !== 'own' || now.at !== at) {
+      if (!(await confirmed(req, res))) return;
+      const bad = await geocode('Madrid', at).then(() => null, (e) => e.message);
+      if (bad) return res.status(400).json({ error: `No se ha guardado: ese servidor ${bad}.`, field: 'at' });
+    }
+  }
   // Lo que no venga en la petición se queda como estaba.
   const saved = await write(section, ['data', 'system'].includes(section) ? { ...(await read(section)), ...req.body } : req.body);
   if (section === 'system') hosts = saved.hosts;
@@ -826,10 +837,12 @@ app.put('/api/settings/:section', h(async (req, res) => {
 app.post('/api/geocode', h(async (req, res) => {
   const q = String(req.body?.q ?? '').trim().slice(0, 200);
   if (q.length < 3) return res.status(400).json({ error: 'Escribe una dirección o un lugar.' });
+  const { mode, at } = await read('finder');
+  if (mode === 'off') return res.status(400).json({ error: 'El buscador está apagado. Escribe las coordenadas o pulsa en el mapa.' });
   try {
-    res.json(await geocode(q));
+    res.json(await geocode(q, mode === 'own' ? at : ''));
   } catch (e) {
-    res.status(502).json({ error: `No se ha podido buscar: OpenStreetMap ${e.message}.` });
+    res.status(502).json({ error: `No se ha podido buscar: ${mode === 'own' ? 'tu servidor' : 'OpenStreetMap'} ${e.message}.` });
   }
 }));
 

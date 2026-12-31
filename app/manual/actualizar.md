@@ -12,7 +12,7 @@ Guarda una copia de la base de datos y de `compose.yml`: son los dos ficheros pa
    grep -m1 'image: radar' compose.yml && cp -n compose.yml compose.yml.anterior
    ```
 
-2. Copia encima los ficheros de la versión nueva. Si habías cambiado `compose.yml`, pasa antes tus cambios a `compose.override.yml`: ese no se sustituye nunca. No borres lo que es tuyo: `.env`, `compose.override.yml`, `config`, `geo`, `logs`, `entrada`, `web-ui`, `postgresql` y, dentro de `crowdsec`, las carpetas `config`, `data` y `radar`.
+2. Trae los ficheros de la versión nueva. Si lo descargaste con `git`, basta con `git pull`. Si no, cópialos encima. Si habías cambiado `compose.yml`, pasa antes tus cambios a `compose.override.yml`: ese no se sustituye nunca. No borres lo que es tuyo: `.env`, `compose.override.yml`, `config`, `geo`, `logs`, `entrada`, `web-ui`, `postgresql` y, dentro de `crowdsec`, las carpetas `config`, `data` y `radar`.
 
 3. Construye la imagen y recrea el contenedor de Radar:
 

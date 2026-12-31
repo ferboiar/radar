@@ -305,6 +305,36 @@ onSubmit('#find-form', async (f) => {
     fail(field, '#find-error', e.message);
   }
 });
+// Quién busca las direcciones. El servicio de OpenStreetMap es de voluntarios, y hay quien prefiere el suyo o ninguno.
+const finder = $('#finder-form');
+$('#finder-mode').append(choices('mode', 'Quién las busca', [['osm', 'OpenStreetMap'], ['own', 'Otro servidor'], ['off', 'Nadie']], S.finder.mode));
+finder.elements.at.value = S.finder.at;
+const finderOwn = () => ($('#finder-own').hidden = new FormData(finder).get('mode') !== 'own');
+function paintFinder() {
+  const { mode } = S.finder;
+  $('#find-box').hidden = mode === 'off';
+  $('#find-off').hidden = mode !== 'off';
+  $('#find-who').textContent = `La busca ${mode === 'own' ? new URL(S.finder.at).host : 'OpenStreetMap'}, que recibe lo que escribas.`;
+  finderOwn();
+}
+paintFinder();
+finder.addEventListener('change', finderOwn);
+onSubmit('#finder-form', async (f) => {
+  const { at } = finder.elements;
+  const body = { mode: f.get('mode'), at: f.get('at').trim() };
+  fail(at, '#finder-error', '');
+  try {
+    const next = await withPassword('Cambiar el buscador de direcciones', 'Radar enviará a ese servidor las direcciones que busques.', (current) => put('finder', { ...body, current }));
+    if (!next) return false;
+    S.finder = next;
+  } catch (e) {
+    if (e.field !== 'at') throw e;
+    fail(at, '#finder-error', e.message);
+    return false;
+  }
+  paintFinder();
+  toast('Guardado.');
+});
 coords.addEventListener('change', () => {
   const p = parseCoords(coords.value);
   if (!p && coords.value.trim()) return;
@@ -1080,6 +1110,6 @@ async function health() {
 $('#refresh').addEventListener('click', health);
 onOpen.estado = health;
 
-for (const f of ['theme', 'place', 'ports', 'system', 'alerts', 'auto', 'data', 'gate', 'tg', 'source', 'db', 'lapi', 'console', 'entry', 'guard', 'tune', 'keep', 'logs', 'geo', 'feed']) watch($(`#${f}-form`));
+for (const f of ['theme', 'place', 'finder', 'ports', 'system', 'alerts', 'auto', 'data', 'gate', 'tg', 'source', 'db', 'lapi', 'console', 'entry', 'guard', 'tune', 'keep', 'logs', 'geo', 'feed']) watch($(`#${f}-form`));
 
 open(location.hash.slice(1));

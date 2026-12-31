@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import { step } from '../src/jobs.js';
 import { clean } from '../src/settings.js';
 import { asnOf } from '../src/entryview.js';
 import { ZONE, BASE, setZone, usable } from '../src/zone.js';
 import { source } from '../src/config.js';
+import { geocode } from '../src/outside.js';
 import { heat } from '../public/heat.js';
 import { prune } from '../src/totals.js';
 import { inTurn } from '../src/db.js';
@@ -62,6 +64,25 @@ test('ajustes: zona y consola', () => {
   assert.deepEqual(clean('system', {}), { zone: '', hosts: [], console: { on: true, at: '8121' } });
   assert.deepEqual(clean('system', { zone: 'UTC', console: { on: false, at: 'https://nas.example/cs' } }), { zone: 'UTC', hosts: [], console: { on: false, at: 'https://nas.example/cs' } });
   for (const at of ['javascript:alert(1)', '0', '70000', 'https://a b', '"', 8121]) assert.equal(clean('system', { console: { at } }).console.at, '8121');
+});
+test('buscador de direcciones: OpenStreetMap, otro servidor o nadie', async () => {
+  assert.deepEqual(clean('finder', {}), { mode: 'osm', at: '' });
+  assert.deepEqual(clean('finder', { mode: 'own', at: ' http://192.168.1.20:8080/buscar/ ' }), { mode: 'own', at: 'http://192.168.1.20:8080/buscar' });
+  assert.deepEqual(clean('finder', { mode: 'off', at: 'http://nominatim.lan' }), { mode: 'off', at: 'http://nominatim.lan' });
+  for (const at of ['', 'file:///etc/passwd', 'http://u:p@casa/', 'http://casa/?a=1', 'http://a b', 8080, 'javascript:alert(1)']) assert.deepEqual(clean('finder', { mode: 'own', at }), { mode: 'osm', at: '' }, String(at));
+  let answer = [{ display_name: 'Calle Mayor, Madrid', lat: '40.41', lon: '-3.7', boundingbox: ['40', '41', '-4', '-3'] }, { display_name: 'Calle Mayor, Madrid', lat: '40.42', lon: '-3.7' }, null, { display_name: 'sin sitio' }];
+  const asked = [];
+  const server = http.createServer((req, res) => (asked.push(req.url), res.setHeader('content-type', 'application/json'), res.end(JSON.stringify(answer))));
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  const at = `http://127.0.0.1:${server.address().port}/x`;
+  try {
+    assert.deepEqual(await geocode('Calle Mayor & 3', at), [{ name: 'Calle Mayor, Madrid', lat: 40.41, lon: -3.7, box: [40, 41, -4, -3] }]);
+    assert.match(asked[0], /^\/x\/search\?.*q=Calle\+Mayor\+%26\+3/);
+    answer = { hola: 1 };
+    await assert.rejects(geocode('Madrid', at), /no contesta como un buscador/);
+  } finally {
+    server.close();
+  }
 });
 test('mapa de calor: usa el reloj que se le da', () => {
   const t = +new Date('2026-12-28T10:00:00Z');
