@@ -1,5 +1,9 @@
 // Historial de versiones de «Acerca de», de la más nueva a la más antigua.
 export const CHANGELOG = [
+  { v: '0.33.1', date: '2026-12-31', title: 'Las listas que bloquean, a la vista', items: [
+    'Bloqueos cuenta y enseña cada lista pública que está bloqueando, con cuántas redes tiene y dónde bloquea. Desde ahí también se puede desbloquear.',
+    'Arreglado: el indicador «Bloqueando» de las listas públicas no salía hasta abrir ese apartado.',
+  ] },
   { v: '0.33.0', date: '2026-12-31', title: 'Radar se actualiza desde Radar', items: [
     'Cuando sale una versión nueva, un aviso arriba lo dice, con sus novedades y un botón para actualizar. Si lo cierras, no vuelve hasta la siguiente.',
     'Al actualizar, Radar descarga la versión nueva, guarda una copia de los ficheros y se cambia solo. Si la nueva no funciona, vuelve a la de antes. Pide tu contraseña y nunca empieza sin que lo pidas.',

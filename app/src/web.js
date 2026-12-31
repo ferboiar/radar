@@ -563,14 +563,15 @@ const log = (action, target, duration, reason) =>
   pool.query('insert into audit(actor,action,target,duration,reason) values($1,$2,$3,$4,$5)', ['admin', action, target, duration ?? null, reason ?? null]);
 
 app.get('/api/blocks', h(async (_, res) => {
-  const [b, zoned, state, audit, door, { on }, { list }] = await Promise.all([
-    blocks(true), zones.active(true), zones.applied(),
+  const [b, zoned, listed, state, audit, door, { on }, { list }] = await Promise.all([
+    blocks(true), zones.active(true), lists.cutting(), zones.applied(),
     pool.query('select ts,actor,action,target,duration,reason from audit order by id desc limit 100'),
     gate.status(), read('gate'), read('entries'),
   ]);
   const size = { cc: await zones.sizes('cc', zoned.filter((z) => z.kind === 'cc').map((z) => z.key)), asn: await zones.sizes('asn', zoned.filter((z) => z.kind === 'asn').map((z) => z.key)) };
   res.json({
     zones: zoned.map(({ ranges, cut, ...z }) => ({ ...z, nets: size[z.kind].get(z.key)?.nets ?? 0, ips: size[z.kind].get(z.key)?.ips ?? 0 })), applied: state,
+    lists: listed.map(({ id, name, entries, nets, at }) => ({ id, name, at, nets, entries: entries.map((e) => e.name), main: entries.some((e) => e.id === mainEntry(list)?.id) })),
     door: door && { ...door, on, names: [gateEntry(list)?.name].filter(Boolean) },
     console: await consoleLink(), blocks: b.list, error: b.error, audit: audit.rows, ...(await enforcement()),
   });

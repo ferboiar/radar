@@ -82,6 +82,7 @@ async function cut(l, p, input) {
   }
   paint();
   again();
+  window.dispatchEvent(new Event('radar-cut'));
 }
 const row = (l) => el('li', { class: 'feed' },
   el('label', { class: 'switch' },
@@ -100,6 +101,7 @@ function paint() {
   const cutting = on.filter((l) => l.cut.length);
   const watching = on.length - cutting.length;
   $('#lists-state').textContent = [cutting.length && `${plural(cutting.length, 'lista bloquea', 'listas bloquean')} en ${names(cutting.flatMap((l) => l.cut))}`, watching && `${plural(watching, 'lista', 'listas')} en observación`].filter(Boolean).join(', ') || 'Ninguna en observación';
+  $('#lists-mode').hidden = false;
   $('#lists-mode').textContent = cutting.length ? 'Bloqueando' : 'Solo observa';
   $('#lists-mode').classList.toggle('none', !cutting.length);
 }
@@ -114,15 +116,17 @@ async function choose(l, input) {
   }
   paint();
   again();
+  window.dispatchEvent(new Event('radar-cut'));
 }
 function again() {
   clearTimeout(timer);
   const waiting = V?.lists.some((l) => l.on && (l.busy || (!l.at && !l.error)));
   const soon = V?.lists.some((l) => l.cut.some((id) => !V.places.find((p) => p.id === id)?.ok));
-  timer = setTimeout(load, waiting ? 1500 : soon ? 10e3 : 60e3);
+  timer = setTimeout(load, box.hidden ? 60e3 : waiting ? 1500 : soon ? 10e3 : 60e3);
 }
+// También con el apartado cerrado: su título dice si alguna está bloqueando.
 async function load() {
-  if (box.hidden || asking) return;
+  if (asking) return;
   asking = true;
   try {
     if (!document.hidden || !V) V = await api('/lists');
@@ -138,7 +142,6 @@ function open(yes) {
   box.hidden = !yes;
   button.setAttribute('aria-expanded', yes);
   if (yes) load();
-  else clearTimeout(timer);
 }
 button.addEventListener('click', () => {
   open(box.hidden);
@@ -155,7 +158,9 @@ const byHash = async () => {
   if (!used) button.scrollIntoView({ block: 'start' });
 };
 window.addEventListener('hashchange', byHash);
+window.addEventListener('radar-lists', load); // se ha quitado una desde la lista de bloqueos
 byHash();
+load();
 
 $('#lists-check').addEventListener('submit', async (e) => {
   e.preventDefault();

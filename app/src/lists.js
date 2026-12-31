@@ -87,8 +87,8 @@ async function load() {
   for (const id of loaded.keys()) if (!on.includes(id)) loaded.delete(id);
   const missing = on.filter((id) => !loaded.has(id));
   if (!missing.length) return on;
-  const { rows } = await pool.query('select key, at, ranges from lists where key = any($1) and ranges is not null', [missing.map(keyOf)]);
-  for (const r of rows) loaded.set(r.key.slice(PREFIX.length), { ranges: unpack(r.ranges), at: +r.at });
+  const { rows } = await pool.query('select key, at, nets, ranges from lists where key = any($1) and ranges is not null', [missing.map(keyOf)]);
+  for (const r of rows) loaded.set(r.key.slice(PREFIX.length), { ranges: unpack(r.ranges), at: +r.at, nets: r.nets });
   return on;
 }
 
@@ -114,7 +114,7 @@ async function store(id, next, guessed) {
   const at = new Date();
   await pool.query(`insert into lists(key,at,tried,nets,ips,ranges,guess) values($1,$6,$6,$2,$3,$4,$5)
     on conflict (key) do update set at=excluded.at, tried=excluded.tried, nets=excluded.nets, ips=excluded.ips, ranges=excluded.ranges, guess=excluded.guess, error=null, odd=null`, [keyOf(id), next.nets, next.ips, pack(next.ranges), guessed ?? await guess(next.ranges), at]);
-  loaded.set(id, { ranges: next.ranges, at: +at });
+  loaded.set(id, { ranges: next.ranges, at: +at, nets: next.nets });
   renew();
 }
 // force: la acaba de cambiar el usuario, así que otro tamaño no es sospechoso.

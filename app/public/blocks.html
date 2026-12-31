@@ -29,6 +29,7 @@
           <button type="button" data-v="">Todos</button>
           <button type="button" data-v="ip">IP y redes</button>
           <button type="button" data-v="zone">Países y operadores</button>
+          <button type="button" data-v="list">Listas</button>
         </div>
         <button id="every" class="plain" type="button" hidden></button>
       </div>
@@ -51,7 +52,7 @@
     </div>
   </section>
   <section class="band advanced" id="listas">
-    <button type="button" class="fold-row" id="lists-open" aria-expanded="false" aria-controls="lists"><span class="fold-name"><b>Avanzado: listas públicas</b><small id="lists-state">Listas públicas de IP que atacan, que se actualizan solas</small></span><span class="state none" id="lists-mode">Solo observa</span></button>
+    <button type="button" class="fold-row" id="lists-open" aria-expanded="false" aria-controls="lists"><span class="fold-name"><b>Avanzado: listas públicas</b><small id="lists-state">Listas públicas de IP que atacan, que se actualizan solas</small></span><span class="state none" id="lists-mode" hidden></span></button>
     <div id="lists" hidden>
       <p class="lists-intro">Hay quien publica cada día las IP que están atacando en Internet. Activa una lista y Radar contará cuánto habría bloqueado. Cuando veas que merece la pena, elige dónde quieres que bloquee. <a href="/manual/bloqueos#listas-publicas" target="_blank" rel="noopener">Cómo se cuenta</a> · <a href="/settings#listas">Cambiar o añadir listas</a></p>
       <p id="lists-error" class="error" role="alert"></p>

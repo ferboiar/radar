@@ -35,6 +35,8 @@ Nada. No recibe un rechazo: sus conexiones se quedan esperando hasta que se cans
 
 En la lista, pulsa **Desbloquear**. Para varias a la vez, márcalas. Con el buscador encuentras también la red que contiene a una IP.
 
+Una lista pública que bloquea cuenta como un solo bloqueo, tenga las redes que tenga. Si la desbloqueas, deja de bloquear en todas partes y sigue en observación.
+
 ## Listas públicas
 
 Varios proyectos publican cada día las IP que están atacando en Internet. En **Bloqueos**, abajo, el apartado **Avanzado: listas públicas** deja observarlas y, si merecen la pena, bloquear con ellas:

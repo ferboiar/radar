@@ -12,11 +12,13 @@ export function holds(value, ip) {
   const size = 2 ** (32 - bits);
   return a != null && b != null && Math.floor(a / size) === Math.floor(b / size);
 }
-// rows: { value, text, zone }. kind: '' todos, 'ip' IP y redes, 'zone' países y operadores.
+// rows: { value, text, zone }, con zone 'cc', 'asn' o 'list'.
+export const kindOf = (r) => (r.zone === 'list' ? 'list' : r.zone ? 'zone' : 'ip');
+// kind: '' todos, 'ip' IP y redes, 'zone' países y operadores, 'list' listas públicas.
 export function search(rows, text, kind = '') {
   const q = plain(text).trim();
   const whole = number(q) != null;
-  return rows.filter((r) => (!kind || (kind === 'zone') === !!r.zone) && (!q || (whole ? !r.zone && holds(r.value, q) : plain(r.text).includes(q))));
+  return rows.filter((r) => (!kind || kind === kindOf(r)) && (!q || (whole ? !r.zone && holds(r.value, q) : plain(r.text).includes(q))));
 }
 
 // El router no dice qué bloqueos tiene, sino cuántos, y cada 5 minutos. Los posteriores a su último aviso aún

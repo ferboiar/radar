@@ -2,7 +2,7 @@
 import {
   $, el, api, num, plural, date, ago, shortDate, country, flag, left, durationName, table, blockForm, confirmSheet, swap, tabs, selectTab, toast, toastError, NOT_ENFORCED, consoleUrl,
 } from './common.js';
-import { search, confirmed } from './blocklist.js';
+import { search, confirmed, kindOf } from './blocklist.js';
 import { picker } from './picker.js';
 
 // --- Nuevo bloqueo. Los filtros del panel llegan en la dirección: /blocks?port=23#varias, /blocks#pais=RU ---
@@ -43,6 +43,7 @@ let kind = '';
 let busy = false;
 const picked = new Set();
 const isRange = (r) => !r.zone && r.value.includes('/');
+const listRow = (l) => ({ key: `list:${l.id}`, zone: 'list', value: l.id, name: l.name, b: l, text: `${l.name} lista pública` });
 const rowOf = (b) => (b.kind
   ? { key: `${b.kind}:${b.key}`, zone: b.kind, value: b.key, name: b.name, b, text: [b.name, b.kind === 'cc' ? 'país' : `operador AS${b.key}`, b.reason].join(' ') }
   : { key: b.value, value: b.value, name: b.value, b, text: `${b.value} ${b.reason ?? ''}` });
@@ -59,6 +60,10 @@ async function release(list) {
       if (!keys.length) continue;
       done += (await api('/zones', { method: 'DELETE', body: { kind: k, keys } })).done.length;
     }
+    for (const r of list.filter((x) => x.zone === 'list')) {
+      await api(`/lists/${r.value}`, { method: 'PUT', body: { cut: [] } });
+      done++;
+    }
     const values = list.filter((r) => !r.zone).map((r) => r.value);
     for (let i = 0; i < values.length; i += CHUNK) {
       if (values.length > CHUNK) $('#chosen').textContent = `Desbloqueando, ${num(i)} de ${num(values.length)}…`;
@@ -71,10 +76,21 @@ async function release(list) {
   picked.clear();
   await load();
   current?.load();
+  if (list.some((r) => r.zone === 'list')) window.dispatchEvent(new Event('radar-lists'));
   if (error) return toastError(error);
   const wait = list.some((r) => r.zone) ? ' El router lo recogerá en un minuto.' : '';
-  toast((list.length === 1 ? `${list[0].name} ya no tiene bloqueo.` : `${plural(done, 'bloqueo quitado', 'bloqueos quitados')}.`) + wait);
+  toast((list.length === 1 ? (list[0].zone === 'list' ? `${list[0].name} ya no bloquea. Sigue en observación.` : `${list[0].name} ya no tiene bloqueo.`) : `${plural(done, 'bloqueo quitado', 'bloqueos quitados')}.`) + wait);
 }
+// De una lista no se enseñan sus miles de redes: es un solo bloqueo, que se pone y se quita entero.
+const about = (r) => (r.zone === 'list' ? [
+  el('span', {}, `Lista pública entera, en ${r.b.entries.join(' y ')}`),
+  el('small', {}, `${plural(r.b.nets, 'red', 'redes')}, actualizada ${ago(r.b.at)}${r.b.main && !applied.ok ? ', pendiente de aplicar' : ''}.`),
+  r.b.main && applied.left?.includes(r.name) && el('small', { class: 'warn-text' }, 'No cabe en el router junto a los demás bloqueos: ahí no está bloqueando.'),
+] : [
+  el('span', {}, r.zone ? `${r.zone === 'cc' ? 'País entero' : `Operador entero, AS${r.value}`}${r.b.reason ? `. ${r.b.reason}` : ''}` : r.b.reason),
+  el('small', {}, `Desde el ${shortDate(r.b.since ?? r.b.created)}, ${left(r.b)}.${r.zone ? ` ${plural(r.b.nets, 'red', 'redes')}${applied.ok ? '' : ', pendiente de aplicar'}` : ''}`),
+]);
+const hrefOf = (r) => (r.zone === 'list' ? '#listas' : r.zone ? `/?${r.zone}=${r.value}` : `/ip?ip=${r.value}`);
 const line = (r) => el('li', {},
   el('label', { class: 'tick' }, el('input', { type: 'checkbox', checked: picked.has(r.key), disabled: busy, 'data-key': `v${r.key}`, 'aria-label': `Elegir ${r.name}`, onchange: (e) => {
     if (e.target.checked) picked.add(r.key);
@@ -82,9 +98,8 @@ const line = (r) => el('li', {},
     paintBar();
   } })),
   el('div', {},
-    el('b', {}, r.zone === 'cc' && flag(r.value), r.zone === 'cc' && ' ', isRange(r) ? r.name : el('a', { href: r.zone ? `/?${r.zone}=${r.value}` : `/ip?ip=${r.value}`, 'data-key': r.key }, r.name)),
-    el('span', {}, r.zone ? `${r.zone === 'cc' ? 'País entero' : `Operador entero, AS${r.value}`}${r.b.reason ? `. ${r.b.reason}` : ''}` : r.b.reason),
-    el('small', {}, `Desde el ${shortDate(r.b.since ?? r.b.created)}, ${left(r.b)}.${r.zone ? ` ${plural(r.b.nets, 'red', 'redes')}${applied.ok ? '' : ', pendiente de aplicar'}` : ''}`)),
+    el('b', {}, r.zone === 'cc' && flag(r.value), r.zone === 'cc' && ' ', isRange(r) ? r.name : el('a', { href: hrefOf(r), 'data-key': r.key }, r.name)),
+    about(r)),
   el('button', { type: 'button', disabled: busy, 'data-key': `u${r.key}`, 'aria-label': `Desbloquear ${r.name}`, onclick: () => release([r]) }, 'Desbloquear'));
 
 function paintBar() {
@@ -97,15 +112,20 @@ function paintBar() {
   $('#every').textContent = `Elegir ${found.length === rows.length ? 'todos' : 'los'} ${found.length === rows.length ? `(${num(found.length)})` : `${num(found.length)} encontrados`}`;
 }
 function paint() {
+  const kinds = new Set(rows.map(kindOf));
+  if (!kinds.has(kind)) kind = ''; // ya no queda ninguno de esos
   const found = shown();
   const pages = Math.max(1, Math.ceil(found.length / PAGE));
   page = Math.min(page, pages - 1);
   const from = page * PAGE;
   $('#tools').hidden = rows.length < 2;
-  $('#kinds').hidden = !rows.some((r) => r.zone) || !rows.some((r) => !r.zone);
-  for (const b of $('#kinds').children) b.setAttribute('aria-pressed', b.dataset.v === kind);
+  $('#kinds').hidden = kinds.size < 2;
+  for (const b of $('#kinds').children) {
+    b.hidden = !!b.dataset.v && !kinds.has(b.dataset.v);
+    b.setAttribute('aria-pressed', b.dataset.v === kind);
+  }
   swap($('#blocks'), found.length ? found.slice(from, from + PAGE).map(line)
-    : el('li', { class: 'empty' }, rows.length ? 'Ningún bloqueo coincide con lo que buscas.' : 'Aquí aparecerán las IP, redes, países y operadores que bloquees.'));
+    : el('li', { class: 'empty' }, rows.length ? `Ningún bloqueo coincide con lo que buscas.${kinds.has('list') ? ' Para saber si una IP está en una lista, compruébala más abajo, en «Avanzado: listas públicas».' : ''}` : 'Aquí aparecerán las IP, redes, países, operadores y listas que bloquees.'));
   $('#pager').hidden = pages < 2;
   $('#where').textContent = `${num(from + 1)} a ${num(Math.min(from + PAGE, found.length))} de ${num(found.length)}`;
   $('#prev').disabled = !page;
@@ -153,8 +173,9 @@ function target(a) {
 function routerText(d) {
   if (!d.enforced) return null;
   const at = `Último aviso ${ago(d.router.at)}.`;
-  if (!d.applied.ok && (d.zones.length || d.applied.at)) return 'El router está recogiendo los últimos cambios.';
-  if (!d.blocks.length) return `${d.zones.length ? 'El router confirma que los aplica.' : 'El router está listo para aplicarlos.'} ${at}`;
+  const whole = d.zones.length + d.lists.filter((l) => l.main).length;
+  if (!d.applied.ok && (whole || d.applied.at)) return 'El router está recogiendo los últimos cambios.';
+  if (!d.blocks.length) return `${whole ? 'El router confirma que los aplica.' : 'El router está listo para aplicarlos.'} ${at}`;
   const { missing, fresh } = confirmed(d.blocks, d.router);
   if (missing) return `Al router le faltan ${num(missing)} de los ${num(d.blocks.length)} bloqueos de IP y redes. ${at}`;
   if (fresh) return `El router está en marcha. ${fresh === d.blocks.length ? 'Confirmará los bloqueos' : `Tiene los anteriores y confirmará los ${num(fresh)} más recientes`} en su próximo aviso, en menos de 5 minutos.`;
@@ -181,12 +202,12 @@ async function load() {
     applied = d.applied;
     $('#console-link').hidden = !d.console;
     if (d.console) $('#console').href = consoleUrl(d.console);
-    rows = [...d.zones, ...d.blocks].map(rowOf);
+    rows = [...d.lists.map(listRow), ...[...d.zones, ...d.blocks].map(rowOf)];
     const alive = new Set(rows.map((r) => r.key));
     for (const k of picked) if (!alive.has(k)) picked.delete(k);
     $('#count').textContent = num(rows.length);
     $('#count-label').textContent = rows.length === 1 ? 'bloqueo activo' : 'bloqueos activos';
-    const waiting = !d.applied.ok && (d.zones.length > 0 || !!d.applied.at);
+    const waiting = !d.applied.ok && (d.zones.length > 0 || d.lists.some((l) => l.main) || !!d.applied.at);
     swap($('#router'), [routerText(d), doorText(d.door)].filter(Boolean).map((t) => el('span', {}, t)));
     if (!busy) paint();
     table($('#audit'), ['Fecha', 'Acción', 'Objetivo', 'Duración', 'Quién', 'Motivo'], d.audit.map((a) => [
@@ -200,4 +221,5 @@ async function load() {
   }
 }
 load();
+window.addEventListener('radar-cut', load); // se ha puesto o quitado una lista abajo
 setInterval(() => !document.hidden && !busy && load(), 30e3);

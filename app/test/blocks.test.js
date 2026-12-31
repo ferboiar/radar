@@ -33,17 +33,18 @@ test('bloqueos: lo protegido no cae con su país', () => {
 });
 const rows = [
   { value: '203.0.113.0/24', text: '203.0.113.0/24 Prueba' }, { value: '198.51.100.7', text: '198.51.100.7 Automático: 2 detecciones' },
-  { value: 'IR', zone: 'cc', text: 'Irán país' },
+  { value: 'IR', zone: 'cc', text: 'Irán país' }, { value: 'ipsum', zone: 'list', text: 'IPsum lista pública' },
 ];
 test('bloqueos: buscar', () => {
   const found = (...a) => search(rows, ...a).map((r) => r.value);
-  assert.equal(found('').length, 3);
+  assert.equal(found('').length, 4);
   assert.deepEqual(found('203.0.113.77'), ['203.0.113.0/24']); // la red que contiene esa IP
   assert.deepEqual(found('203.0.114.77'), []);
   assert.deepEqual(found('198.51'), ['198.51.100.7']);
   assert.deepEqual(found('automatico'), ['198.51.100.7']);
   assert.deepEqual(found('iran'), ['IR']);
   assert.deepEqual(found('', 'zone'), ['IR']);
+  assert.deepEqual([found('', 'list'), found('lista publica')], [['ipsum'], ['ipsum']]);
   assert.equal(found('', 'ip').length, 2);
   assert.ok(holds('198.51.100.7', '198.51.100.7') && !holds('198.51.100.7', '198.51.100.70') && !holds('203.0.113.0/24', 'x'));
 });

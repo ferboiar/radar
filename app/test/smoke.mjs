@@ -110,6 +110,11 @@ for (const [body, status] of [[{ kind: 'cc', keys: ['QQ'], duration: '4h' }, 400
 const feeds = await call('GET', '/api/lists');
 assert.equal(feeds.status, 200, feeds.text);
 assert.ok(feeds.json.lists.length >= 6 && Array.isArray(feeds.json.together) && !feeds.json.lists.some((l) => l.url));
+// Lo que bloquea una lista también es un bloqueo: Bloqueos y el estado tienen que contar lo mismo.
+const both = (await call('GET', '/api/blocks')).json;
+assert.deepEqual(both.lists.map((l) => l.id).sort(), feeds.json.lists.filter((l) => l.on && l.at && l.cut.length).map((l) => l.id).sort());
+assert.ok(both.lists.every((l) => l.name && l.nets > 0 && l.at && l.entries.length && typeof l.main === 'boolean' && !l.ranges));
+assert.equal((await call('GET', '/api/status')).json.blocks, both.blocks.length + both.zones.length + both.lists.length);
 assert.equal((await call('PUT', '/api/lists/otra', { on: true })).status, 404);
 assert.equal((await call('PUT', '/api/lists/ipsum', { on: 'sí' })).status, 400);
 assert.equal((await call('PUT', '/api/settings/lists', { on: ['ipsum'] })).status, 404);
