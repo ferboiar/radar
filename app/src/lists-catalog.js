@@ -8,7 +8,7 @@ export const CATALOG = [
   { id: 'cinsscore', name: 'CINS Army', what: 'IP con mala fama según los sensores de Sentinel IPS.', url: 'https://cinsscore.com/list/ci-badguys.txt', site: 'https://cinsscore.com/', terms: 'Uso gratuito.' },
   { id: 'blocklistde', name: 'blocklist.de', what: 'IP que han atacado a otros servidores en las últimas 48 horas.', url: 'https://lists.blocklist.de/lists/all.txt', site: 'https://www.blocklist.de/en/export.html', terms: 'Uso gratuito, sin garantías.' },
   { id: 'turris', name: 'Turris Sentinel', what: 'IP que han atacado a los routers Turris.', url: 'https://view.sentinel.turris.cz/greylist-data/greylist-latest.csv', site: 'https://view.sentinel.turris.cz/', terms: 'Solo para uso no comercial.' },
-  { id: 'abuseipdb', name: 'AbuseIPDB', what: 'Las IP más denunciadas de la última semana. Es la más grande, y también la que más puede equivocarse.', url: 'https://raw.githubusercontent.com/borestad/blocklist-abuseipdb/main/abuseipdb-s100-7d.ipv4', site: 'https://github.com/borestad/blocklist-abuseipdb', terms: 'Es una copia no oficial: puede desaparecer.' },
+  { id: 'abuseipdb', name: 'AbuseIPDB', what: 'Las IP más denunciadas de la última semana. Es la más grande, y también la que más puede equivocarse.', url: 'https://raw.githubusercontent.com/borestad/blocklist-abuseipdb/main/abuseipdb-s100-7d.ipv4', site: 'https://github.com/borestad/blocklist-abuseipdb', terms: 'Es una copia de otra persona: puede desaparecer. AbuseIPDB solo es gratis para uso no comercial.' },
 ];
 const original = (id) => CATALOG.find((l) => l.id === id);
 export const OWN_ID = /^own-[a-f0-9]{8}$/;

@@ -15,7 +15,7 @@ fake.boxes.get('radar').id = docker.ME; // dentro de la imagen, el suyo de verda
 const { stateOf, check, identify, WARMUP } = await import('../src/containers.js');
 const { clean } = await import('../src/settings.js');
 
-after(() => { http.globalAgent.destroy(); fs.rmSync(dir, { recursive: true, force: true }); });
+after(() => { http.globalAgent.destroy(); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); });
 
 test('contenedores: cómo está cada uno', () => {
   const now = Date.now();

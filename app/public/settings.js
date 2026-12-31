@@ -1,5 +1,5 @@
 import { $, el, api, num, plural, ago, shortDate, swap, choices, toast, toastError, sheet, confirmSheet, withPassword, tabs, selectTab, entryTag, DURATIONS, consoleUrl, icon, iconButton } from './common.js';
-import { COMPONENTS } from './components.js';
+import { COMPONENTS, SOURCE } from './components.js';
 import { worldMap, dotIcon } from './map.js';
 import { COLORS, THEMES, DERIVED, ownColors, variables } from './themes.js';
 import { parseCoords } from './coords.js';
@@ -864,7 +864,8 @@ const moreVersions = el('button', { type: 'button', class: 'plain fold', 'aria-e
 } }, icon('chevron-down'), `${older.length} versiones anteriores`);
 // El botón es un punto más de la línea: al abrirlo, las demás siguen debajo.
 $('#changelog').append(...CHANGELOG.slice(0, RECENT).map(version), el('li', { class: 'more-versions' }, moreVersions), ...older);
-$('#components').append(...COMPONENTS.map(([name, url, what]) => el('div', {}, el('dt', {}, el('a', { href: url, target: '_blank', rel: 'noreferrer' }, name)), el('dd', {}, what))));
+$('#components').append(...COMPONENTS.map(([name, url, what, terms]) => el('div', {}, el('dt', {}, el('a', { href: url, target: '_blank', rel: 'noreferrer' }, name)), el('dd', {}, `${what}. Licencia: ${terms}`))));
+$('#source').href = SOURCE;
 
 // --- Bloqueo ---
 const block = $('#auto-form');

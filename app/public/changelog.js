@@ -1,5 +1,10 @@
 // Historial de versiones de «Acerca de», de la más nueva a la más antigua.
 export const CHANGELOG = [
+  { v: '0.30.1', date: '2026-12-31', title: 'Software libre', items: [
+    'Radar tiene licencia AGPL-3.0: se puede usar, cambiar y repartir, siempre que el código siga abierto. El resumen está en el manual.',
+    'Acerca de enlaza el código, la licencia y los avisos de todo lo que Radar usa de otras personas.',
+    'El manual dice qué servicios solo son gratis para uso no comercial, por si usas Radar en una empresa.',
+  ] },
   { v: '0.30.0', date: '2026-12-31', title: 'Puesta en marcha guiada', items: [
     'Al entrar por primera vez, Radar pregunta qué router, proxy u honeypot tienes y enseña los pasos con las órdenes ya escritas. Cada uno se marca solo cuando funciona.',
     'La puedes dejar a medias y seguir después. Está también en Ajustes, Sistema, Estado, por si añades algo más adelante.',

@@ -18,7 +18,7 @@ export const SECTIONS = [
   ['Configuración', [['proteccion', 'Bloqueo automático'], ['avisos', 'Avisos por Telegram'], ['ajustes', 'Aspecto y sistema'], ['seguridad', 'Seguridad y HTTPS']]],
   ['Uso diario', [['mapa', 'Mapa y análisis'], ['ficha-ip', 'Página de una IP'], ['detecciones', 'Detecciones'], ['bloqueos', 'Bloquear y desbloquear']]],
   ['Mantenimiento', [['actualizar', 'Actualizar'], ['copias', 'Copias de seguridad'], ['problemas', 'Solución de problemas'], ['desinstalar', 'Desinstalar']]],
-  ['Referencia', [['variables', 'Variables y puertos'], ['ordenes', 'Órdenes útiles'], ['glosario', 'Glosario']]],
+  ['Referencia', [['variables', 'Variables y puertos'], ['ordenes', 'Órdenes útiles'], ['glosario', 'Glosario'], ['licencia', 'Licencia y avisos']]],
 ];
 export const PAGES = SECTIONS.flatMap(([group, list]) => list.map(([slug, title]) => ({ slug, title, group })));
 
@@ -31,7 +31,7 @@ function inline(text) {
     if (/^`[^`]+`$/.test(part)) return `<code>${esc(part.slice(1, -1))}</code>`;
     return esc(part)
       .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-      .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|\/manual[\w/#-]*|#[\w-]+)\)/g, (_, t, to) => (to.startsWith('http') ? `<a href="${to}" target="_blank" rel="noreferrer">${t}</a>` : `<a href="${to}">${t}</a>`));
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|\/(?:licencia|avisos)\.txt|\/manual[\w/#-]*|#[\w-]+)\)/g, (_, t, to) => (to.startsWith('http') ? `<a href="${to}" target="_blank" rel="noreferrer">${t}</a>` : `<a href="${to}">${t}</a>`));
   }).join('');
 }
 const BOXES = { aviso: ['triangle-alert', 'Atención'], consejo: ['lightbulb', 'Consejo'], nota: ['info', 'Nota'] };

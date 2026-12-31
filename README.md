@@ -17,8 +17,8 @@ Y para conectar un router OpenWrt con `iptables`, primero comprobando si sirve:
 
 Está en la propia web: rueda dentada, **Manual**. Explica la instalación, cada ajuste, el uso diario y los problemas más comunes. Para leerlo antes de instalar, construye la imagen y abre `http://IP_DEL_SERVIDOR:8130`:
 
-    docker build -t radar:0.30.0 app
-    docker run --rm -p 8130:8120 radar:0.30.0 node src/manual.js
+    docker build -t radar:0.30.1 app
+    docker run --rm -p 8130:8120 radar:0.30.1 node src/manual.js
 
 | Para… | Página del manual |
 |---|---|
@@ -98,13 +98,27 @@ La contraseña de esa web es `prueba-local`. Sus ajustes van aparte, pero los bl
 | `bash app/test/install-live.sh propia`, `ajena` o `remota` | `instalar.sh` y `router/enviar.sh` de principio a fin, con otros nombres, sin puertos y con un router de mentira. `ajena` y `remota` usan un PostgreSQL que ya existe | Docker |
 | `bash app/test/geo-live.sh IMAGEN CARPETA_GEO` | La descarga y el cambio de la base de geolocalización | Docker |
 
+## Dependencias
+
+Al añadir, quitar o actualizar una, ejecuta `npm run avisos` en `app`: escribe otra vez `public/avisos.txt` con sus licencias. Una prueba comprueba que no falte ninguna. Solo pueden entrar las que sean compatibles con la AGPL-3.0, como MIT, ISC, BSD o Apache 2.0.
+
 ## Publicar una versión
 
 1. Cambia el número en `app/package.json`, `compose.yml` y este fichero (dos veces), y añade la entrada en `app/public/changelog.js`. Una prueba comprueba que coinciden.
 2. Construye la imagen y recrea los contenedores:
 
-       docker build -t radar:0.30.0 app
+       docker build -t radar:0.30.1 app
        docker compose up -d --no-deps radar
        docker exec radar node test/smoke.mjs
 
 El colector pierde los registros de unos 30 segundos. Los bloqueos siguen puestos.
+
+## Licencia
+
+Copyright (C) 2026 ferboiar
+
+Radar es software libre: puedes redistribuirlo y modificarlo según la [GNU Affero General Public License](LICENSE), versión 3 o, si lo prefieres, cualquiera posterior, publicada por la Free Software Foundation. Se ofrece sin ninguna garantía, ni siquiera la de que sirva para un fin concreto.
+
+Si dejas que otros usen por la red una versión cambiada, tienes que darles su código. El enlace que lo hace está en `app/public/components.js`.
+
+Lo que Radar usa de otras personas conserva su licencia: está en [avisos de terceros](app/public/avisos.txt).

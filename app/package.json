@@ -1,13 +1,16 @@
 {
   "name": "radar",
-  "version": "0.30.0",
+  "version": "0.30.1",
   "private": true,
+  "license": "AGPL-3.0-or-later",
+  "repository": "github:ferboiar/radar",
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "avisos": "node tools/avisos.mjs"
   },
   "dependencies": {
     "express": "^4.21.2",
