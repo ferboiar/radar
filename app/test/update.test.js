@@ -91,12 +91,14 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function whole(id) {
   fake.calls.length = 0;
   const steps = new Set();
-  const see = async () => { const u = await updater.look('radar'); if (u.job) steps.add(u.job.step); return u; };
+  // De una en una, como main.js: a la vez, una respuesta vieja taparía a la nueva.
+  let turn = Promise.resolve();
+  const see = () => (turn = turn.then(async () => { const u = await updater.look('radar'); if (u.job) steps.add(u.job.step); return u; }));
   await updater.run(id, 'radar', () => { see(); });
   let u;
   for (let i = 0; i < 100; i++) {
     u = await see();
-    if (u.last?.id === id && !u.job) break;
+    if (u.last?.id === id && !u.job && !fake.update.made) break; // y ya recogido
     await wait(15);
   }
   return { ...u, steps: [...steps] };
