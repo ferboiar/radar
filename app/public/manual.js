@@ -97,7 +97,7 @@ let index = null;
 async function search() {
   const words = fold(q.value).split(/\s+/).filter((w) => w.length > 1);
   if (!words.length) return (results.hidden = true);
-  index ??= fetch('/manual/indice.json').then((r) => r.json()).then((list) => list.map((p) => ({ ...p, all: fold(`${p.title} ${p.lead} ${p.text}`) }))).catch(() => (index = null));
+  index ??= fetch(document.body.dataset.index).then((r) => r.json()).then((list) => list.map((p) => ({ ...p, all: fold(`${p.title} ${p.lead} ${p.text}`) }))).catch(() => (index = null));
   const found = ((await index) ?? []).filter((p) => words.every((w) => p.all.includes(w))).map((p) => {
     const head = p.toc.find((t) => words.every((w) => fold(t.text).includes(w)));
     const title = words.every((w) => fold(p.title).includes(w));
@@ -107,7 +107,7 @@ async function search() {
     return { p, head, score: (title ? 4 : 0) + (head ? 2 : 0), bit: `${at ? '…' : ''}${p.text.slice(at, at + 120)}…` };
   }).sort((a, b) => b.score - a.score).slice(0, 8);
   results.hidden = false;
-  results.replaceChildren(...(found.length ? found.map(({ p, head, bit }) => make('a', { href: `/manual/${p.slug}${head ? `#${head.id}` : ''}` }, make('b', {}, head ? `${p.title}: ${head.text}` : p.title), make('small', {}, bit))) : [make('p', {}, `Nada sobre «${q.value.trim()}».`)]));
+  results.replaceChildren(...(found.length ? found.map(({ p, head, bit }) => make('a', { href: `${p.url}${head ? `#${head.id}` : ''}` }, make('b', {}, head ? `${p.title}: ${head.text}` : p.title), make('small', {}, bit))) : [make('p', {}, `Nada sobre «${q.value.trim()}».`)]));
 }
 q.addEventListener('input', search);
 q.addEventListener('focus', search);

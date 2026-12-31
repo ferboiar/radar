@@ -162,12 +162,13 @@ export function page(slug) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${p.title} · Manual de Radar</title>
+<meta name="description" content="${esc(plain(p.lead))}">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/manual.css">
 </head>
-<body class="manual">
+<body class="manual" data-index="/manual/indice.json">
 <a class="skip" href="#main">Saltar al contenido</a>
 <header class="top">
   <button type="button" id="open-nav" class="icon-button" aria-label="Secciones del manual" aria-expanded="false" aria-controls="nav"></button>
@@ -192,10 +193,11 @@ export function page(slug) {
 </html>`;
 }
 
+// Para el buscador: título y texto de cada página.
+export const index = () => [...load().values()].map((p) => ({ slug: p.slug, url: `/manual/${p.slug}`, title: p.title, group: p.group, lead: plain(p.lead), toc: p.toc, text: p.text }));
 export const manual = express.Router();
 manual.get('/manual', (_, res) => res.redirect(302, `/manual/${PAGES[0].slug}`));
-// Para el buscador: título y texto de cada página.
-manual.get('/manual/indice.json', (_, res) => res.set('cache-control', 'no-cache').json([...load().values()].map((p) => ({ slug: p.slug, title: p.title, group: p.group, lead: plain(p.lead), toc: p.toc, text: p.text }))));
+manual.get('/manual/indice.json', (_, res) => res.set('cache-control', 'no-cache').json(index()));
 manual.get('/manual/:slug', (req, res, next) => {
   const html = page(req.params.slug);
   return html ? res.set('cache-control', 'no-cache').type('html').send(html) : next();

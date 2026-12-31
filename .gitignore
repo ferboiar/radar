@@ -20,6 +20,9 @@ router/zones.auth
 /crowdsec/data/
 /crowdsec/radar/
 
+# La web del manual: npm run sitio
+/sitio/
+
 # Se descarga de sus publicaciones: manual, «Router OpenWrt»
 router/crowdsec-firewall-bouncer
 router/descargas/

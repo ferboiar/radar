@@ -86,6 +86,10 @@ En cada cambio, GitHub pasa tres: las que no necesitan servicios, la instalació
 | `bash app/test/install-live.sh propia`, `ajena` o `remota` | `instalar.sh` y `router/enviar.sh` de principio a fin, con otros nombres, sin puertos y con un router de mentira. `ajena` y `remota` usan un PostgreSQL que ya existe | Docker |
 | `bash app/test/geo-live.sh IMAGEN CARPETA_GEO` | La descarga y el cambio de la base de geolocalización | Docker |
 
+## La web del manual
+
+`npm run sitio`, en `app`, escribe en `sitio/` el manual como web suelta, con el mismo aspecto que dentro de Radar. Los textos son los mismos, los de `app/manual`: no hay que mantener dos. Lo propio de esa web está en `app/tools/sitio.mjs`.
+
 ## Dependencias
 
 Al añadir, quitar o actualizar una, ejecuta `npm run avisos` en `app`: escribe otra vez `public/avisos.txt` con sus licencias. Una prueba comprueba que no falte ninguna. Solo pueden entrar las que sean compatibles con la AGPL-3.0, como MIT, ISC, BSD o Apache 2.0.
@@ -106,5 +110,7 @@ Al añadir, quitar o actualizar una, ejecuta `npm run avisos` en `app`: escribe 
        git tag vVERSION && git push origin main vVERSION
 
    GitHub construye la imagen para Intel y ARM, la prueba entera en los dos y la guarda en `ghcr.io/ferboiar/radar`. Está en `.github/workflows/imagen.yml`. Una versión ya publicada no se cambia: si algo sale mal, publica la siguiente.
+
+   La misma etiqueta renueva la web del manual, con `.github/workflows/manual.yml`. Mientras el repositorio sea privado solo la construye.
 
 Si cambias el código y usas el instalador, ejecútalo con `--construir`. Sin eso descarga la versión publicada.

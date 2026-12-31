@@ -2,10 +2,12 @@
 //   docker run --rm -p 8130:8120 radar node src/manual.js
 import './plain-user.js';
 import express from 'express';
+import { readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { manual } from './manual-pages.js';
+import { graph } from './assets.js';
 import { variables } from '../public/themes.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -21,7 +23,8 @@ app.get('/theme.css', async (_, res) => {
   res.type('css').send(`${await fs.readFile(path.join(root, 'public/themes/default.css'), 'utf8')}\n:root{${vars}}\n`);
 });
 app.use(manual);
-for (const f of ['style.css', 'manual.css', 'manual.js', 'icons.js', 'icon.svg', 'licencia.txt', 'avisos.txt']) app.get(`/${f}`, (_, res) => res.sendFile(path.join(root, 'public', f)));
+const scripts = graph('manual.js', (f) => readFileSync(path.join(root, 'public', f), 'utf8'));
+for (const f of ['style.css', 'manual.css', 'icon.svg', 'licencia.txt', 'avisos.txt', ...scripts]) app.get(`/${f}`, (_, res) => res.sendFile(path.join(root, 'public', f)));
 for (const d of ['fonts', 'capturas']) app.use(`/${d}`, express.static(path.join(root, 'public', d)));
 const server = app.listen(PORT, () => console.log(`manual en el puerto ${PORT}`));
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => server.close(() => process.exit(0)));
