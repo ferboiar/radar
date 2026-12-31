@@ -91,6 +91,25 @@ export const add = (items, duration) => change(async () => {
   await setState(pool, KEY, { list: next });
   await active(true);
 });
+// Las de una copia: entran las que falten y sigan vigentes, hasta la misma fecha que tenían.
+export const bring = (old) => change(async () => {
+  const now = await list();
+  const taken = new Set(now.map((z) => `${z.kind}:${z.key}`));
+  const text = (v, max) => String(v ?? '').replace(/[\0-\x1f\x7f]/g, ' ').trim().slice(0, max);
+  const fresh = [];
+  for (const z of Array.isArray(old) ? old : []) {
+    const id = `${z?.kind}:${z?.key}`;
+    if (!isKey(z?.kind, String(z?.key)) || taken.has(id) || (z.until && !(Date.parse(z.until) > Date.now()))) continue;
+    taken.add(id);
+    fresh.push({ kind: z.kind, key: String(z.key), name: text(z.name, 200) || String(z.key), reason: text(z.reason, 200) || null, since: Date.parse(z.since) ? new Date(z.since) : new Date(), until: z.until ? new Date(z.until) : null, duration: z.until && Object.hasOwn(DURATIONS, z.duration ?? '') ? z.duration : z.until ? '30d' : 'siempre' });
+  }
+  if (!fresh.length) return 0;
+  const next = [...now, ...fresh];
+  if (toCidrs(union([...await Promise.all(next.map(rangesOf)), ...(await listed()).map((l) => l.ranges)])).length > MAX_NETS) throw Object.assign(new Error('Los países y operadores de la copia, con los de ahora, son demasiadas redes para el router.'), { status: 400 });
+  await setState(pool, KEY, { list: next });
+  await active(true);
+  return fresh.length;
+});
 export const remove = (kind, keys) => change(async () => {
   const now = await list();
   const gone = now.filter((z) => z.kind === kind && keys.includes(z.key));

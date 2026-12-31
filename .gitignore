@@ -16,6 +16,8 @@ router/zones.auth
 /puerta/
 /web-ui/
 /copias/
+/backup/*
+!/backup/.gitkeep
 /crowdsec/config/
 /crowdsec/data/
 /crowdsec/radar/

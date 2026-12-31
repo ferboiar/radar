@@ -57,6 +57,7 @@ Radar lleva o usa trabajo de otras personas, que conserva su propia licencia. Es
     ['apk-tools y los ficheros base de Alpine Linux', 'GPL-2.0 y MIT. https://gitlab.alpinelinux.org/alpine'],
     ['musl', 'MIT, con partes BSD y GPL-2.0 o posterior. https://musl.libc.org'],
     ['libgcc, libstdc++ y libatomic, de GCC', 'GPL-3.0 o posterior, con la excepción que permite usarlas desde cualquier programa. https://gcc.gnu.org'],
+    ['rclone, que lleva las copias de seguridad', 'MIT. https://github.com/rclone/rclone'],
     ['OpenSSL', 'Apache 2.0. https://github.com/openssl/openssl'],
     ['pax-utils (scanelf)', 'GPL-2.0. https://github.com/gentoo/pax-utils'],
     ['zlib', 'Zlib. https://zlib.net'],

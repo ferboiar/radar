@@ -62,6 +62,7 @@ const SECTIONS = {
     weekly: { on: !!v.weekly?.on },
     exposure: { on: v.exposure?.on !== false },
     version: { on: v.version?.on !== false },
+    backup: { on: v.backup?.on !== false },
     lists: { on: v.lists?.on !== false, days: pick(+v.lists?.days, [3, 7, 30], 3) }, // una lista que bloquea deja de actualizarse
   }),
   auto: (v) => ({
@@ -112,6 +113,15 @@ const SECTIONS = {
     const at = finderAt(v.at) ?? '';
     return { mode: v.mode === 'off' || (v.mode === 'own' && at) ? v.mode : 'osm', at };
   },
+  // Las copias de seguridad: qué, cuándo y cuántas. El destino y su contraseña van en config.json.
+  backup: (v) => ({
+    on: v.on === true, every: pick(v.every, ['week', 'month'], 'week'),
+    days: (() => { const d = [...new Set((Array.isArray(v.days) ? v.days : []).map(Number))].filter((n) => Number.isInteger(n) && n >= 1 && n <= 7).sort(); return d.length ? d : [7]; })(), // 1 es lunes
+    day: Number.isInteger(+v.day) && +v.day >= 1 && +v.day <= 31 ? +v.day : 1, // 31 es el último del mes
+    time: /^([01]\d|2[0-3]):[0-5]\d$/.test(v.time ?? '') ? v.time : '04:30',
+    parts: (() => { const p = ['config', 'blocks', 'history'].filter((x) => (Array.isArray(v.parts) ? v.parts : ['config', 'blocks', 'history']).includes(x)); return p.length ? p : ['config']; })(),
+    gzip: v.gzip !== false, keep: Number.isInteger(+v.keep) && +v.keep >= 1 && +v.keep <= 5 ? +v.keep : 3,
+  }),
   update: (v) => ({ auto: v.auto !== false }), // buscar versiones nuevas cada día
   // Los contenedores se reconocen solos. Aquí solo está lo que se haya tenido que preguntar, y para qué conexión: si cambia,
   // se vuelve a mirar. Sin nombre, esa pieza no va en un contenedor de este servidor.

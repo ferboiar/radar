@@ -1,8 +1,9 @@
 // El proceso principal de Radar. Arranca la web y el colector, los levanta si se caen y es el único que habla con Docker.
 // Él es administrador del contenedor, y por eso no hace nada más: ni abre puertos, ni lee registros, ni toca la base de datos.
 // Los otros dos van sin privilegios, así que quien entrase en la web no podría llegar a Docker.
+import fs from 'node:fs';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import * as docker from './docker.js';
 import * as updater from './updater.js';
 
@@ -11,6 +12,7 @@ const DEV = process.env.RADAR_CONTROL_DEV === '1'; // en desarrollo, con un Dock
 const HERE = import.meta.dirname;
 const ONLY = process.env.RADAR_PARTS?.split(','); // en desarrollo, solo la web
 const ARGS = process.env.RADAR_NODE_ARGS?.split(' ') ?? []; // en desarrollo, lo que se simula
+const BACKUP = process.env.BACKUP_DIR ?? '/backup';
 const GRACE = 12e3; // Docker espera 20 segundos antes de cortar, por stop_grace_period en compose.yml
 const HEARTBEAT = 20e3;
 
@@ -54,7 +56,7 @@ const restart = () => Promise.all(Object.keys(parts).map(async (name) => {
 
 // --- Lo que pide la web, y lo que se le cuenta ---
 const can = ROOT || DEV; // sin ser administrador no se podría separar a la web de Docker, así que no se usa
-const now = { self: null, error: can ? null : 'Radar no tiene permiso para usar Docker.', all: [], list: [], boxes: {}, doing: null, last: null, update: null };
+const now = { self: null, error: can ? null : 'Radar no tiene permiso para usar Docker.', all: [], list: [], boxes: {}, doing: null, last: null, update: null, folder: null };
 const tell = () => { if (parts.web?.child?.connected) parts.web.child.send({ state: now }, () => {}); };
 let turn = Promise.resolve();
 let said = null; // el último fallo que ya se ha escrito
@@ -63,6 +65,7 @@ const report = () => (turn = turn.then(async () => {
     const seen = await docker.look();
     if (seen.error && seen.error !== now.error) console.error('docker:', seen.error);
     Object.assign(now, seen);
+    now.folder ??= seen.error ? null : await docker.folderOf('/backup').catch(() => null);
     now.update = await (seen.error ? Promise.reject() : updater.look(seen.self)).catch((e) => {
       if (e && docker.explain(e) !== said) console.error('actualizar:', (said = docker.explain(e))); // una vez, no cada 20 segundos
       return { can: false, why: 'docker', job: null, last: null };
@@ -101,6 +104,16 @@ async function heard(m) {
   await report();
 }
 
+// Al actualizar, la carpeta de las copias aparece a nombre de quien instaló Radar, o del administrador si la crea Docker, y la web no
+// podría escribir en ella. Quien sea su dueño puede compartirla con el grupo de Radar: se hace con su usuario, sin permisos de más.
+function share(folder) {
+  const s = fs.statSync(folder, { throwIfNoEntry: false });
+  if (!ROOT || !s || s.uid === 1000 || (s.gid === 1000 && (s.mode & 0o070) === 0o070)) return;
+  const code = "const fs = require('node:fs'); const [, d, u] = process.argv; fs.chownSync(d, +u, 1000); fs.chmodSync(d, 0o770)";
+  const r = spawnSync(process.execPath, ['-e', code, folder, String(s.uid)], { uid: s.uid, gid: 1000, encoding: 'utf8', timeout: 10e3 });
+  if (r.status !== 0) console.error(`copias: Radar no puede escribir en ${folder}: ${/Error: (.*)/.exec(r.stderr ?? '')?.[1] ?? r.error?.message ?? r.status}`);
+}
+share(BACKUP);
 for (const name of Object.keys(parts)) launch(name);
 if (can) docker.listen(() => { report(); moving(); });
 else console.error('docker:', now.error);

@@ -90,7 +90,7 @@ http.createServer(async (req, res) => {
   const [, name, what] = /^\/containers\/([^/]+)\/(\w+)$/.exec(url.pathname) ?? [];
   const b = boxes.get(name) ?? [...boxes.values()].find((x) => x.id === name);
   if (!b) return send(404, { message: `No such container: ${name}` });
-  if (what === 'json') return send(200, { Image: 'mia', Config: { Image: update.image, Labels: update.labels }, Mounts: [{ Destination: '/var/run/docker.sock', Source: '/var/run/docker.sock' }], State: { Status: b.state, StartedAt: b.since, FinishedAt: b.ended ?? '0001-01-01T00:00:00Z', ExitCode: 0 } });
+  if (what === 'json') return send(200, { Image: 'mia', Config: { Image: update.image, Labels: update.labels }, Mounts: [{ Destination: '/var/run/docker.sock', Source: '/var/run/docker.sock' }, { Destination: '/backup', Source: '/srv/radar/backup' }], State: { Status: b.state, StartedAt: b.since, FinishedAt: b.ended ?? '0001-01-01T00:00:00Z', ExitCode: 0 } });
   calls.push(`${what} ${name}`);
   await wait(delay.ms);
   if (b.broken) return send(500, { message: b.broken });

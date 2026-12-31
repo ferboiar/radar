@@ -2489,6 +2489,8 @@ programas, y el código de cada uno está en la dirección que lo acompaña.
   MIT, con partes BSD y GPL-2.0 o posterior. https://musl.libc.org
 - libgcc, libstdc++ y libatomic, de GCC
   GPL-3.0 o posterior, con la excepción que permite usarlas desde cualquier programa. https://gcc.gnu.org
+- rclone, que lleva las copias de seguridad
+  MIT. https://github.com/rclone/rclone
 - OpenSSL
   Apache 2.0. https://github.com/openssl/openssl
 - pax-utils (scanelf)

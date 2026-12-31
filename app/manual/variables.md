@@ -19,12 +19,13 @@ Casi todo se cambia desde la web. `.env` queda para las claves y para lo que Doc
 | `COMPOSE_PROFILES` | | Piezas opcionales, separadas por comas: `postgresql` y `consola` |
 | `RADAR_IP` | | Dirección del servidor. La usa `router/enviar.sh` |
 | `RADAR_TZ` | `UTC` | Zona horaria de los contenedores. La de Radar se elige en la web |
-| `RADAR_UID`, `RADAR_GID` | `1000` | Dueño de la carpeta `web-ui` |
+| `RADAR_UID`, `RADAR_GID` | `1000` | Dueño de las carpetas `web-ui` y `backup` |
 | `RADAR_DB_HOST` | `radar-db` | Dónde está PostgreSQL |
 | `RADAR_DB_PORT` | `5432` | Su puerto |
 | `RADAR_DB_NAME`, `RADAR_DB_USER` | `radar` | Base de datos y usuario |
 | `RADAR_NETWORK` | `radar` | Red de Docker |
 | `RADAR_INPUT` | `./entrada` | Carpeta con ficheros de registros |
+| `RADAR_BACKUP_DIR` | `./backup` | Carpeta de las [copias de seguridad](/manual/copias#otra-carpeta-del-servidor), si no van a otro sitio |
 | `RADAR_GATE_DIR` | | Carpeta compartida con el filtro del proxy. Radar te da la línea al [instalarlo](/manual/proxy#parte-2-cortar-a-los-bloqueados) |
 | `RADAR_CONSOLE_URL` | | `no` si no hay consola |
 
@@ -51,12 +52,13 @@ Si cambias uno de los tres primeros, ejecuta otra vez `sh router/enviar.sh` para
 
 ## Carpetas
 
-| Carpeta | Qué contiene | ¿En la copia? |
+| Carpeta | Qué contiene | ¿En la [copia a mano](/manual/copias#copia-completa-a-mano)? |
 |---|---|---|
 | `config/` | Conexiones elegidas en la web, con sus claves | Sí |
 | `crowdsec/` | Reglas, usuarios y bloqueos | Sí |
 | `crowdsec/radar/` | Lo que Radar pide a CrowdSec y lo que este contesta | Va con la anterior |
-| `postgresql/` | La base de datos, si la creó el instalador | Con [su propia orden](/manual/copias), no copiando la carpeta |
+| `postgresql/` | La base de datos, si la creó el instalador | Con [su propia orden](/manual/copias#copia-completa-a-mano), no copiando la carpeta |
+| `backup/` | Las [copias de seguridad](/manual/copias), si no van a otro sitio | Son las copias |
 | `logs/` | Registro del router para CrowdSec | No |
 | `geo/` | Base de geolocalización, que descarga Radar | No |
 | `entrada/` | Ficheros de registros que dejes tú | No |

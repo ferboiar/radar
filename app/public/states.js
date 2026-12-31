@@ -17,3 +17,9 @@ export function filterState(d) {
   if (d.fresh && !d.error && !d.problem) return [true, 'Cargando la lista', `El filtro respondió ${ago(d.at)}`];
   return [false, 'No confirma los bloqueos', d.error ?? d.problem ?? (d.at ? `El filtro respondió ${ago(d.at)}` : 'El filtro aún no ha respondido')];
 }
+export function copiesState(b) {
+  if (!b.place) return [null, 'Sin configurar', 'Están en el apartado Backup'];
+  if (!b.last) return [null, 'Ninguna todavía', b.plan.on ? 'La primera se hará cuando toque' : 'No hay ninguna programada'];
+  if (!b.last.ok) return [false, 'La última ha fallado', b.last.error];
+  return [!b.last.warn, b.last.warn ? 'Con un problema' : 'Al día', b.last.warn ?? `Última ${ago(b.last.at)}${b.plan.on ? '' : '. No hay ninguna programada'}`];
+}

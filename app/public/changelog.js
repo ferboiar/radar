@@ -1,5 +1,12 @@
 // Historial de versiones de «Acerca de», de la más nueva a la más antigua.
 export const CHANGELOG = [
+  { v: '0.34.0', date: '2026-12-31', title: 'Copias de seguridad', items: [
+    'Ajustes, Sistema, Backup: copias de la configuración, los bloqueos y el historial, a mano o los días que elijas. Se guardan en la carpeta de Radar, en una carpeta compartida de la red, en WebDAV, OneDrive, Google Drive o Box.',
+    'Pueden ir comprimidas y cifradas con contraseña. Se conservan las últimas, hasta cinco, y las que sobran se borran solas.',
+    'Cada copia se comprueba al hacerla y se puede recuperar entera o por partes. Antes se guarda lo que hay, por si quieres volver.',
+    'Telegram avisa si una copia falla, y Estado dice cómo van.',
+    'Conservación se llama ahora Retención, y Exportar a CSV está en Backup.',
+  ] },
   { v: '0.33.1', date: '2026-12-31', title: 'Las listas que bloquean, a la vista', items: [
     'Bloqueos cuenta y enseña cada lista pública que está bloqueando, con cuántas redes tiene y dónde bloquea. Desde ahí también se puede desbloquear.',
     'Arreglado: el indicador «Bloqueando» de las listas públicas no salía hasta abrir ese apartado.',

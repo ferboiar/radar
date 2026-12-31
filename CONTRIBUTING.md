@@ -45,7 +45,7 @@ En el router, `/root/radar`: el bouncer aplica las IP y redes, `zones.sh` los pa
 
 - **En PostgreSQL**, tabla `state`: casi todo lo que se elige en Ajustes.
 - **En `config/config.json`**: las conexiones y sus claves (base de datos, CrowdSec, bot, router, reputación). Solo lo lee el uid 1000.
-- **En `crowdsec/radar/orden`**: los límites, los registros y la conservación de CrowdSec. Radar escribe números y nombres; `vigilar.sh` los valida, los prueba con `crowdsec -t`, recarga y contesta en `crowdsec/radar/estado`. Si falla, vuelve a lo anterior.
+- **En `crowdsec/radar/orden`**: los límites, los registros y la retención de CrowdSec. Radar escribe números y nombres; `vigilar.sh` los valida, los prueba con `crowdsec -t`, recarga y contesta en `crowdsec/radar/estado`. Si falla, vuelve a lo anterior.
 - **En `.env`**: solo lo que Docker necesita antes de arrancar. Está explicado en `ejemplo.env`.
 
 Lo que no se haya elegido sale de `crowdsec/scenarios/radar.yaml`, `crowdsec/config.yaml.local` y `crowdsec/entradas/`.

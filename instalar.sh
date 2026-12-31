@@ -156,7 +156,7 @@ for k in RADAR_DB_PASSWORD CROWDSEC_PASSWORD CROWDSEC_UI_PASSWORD BOUNCER_KEY RO
 uid=${SUDO_UID:-$(id -u)}; gid=${SUDO_GID:-$(id -g)}; [ "$uid" = 0 ] && uid=1000 gid=1000
 [ -n "$(get RADAR_UID)" ] || { put RADAR_UID "$uid"; put RADAR_GID "$gid"; }
 chmod 600 .env; [ -n "${SUDO_UID:-}" ] && chown "$SUDO_UID:$SUDO_GID" .env
-mkdir -p config logs geo entrada web-ui postgresql crowdsec/config crowdsec/data crowdsec/radar/orden crowdsec/radar/estado puerta/lista puerta/estado || stop 'No se pueden crear las carpetas.'
+mkdir -p config logs geo backup entrada web-ui postgresql crowdsec/config crowdsec/data crowdsec/radar/orden crowdsec/radar/estado puerta/lista puerta/estado || stop 'No se pueden crear las carpetas.'
 say 'Guardadas en .env, que solo puedes leer tú.'
 
 # --- 4. La imagen ---
@@ -175,7 +175,7 @@ else
 fi
 dc pull -q --ignore-buildable crowdsec 2>/dev/null || dc pull -q crowdsec || stop 'No se ha podido descargar CrowdSec. ¿Hay Internet?'
 # La web y el colector van con el usuario 1000 y la consola, con el tuyo. Se hace con Docker para no pedir permisos de administrador.
-docker run --rm --network none -v "$PWD":/r "$V" sh -c "cd /r && chown 1000:1000 config logs geo crowdsec/radar/orden puerta/lista && chmod 700 config && chmod 755 logs geo entrada puerta puerta/lista puerta/estado crowdsec crowdsec/radar crowdsec/radar/orden crowdsec/radar/estado && chown $(get RADAR_UID):$(get RADAR_GID) web-ui && chmod 700 web-ui" </dev/null || stop 'No se han podido dar permisos a las carpetas.'
+docker run --rm --network none -v "$PWD":/r "$V" sh -c "cd /r && chown 1000:1000 config logs geo crowdsec/radar/orden puerta/lista && chown $(get RADAR_UID):1000 backup && chmod 770 backup && chmod 700 config && chmod 755 logs geo entrada puerta puerta/lista puerta/estado crowdsec crowdsec/radar crowdsec/radar/orden crowdsec/radar/estado && chown $(get RADAR_UID):$(get RADAR_GID) web-ui && chmod 700 web-ui" </dev/null || stop 'No se han podido dar permisos a las carpetas.'
 dc config -q || stop 'compose.yml o compose.override.yml tienen un error.'
 
 # --- 5. Base de datos ---

@@ -190,6 +190,14 @@ export function cleanKey(v, name) {
   return key;
 }
 
+// --- Copias de seguridad ---
+// place: el destino, sin claves (esas van en rclone.conf). password: con la que se cifran las copias.
+export const backup = () => data.backup ?? {};
+export function cleanBackupPassword(v) {
+  if (typeof v !== 'string' || v.length < 8 || v.length > 200) throw new Invalid('La contraseña de las copias debe tener entre 8 y 200 caracteres.', 'next');
+  return v;
+}
+
 // --- CrowdSec ---
 export const crowdsec = () => part('crowdsec', { url: env.CROWDSEC_URL ?? 'http://crowdsec:8080', login: env.CROWDSEC_LOGIN ?? 'radar-web', password: '', metrics: env.CROWDSEC_METRICS ?? '' });
 // Sin dirección propia, las métricas están en el puerto 6060 del mismo equipo.

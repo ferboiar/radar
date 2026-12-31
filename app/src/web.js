@@ -20,6 +20,8 @@ import * as tune from './tune.js';
 import * as geobase from './geo.js';
 import * as containers from './containers.js';
 import * as version from './version.js';
+import * as backup from './backup.js';
+import * as places from './backup-places.js';
 import * as own from './publicip.js';
 import { manual } from './manual-pages.js';
 import * as zones from './zones.js';
@@ -783,7 +785,7 @@ app.get('/api/settings', h(async (req, res) => {
 }));
 app.put('/api/settings/:section', h(async (req, res) => {
   const { section } = req.params;
-  if (!isSection(section) || ['allow', 'containers', 'lists'].includes(section)) return res.status(404).json({ error: 'No existe.' });
+  if (!isSection(section) || ['allow', 'containers', 'lists', 'backup'].includes(section)) return res.status(404).json({ error: 'No existe.' });
   if (section === 'alerts' && !telegram.configured() && [req.body?.silent, req.body?.peak, req.body?.weekly].some((x) => x?.on))
     return res.status(400).json({ error: 'Telegram no está configurado: los avisos no llegarían.' });
   if (section === 'place' && [req.body, ...Object.values(req.body?.own ?? {})].some((p) => p?.lat != null && !valid(p.lat, p.lon))) return res.status(400).json({ error: 'Las coordenadas no son válidas.' });
@@ -1051,6 +1053,65 @@ app.post('/api/update', h(async (req, res) => {
   res.status(202).json(await version.run());
 }));
 
+// --- Copias de seguridad ---
+// Elegir a dónde van, con qué se cifran o qué se recupera pide la contraseña de Radar: en ellas va todo lo que sabe de tu red.
+app.get('/api/backup', h(async (_, res) => res.json(await backup.view())));
+app.get('/api/backup/copies', h(async (_, res) => res.json(await backup.copies().catch((e) => { throw e instanceof config.Invalid ? e : new config.Invalid(e.message); }))));
+app.put('/api/backup/plan', h(async (req, res) => {
+  await backup.setPlan(req.body);
+  res.json(await backup.view());
+}));
+// Un destino que no funciona no es un fallo de Radar: se dice tal cual.
+const placing = (fn) => h(async (req, res) => {
+  try {
+    if ((await fn(req, res)) === false) return;
+  } catch (e) {
+    throw e instanceof config.Invalid ? e : new config.Invalid(e.message);
+  }
+  res.json(await backup.view());
+});
+app.post('/api/backup/place', placing(async (req, res) => {
+  places.cleanPlace(req.body);
+  if (!(await confirmed(req, res))) return false;
+  await backup.setPlace(() => places.choose(req.body));
+}));
+app.post('/api/backup/account', h(async (req, res) => {
+  try {
+    res.json(await places.connect(req.body ?? {}));
+  } catch (e) {
+    throw e instanceof config.Invalid ? e : new config.Invalid(e.message);
+  }
+}));
+app.post('/api/backup/account/finish', placing(async (req, res) => {
+  places.checkBack(req.body?.address);
+  if (!(await confirmed(req, res))) return false;
+  await backup.setPlace(() => places.finish(req.body));
+}));
+app.put('/api/backup/password', placing(async (req, res) => {
+  if (req.body?.next) config.cleanBackupPassword(req.body.next);
+  if (!(await confirmed(req, res))) return false;
+  backup.setPassword(req.body.next);
+}));
+app.post('/api/backup/run', h(async (_, res) => res.status(202).json({ id: backup.start() })));
+app.post('/api/backup/open', h(async (req, res) => res.status(202).json({ id: backup.open(req.body ?? {}) })));
+app.post('/api/backup/restore', h(async (req, res) => {
+  backup.check(req.body ?? {});
+  if (!(await confirmed(req, res))) return;
+  res.status(202).json({ id: backup.restore(req.body) });
+}));
+app.delete('/api/backup/copies', placing((req) => backup.drop(req.body?.name)));
+app.get('/api/backup/copies/:name', h(async (req, res) => {
+  const from = backup.download(req.params.name);
+  // Si falla antes de empezar se puede decir; después solo queda cortar.
+  from.once('error', (e) => { console.error('copias: descarga:', e.message); res.headersSent ? res.destroy() : res.status(404).json({ error: 'Esa copia ya no está.' }); });
+  from.once('readable', () => {
+    if (res.headersSent) return;
+    res.set({ 'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename="${req.params.name}"`, 'cache-control': 'no-store' });
+    from.pipe(res);
+  });
+  res.on('close', () => from.destroy());
+}));
+
 // --- Lo que se ajusta de CrowdSec. Contesta cuando CrowdSec lo ha aceptado, y puede tardar medio minuto. ---
 app.get('/api/tune', h(async (_, res) => res.json(await tune.view())));
 app.put('/api/tune/rules', h(async (req, res) => {
@@ -1060,7 +1121,7 @@ app.put('/api/tune/rules', h(async (req, res) => {
 }));
 app.put('/api/tune/keep', h(async (req, res) => {
   await tune.setKeep(req.body?.keep);
-  console.log(`ajustes: conservación de alertas de CrowdSec ${req.body?.keep ? 'cambiada' : 'inicial'}`);
+  console.log(`ajustes: retención de alertas de CrowdSec ${req.body?.keep ? 'cambiada' : 'inicial'}`);
   res.json({ ok: true });
 }));
 app.put('/api/tune/logs/:entry', h(async (req, res) => {
@@ -1270,6 +1331,7 @@ if (process.env.RADAR_JOBS === 'on') {
   own.start(settle);
   geobase.start();
   version.start();
+  backup.follow();
   zones.prepare();
   setInterval(zones.prepare, 3600e3).unref(); // por si la base se cambia a mano
 }

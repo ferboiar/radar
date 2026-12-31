@@ -11,6 +11,8 @@ New-Item -ItemType Directory -Force $env:CONFIG_DIR, $env:INPUT_DIR | Out-Null
 Set-Location "$PSScriptRoot\app"
 $env:RADAR_CROWDSEC = "$env:TEMP\radar-dev\crowdsec"; $env:RADAR_CROWDSEC_DEV = '1'  # el CrowdSec simulado tambien acepta ajustes
 $env:GEO_DIR = "$env:TEMP\radar-dev\geo"; $env:RADAR_GEO_URL = 'http://127.0.0.1:8122'  # base de geolocalizacion en miniatura
+$env:BACKUP_DIR = "$env:TEMP\radar-dev\backup"; $env:RADAR_RCLONE = 'node ./test/fake-rclone.mjs'; $env:RADAR_FAKE_CLOUD = "$env:TEMP\radar-dev\destino"; $env:RADAR_FAKE_SLOW = '3000'; $env:RADAR_GRAPH = 'http://127.0.0.1:53690'  # destinos de mentira para las copias
+New-Item -ItemType Directory -Force $env:BACKUP_DIR, $env:RADAR_FAKE_CLOUD | Out-Null
 $env:RADAR_CONTROL_DEV = '1'; $env:RADAR_PARTS = 'web'  # contenedores de mentira, para probar sus botones. El colector de verdad ya guarda los registros
 $env:RADAR_NODE_ARGS = '--use-system-ca --import ./test/fake-crowdsec.mjs --import ./test/fake-tune.mjs --import ./test/fake-geo.mjs'
 node --import ./test/fake-docker.mjs --import ./test/fake-releases.mjs src/main.js  # versiones nuevas de mentira

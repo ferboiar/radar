@@ -23,7 +23,7 @@ services:
   # La web, el colector de registros y el proceso principal, que los lanza sin privilegios y es el único que habla con Docker.
   radar:
     <<: *common
-    image: ghcr.io/ferboiar/radar:0.33.1
+    image: ghcr.io/ferboiar/radar:0.34.0
     container_name: radar
     user: "0:0" # solo el proceso principal: la web y el colector van con el usuario 1000
     read_only: true # solo se escribe en las carpetas de abajo
@@ -45,6 +45,7 @@ services:
       - ${RADAR_INPUT:-./entrada}:/entrada:ro # ficheros de registros, si se elige ese origen
       - ./geo:/geo # la base de geolocalización se descarga desde Ajustes
       - ./logs:/logs
+      - ${RADAR_BACKUP_DIR:-./backup}:/backup # las copias de seguridad, si no se llevan a otro sitio
       # Radar escribe la lista y solo lee lo que responde el proxy.
       - ${RADAR_GATE_DIR:-./puerta}/lista:/puerta/lista
       - ${RADAR_GATE_DIR:-./puerta}/estado:/puerta/estado:ro

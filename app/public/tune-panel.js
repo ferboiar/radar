@@ -104,7 +104,7 @@ export async function detectionPanel() {
   }
 }
 
-// --- Sistema, Conservación ---
+// --- Sistema, Retención ---
 const keep = $('#keep-form');
 const span = (d) => (d === 400 ? '13 meses' : d % 30 || d <= 90 ? plural(d, 'día', 'días') : `${d / 30} meses`);
 const within = (list, v) => [...new Set([...list, v])].sort((a, b) => a - b);

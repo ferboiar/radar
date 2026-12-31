@@ -16,6 +16,7 @@ Cualquier conexión recibe cada día cientos o miles de intentos de acceso. Tu r
 - **Detecta** a quien explora puertos, prueba contraseñas o busca fallos, con [CrowdSec](https://www.crowdsec.net).
 - **Bloquea** una IP, una red, un operador o un país entero, a mano o de forma automática. También con listas públicas.
 - **Avisa** por Telegram si algo se sale de lo normal.
+- **Guarda** copias de seguridad en tu servidor, en otro equipo de la red o en la nube.
 
 Todo se configura desde la web, sin editar ficheros.
 

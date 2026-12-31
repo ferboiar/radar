@@ -68,6 +68,8 @@ jobs:
         run: docker run --rm --network none radar:prueba sh -c 'node --test test/*.test.js'
       - name: Procesos sin privilegios y botones
         run: sh app/test/control-live.sh radar:prueba
+      - name: Copias de seguridad en una carpeta, en Samba y en WebDAV, y vuelta atrás
+        run: sh app/test/backup-live.sh radar:prueba
 
   actualizar:
     name: Actualizar desde Radar

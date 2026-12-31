@@ -19,7 +19,8 @@ Las busca el servicio gratuito de OpenStreetMap, que mantienen voluntarios. Si p
 
 - **Estado**: si llegan los registros, si se aplican los bloqueos y si funcionan los contenedores, con botones para reiniciarlos, pararlos y arrancarlos. Abajo está la [puesta en marcha](/manual/primer-acceso#la-puesta-en-marcha), por si añades algo más.
 - **General**: versión de Radar, zona horaria, nombres por los que se entra y base de geolocalización.
-- **Conservación**: cuánto guardan Radar y CrowdSec, y descargas para Excel.
+- **Retención**: cuánto guardan Radar y CrowdSec.
+- **Backup**: [copias de seguridad](/manual/copias), y descargas para Excel.
 - **Entradas**: se explican en [Qué es una entrada](/manual/entradas).
 - **CrowdSec**: conexión con CrowdSec y enlace a su consola.
 - **Base de datos**: conexión con PostgreSQL.
@@ -55,7 +56,7 @@ Radar sabe cuál es cada contenedor por las conexiones que ya usa: no hay que de
 
 ### Cuánto se guarda
 
-![Lo que guardan Radar y CrowdSec](conservacion.webp 1440x900)
+![Lo que guardan Radar y CrowdSec](retencion.webp 1440x900)
 
 | Qué | Por defecto | Se puede elegir |
 |---|---|---|
@@ -72,7 +73,7 @@ Al elegir un tiempo más corto se borra lo que quede fuera, y no se puede recupe
 
 ### Exportar a Excel
 
-En **Conservación**, **Exportar a CSV** descarga cada intento o la lista de IP del periodo que elijas.
+En **Backup**, **Exportar a CSV** descarga cada intento o la lista de IP del periodo que elijas. Es para consultarlo: para poder volver atrás, haz una [copia de seguridad](/manual/copias).
 
 ### Conexión con CrowdSec
 
@@ -87,7 +88,7 @@ Más abajo eliges si Radar enlaza la consola de CrowdSec y dónde está.
 3. Pulsa **Guardar y conectar**.
 
 :::aviso El historial no se copia
-Se queda en la base de datos de antes. Si quieres llevártelo, pásalo tú con `pg_dump` y `pg_restore` antes de cambiar.
+Se queda en la base de datos de antes. Para llevártelo, haz una [copia](/manual/copias) antes de cambiar y recupera el historial después.
 :::
 
 ## Cuenta

@@ -40,6 +40,12 @@ const zero = (d) => (!d || d.startsWith('0001') ? null : d);
 export const ME = (() => {
   try { return /\/containers\/([0-9a-f]{64})\//.exec(fs.readFileSync('/proc/self/mountinfo', 'utf8'))?.[1]; } catch { return null; }
 })() ?? os.hostname();
+// Dónde está en el servidor una carpeta del contenedor de Radar. No cambia mientras funciona.
+let mounts = null;
+export async function folderOf(inside) {
+  mounts ??= (await ask('GET', `/containers/${ME}/json`)).body?.Mounts ?? null;
+  return mounts?.find((m) => m.Destination === inside)?.Source ?? null;
+}
 let names = []; // los que usa Radar: los reconoce la web (containers.js)
 export const choose = (list) => (names = (Array.isArray(list) ? list : []).filter((n) => typeof n === 'string' && NAME.test(n)).slice(0, 20));
 

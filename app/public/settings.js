@@ -7,11 +7,12 @@ import { CHANGELOG } from './changelog.js';
 import { entriesPanel, wire } from './entries-panel.js';
 import { gatePanel } from './gate-panel.js';
 import { watch, saved, review, isDirty } from './dirty.js';
-import { logsState, routerState, filterState } from './states.js';
+import { logsState, routerState, filterState, copiesState } from './states.js';
 import { helpButton } from './help.js';
 import { detectionPanel, keepPanel } from './tune-panel.js';
 import { geoPanel } from './geo-panel.js';
 import { versionPanel } from './version-panel.js';
+import { backupPanel } from './backup-panel.js';
 import { feedsPanel } from './feeds-panel.js';
 import { containersRow, takeContainers, rescue } from './containers.js';
 
@@ -40,7 +41,7 @@ const put = (section, body) => api('/settings/' + section, { method: 'PUT', body
 // --- Pestañas: flechas para moverse y dirección propia (#tema) ---
 const groups = [...document.querySelectorAll('#tabs [role=tab]')];
 const inside = new Map(groups.map((g) => [g, [...document.querySelectorAll(`#${g.getAttribute('aria-controls')} > .sub [role=tab]`)]]));
-const BEFORE = { perfil: 'cuenta', datos: 'guardado' }; // direcciones de versiones anteriores
+const BEFORE = { perfil: 'cuenta', datos: 'retencion', guardado: 'retencion' }; // direcciones de versiones anteriores
 const onOpen = {};
 let shownTab = null;
 // Cada grupo recuerda su último apartado. Abrir un apartado abre también su grupo.
@@ -392,10 +393,10 @@ window.addEventListener('radar-entries', async () => {
 $('#n-silent').append(choices('minutes', 'Esperar antes de avisar', [['15', '15 min'], ['30', '30 min'], ['60', '1 hora']], String(S.alerts.silent.minutes)));
 $('#n-lists').append(choices('days', 'Avisar cuando pasen', [['3', '3 días'], ['7', '1 semana'], ['30', '1 mes']], String(S.alerts.lists.days)));
 $('#n-peak').append(choices('factor', 'Avisar a partir de', [['3', '3 veces lo normal'], ['5', '5 veces'], ['10', '10 veces']], String(S.alerts.peak.factor)));
-for (const n of ['silent', 'peak', 'exposure', 'lists', 'version', 'weekly']) alerts.elements[n].checked = S.alerts[n].on;
+for (const n of ['silent', 'peak', 'exposure', 'lists', 'backup', 'version', 'weekly']) alerts.elements[n].checked = S.alerts[n].on;
 onSubmit('#alerts-form', async (f) => {
   if (f.has('silent') && !f.getAll('watch').length) throw new Error('Elige al menos una entrada que vigilar, o apaga ese aviso.');
-  S.alerts = await put('alerts', { silent: { on: f.has('silent'), minutes: +f.get('minutes'), entries: f.getAll('watch') }, peak: { on: f.has('peak'), factor: +f.get('factor') }, weekly: { on: f.has('weekly') }, exposure: { on: f.has('exposure') }, lists: { on: f.has('lists'), days: +f.get('days') }, version: { on: f.has('version') } });
+  S.alerts = await put('alerts', { silent: { on: f.has('silent'), minutes: +f.get('minutes'), entries: f.getAll('watch') }, peak: { on: f.has('peak'), factor: +f.get('factor') }, weekly: { on: f.has('weekly') }, exposure: { on: f.has('exposure') }, lists: { on: f.has('lists'), days: +f.get('days') }, version: { on: f.has('version') }, backup: { on: f.has('backup') } });
   toast('Guardado.');
 });
 let tg = null;
@@ -1063,11 +1064,12 @@ $('#export-form').addEventListener('submit', (e) => {
   const f = new FormData(e.target);
   location.href = `/api/export/${f.get('what')}.csv?days=${f.get('days')}`;
 });
-onOpen.guardado = () => {
+onOpen.retencion = () => {
   loadData();
   keepPanel();
 };
 onOpen.deteccion = detectionPanel;
+onOpen.backup = backupPanel;
 onOpen.general = () => { geoPanel(); versionPanel(); };
 
 // --- Estado ---
@@ -1076,7 +1078,7 @@ async function health() {
   $('#refresh').disabled = true;
   const boxes = api('/containers').then(takeContainers);
   try {
-    const [s, now, { entries, main, gate, logs }, , , tune, base] = await Promise.all([api('/status'), api('/settings'), api('/entries?detail=1'), boxes, telegram(), api('/tune'), api('/geo')]);
+    const [s, now, { entries, main, gate, logs }, , , tune, base, copies] = await Promise.all([api('/status'), api('/settings'), api('/entries?detail=1'), boxes, telegram(), api('/tune'), api('/geo'), api('/backup')]);
     // ok: bien, mal o null, que es algo que no se usa.
     const row = (name, ok, text, sub) => el('li', {}, el('div', {}, el('b', {}, name), sub && el('small', {}, sub)), el('span', { class: `state${ok ? '' : ok === null ? ' none' : ' bad'}` }, text));
     const errors = Object.entries(now.errors);
@@ -1096,10 +1098,11 @@ async function health() {
       group('Común a todas',
         containersRow(),
         row('CrowdSec', s.crowdsec.ok, s.crowdsec.ok ? 'Funciona' : 'No responde', s.crowdsec.error ?? plural(s.blocks, 'bloqueo activo', 'bloqueos activos')),
-        tune.on && row('Ajustes de CrowdSec', tune.ok && !tune.error, !tune.ok ? 'No responde' : tune.error ? 'Con un problema' : 'Aplicados', tune.error ?? 'Límites, registros y conservación'),
+        tune.on && row('Ajustes de CrowdSec', tune.ok && !tune.error, !tune.ok ? 'No responde' : tune.error ? 'Con un problema' : 'Aplicados', tune.error ?? 'Límites, registros y retención'),
         s.console && el('li', {}, el('div', {}, el('b', {}, 'Consola de CrowdSec'), el('small', {}, 'Tiene su propio usuario y contraseña. ', el('a', { href: '#crowdsec' }, 'Cambiar el enlace'))), el('a', { href: consoleUrl(s.console), target: '_blank', rel: 'noreferrer' }, 'Abrir')),
         tg.none ? row('Telegram', null, 'Sin configurar', el('a', { href: '#avisos' }, 'Configurar los avisos')) : row('Telegram', tg.ok, tg.ok ? 'Conectado' : 'Sin conexión', tg.ok ? tg.bot : tg.error),
         row('Bloqueo automático y avisos', !errors.length, errors.length ? 'Con errores' : 'Sin errores', errors.map(([k, e]) => `${JOBS[k] ?? k}, ${ago(e.at)}: ${e.message}`).join(' ')),
+        row('Copias de seguridad', ...copiesState(copies)),
         row('Base de geolocalización', !!s.geo && !base.last?.error, !s.geo ? 'Falta' : base.last?.error ? 'No se ha podido actualizar' : 'Funciona', [s.geo ? `DB-IP Lite del ${new Date(s.geo).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}. ` : 'No se ven países ni operadores. ', el('a', { href: '#general' }, s.geo ? 'Actualizarla' : 'Descargarla')])));
   } catch (e) {
     // Con la base de datos parada no hay nada que enseñar, salvo los contenedores: desde ahí se vuelve a arrancar.
@@ -1111,6 +1114,6 @@ async function health() {
 $('#refresh').addEventListener('click', health);
 onOpen.estado = health;
 
-for (const f of ['theme', 'place', 'finder', 'ports', 'system', 'alerts', 'auto', 'data', 'gate', 'tg', 'source', 'db', 'lapi', 'console', 'entry', 'guard', 'tune', 'keep', 'logs', 'geo', 'version', 'feed']) watch($(`#${f}-form`));
+for (const f of ['theme', 'place', 'finder', 'ports', 'system', 'alerts', 'auto', 'data', 'gate', 'tg', 'source', 'db', 'lapi', 'console', 'entry', 'guard', 'tune', 'keep', 'logs', 'geo', 'version', 'feed', 'backup']) watch($(`#${f}-form`));
 
 open(location.hash.slice(1));

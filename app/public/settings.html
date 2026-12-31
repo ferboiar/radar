@@ -181,6 +181,7 @@
         <div class="notice" id="n-peak"><label class="switch"><input type="checkbox" role="switch" name="peak"><span>Hay un pico de intentos</span><small>Compara los últimos 10 minutos con la media del último día. Cada entrada se vigila por separado y el aviso dice cuál es. Como mucho, uno cada 3 horas por entrada.</small></label></div>
         <div class="notice"><label class="switch"><input type="checkbox" role="switch" name="exposure"><span>Se abre un puerto nuevo</span><small id="exposure-help"></small></label></div>
         <div class="notice" id="n-lists"><label class="switch"><input type="checkbox" role="switch" name="lists"><span>Una lista que bloquea deja de actualizarse</span><small>Sigue bloqueando con lo último que se descargó, que cada día dice menos de quién ataca ahora.</small></label></div>
+        <div class="notice"><label class="switch"><input type="checkbox" role="switch" name="backup"><span>Una copia de seguridad falla</span><small>Después de tres intentos, con el motivo.</small></label></div>
         <div class="notice"><label class="switch"><input type="checkbox" role="switch" name="version"><span>Hay una versión nueva de Radar</span><small>Una sola vez por versión. Se actualiza desde Radar, no desde Telegram.</small></label></div>
         <div class="notice"><label class="switch"><input type="checkbox" role="switch" name="weekly"><span>Resumen semanal</span><small>Los lunes a las 9:00, con un apartado por entrada.</small></label></div>
         <button class="primary">Guardar</button>
@@ -276,7 +277,8 @@
   <div class="segments sub" role="tablist" aria-label="Apartados del sistema">
     <button type="button" role="tab" id="tab-estado" aria-controls="panel-estado">Estado</button>
     <button type="button" role="tab" id="tab-general" aria-controls="panel-general">General</button>
-    <button type="button" role="tab" id="tab-guardado" aria-controls="panel-guardado">Conservación</button>
+    <button type="button" role="tab" id="tab-retencion" aria-controls="panel-retencion">Retención</button>
+    <button type="button" role="tab" id="tab-backup" aria-controls="panel-backup">Backup</button>
     <button type="button" role="tab" id="tab-entradas" aria-controls="panel-entradas">Entradas</button>
     <button type="button" role="tab" id="tab-crowdsec" aria-controls="panel-crowdsec">CrowdSec</button>
     <button type="button" role="tab" id="tab-base" aria-controls="panel-base">Base de datos</button>
@@ -349,7 +351,7 @@
       </div>
     </div>
     </section>
-    <div class="duo" id="panel-guardado" role="tabpanel" aria-labelledby="tab-guardado" tabindex="0" hidden>
+    <div class="duo" id="panel-retencion" role="tabpanel" aria-labelledby="tab-retencion" tabindex="0" hidden>
       <form id="data-form">
         <h2>Cuánto se guarda</h2>
         <div id="retention"></div>
@@ -359,7 +361,6 @@
         <button class="primary">Guardar</button>
         <ul id="space" class="items"></ul>
       </form>
-      <div>
       <form id="keep-form" novalidate>
         <h2>Alertas de CrowdSec</h2>
         <p id="keep-note" class="tune-note" hidden></p>
@@ -369,15 +370,58 @@
         <p id="keep-error" class="error" role="alert"></p>
         <div class="actions"><button class="primary">Guardar</button><button type="button" id="keep-reset" hidden>Volver a lo inicial</button></div>
       </form>
-      <form id="export-form" class="next">
-        <h2>Exportar a CSV</h2>
-        <div id="export-what"></div>
-        <div id="export-days"></div>
-        <button>Descargar</button>
-        <p class="muted">Se abre directamente en Excel.</p>
-      </form>
-      </div>
     </div>
+
+    <section id="panel-backup" role="tabpanel" aria-labelledby="tab-backup" tabindex="0" hidden>
+      <div id="bk-now" class="bk-now"></div>
+      <div id="bk-first" hidden>
+        <h2>Elige dónde guardar las copias</h2>
+        <p class="intro">Mejor fuera del servidor: si se estropea su disco, la copia sigue a salvo. Se puede cambiar cuando quieras.</p>
+        <div id="bk-places" class="bk-places"></div>
+      </div>
+      <div class="duo">
+        <form id="backup-form" novalidate hidden>
+          <section><h2>Destino</h2><ul id="bk-place" class="items"></ul><ul id="bk-lock" class="items"></ul></section>
+          <fieldset class="bk-what"><legend><h2>Qué se guarda</h2></legend>
+            <label class="switch"><input type="checkbox" role="switch" name="config"><span>Configuración</span><small id="bk-config-help"></small></label>
+            <label class="switch"><input type="checkbox" role="switch" name="blocks"><span>Bloqueos</span><small>Las IP, redes, países y operadores que tienes bloqueados.</small></label>
+            <label class="switch"><input type="checkbox" role="switch" name="history"><span>Historial</span><small>La base de datos: intentos, totales, detecciones, notas de cada IP e historial de bloqueos. Es lo que más ocupa.</small></label>
+          </fieldset>
+          <p id="bk-parts-error" class="error" role="alert"></p>
+          <section class="bk-when"><h2>Cuándo</h2>
+            <label class="switch"><input type="checkbox" role="switch" name="on"><span>Hacer copias automáticamente</span></label>
+            <div id="bk-plan" class="fields">
+              <div id="bk-every"></div>
+              <div id="bk-days"></div>
+              <p id="bk-days-error" class="error" role="alert"></p>
+              <label class="field" id="bk-month">Día del mes<select name="day"></select></label>
+              <label class="field">Hora<input type="time" name="time" required></label>
+            </div>
+          </section>
+          <section class="bk-how"><h2>Cómo</h2>
+            <label class="switch"><input type="checkbox" role="switch" name="gzip"><span>Comprimir</span><small>Ocupa unas seis veces menos y tarda casi lo mismo.</small></label>
+            <div id="bk-keep"></div>
+            <p class="muted">Se conservan las más recientes. Con cada copia nueva se borra sin avisar la más antigua que sobre, también si la hiciste a mano.</p>
+          </section>
+          <p id="bk-error" class="error" role="alert"></p>
+          <button class="primary">Guardar</button>
+        </form>
+        <div class="stacked">
+          <section id="bk-saved" hidden>
+            <h2>Copias guardadas</h2>
+            <ul id="bk-copies" class="items bk-copies"></ul>
+            <p id="bk-copies-error" class="error" role="alert"></p>
+          </section>
+          <form id="export-form">
+            <h2>Exportar a CSV</h2>
+            <div id="export-what"></div>
+            <div id="export-days"></div>
+            <button>Descargar</button>
+            <p class="muted">Se abre directamente en Excel. Es para consultarlo: no sirve para recuperar Radar.</p>
+          </form>
+        </div>
+      </div>
+    </section>
 
     <section id="panel-entradas" role="tabpanel" aria-labelledby="tab-entradas" tabindex="0" hidden>
     <div id="entry-index">

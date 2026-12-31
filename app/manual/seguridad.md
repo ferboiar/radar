@@ -45,6 +45,7 @@ Radar no publica ni comparte tus registros. Solo sale fuera para esto:
 - Descargar las [listas públicas](/manual/bloqueos#listas-publicas) que actives. Las baja enteras: su autor no sabe qué IP te interesan.
 - Mirar la reputación y el operador de una IP cuando abres su página. Esos servicios sí ven por qué IP preguntas.
 - Enviarte los avisos por Telegram, si los activas. Llevan IP y puertos.
+- Llevar las [copias de seguridad](/manual/copias) a la nube, si eliges OneDrive, Google Drive, Box o un WebDAV de fuera. Con contraseña, ese servicio no puede leerlas.
 - Buscar una dirección en OpenStreetMap, si sitúas una entrada en el mapa. Puedes [cambiar de buscador o apagarlo](/manual/ajustes#quien-busca-las-direcciones).
 
 ## Qué puede hacer cada pieza

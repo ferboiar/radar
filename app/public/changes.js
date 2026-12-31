@@ -20,7 +20,7 @@ const WORD = { up: 'Sube: ', down: 'Baja: ', back: 'Vuelve: ' };
 export function changesNodes(d, link) {
   const note = (t) => [el('p', { class: 'muted' }, t)];
   if (!d.range) return note('Elige un periodo de 30 días o menos para compararlo con el anterior.');
-  if (d.retention) return note(`Para comparar con ${before(d.range)} hay que guardar el detalle más de ${d.retention} días. Se cambia en Ajustes, Sistema, Conservación.`);
+  if (d.retention) return note(`Para comparar con ${before(d.range)} hay que guardar el detalle más de ${d.retention} días. Se cambia en Ajustes, Sistema, Retención.`);
   if (!d.ready) return note(d.readyAt ? `Para comparar hacen falta dos periodos completos de ${SPAN[d.range]}. Podrás verlo a partir del ${shortDate(d.readyAt)}.` : 'Aún no hay intentos con los que comparar.');
   if (!d.findings.length) return note(`Nada fuera de lo habitual respecto a ${before(d.range)}.`);
   return [el('ul', { class: 'findings' }, d.findings.map((f) => {

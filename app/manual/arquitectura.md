@@ -59,5 +59,6 @@ Todo se guarda en tu servidor. Radar solo pregunta fuera en estos casos:
 - Cada cinco minutos, a tres servicios que contestan cuál es tu IP pública, para no bloquearla nunca.
 - Una vez al día, a GitHub, para saber si hay una versión nueva. No envía nada, y se puede apagar.
 - Al enviar un aviso, a Telegram, si lo has configurado.
+- Al hacer una [copia de seguridad](/manual/copias), al destino que hayas elegido.
 
 CrowdSec está configurado sin conexión con su servicio central: ni envía tus detecciones ni recibe listas de otros. Solo sale a Internet para descargar reglas de su catálogo, al arrancar y cuando añades una entrada de un programa nuevo.
