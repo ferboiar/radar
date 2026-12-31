@@ -2,6 +2,8 @@
 export const CHANGELOG = [
   { v: '0.32.1', date: '2026-12-31', title: 'El manual, sin Radar', items: [
     'El manual que se abre suelto, antes de instalar nada, recupera el buscador, las pestañas y los botones de copiar.',
+    'El manual también está en Internet, en ferboiar.github.io/radar.',
+    'Al consultar servicios públicos, Radar dice qué programa es y dónde está su código, como pide OpenStreetMap.',
   ] },
   { v: '0.32.0', date: '2026-12-31', title: 'Lista para usar en Intel y ARM', items: [
     'El instalador descarga la imagen de Radar ya preparada, para procesadores Intel, AMD y ARM de 64 bits. Si no puede, la construye en tu servidor, como hasta ahora.',

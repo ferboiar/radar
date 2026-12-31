@@ -65,7 +65,9 @@ sh router/enviar.sh root@IP_DEL_ROUTER
 
 ## Manual
 
-Está en la propia web, en la rueda dentada, **Manual**: la instalación paso a paso, cada ajuste, el uso diario, cómo actualizar, los problemas más comunes y cómo quitarlo. También se puede leer aquí, en [app/manual](app/manual), con menos formato y sin los esquemas.
+**[ferboiar.github.io/radar](https://ferboiar.github.io/radar/)**: la instalación paso a paso, cada ajuste, el uso diario, cómo actualizar, los problemas más comunes y cómo quitarlo.
+
+Es el mismo que lleva Radar dentro, en la rueda dentada, **Manual**.
 
 ## Cómo funciona
 

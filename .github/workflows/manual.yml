@@ -1,7 +1,7 @@
 name: Manual
 
 # La web del manual, https://ferboiar.github.io/radar. Se renueva con cada versión, para que cuente lo mismo que la última publicada.
-# Mientras el repositorio sea privado solo se construye. Para publicarla hace falta además activarla: Settings, Pages, Source: GitHub Actions.
+# En una copia privada solo se construye. Para publicarla hace falta además activarla: Settings, Pages, Source: GitHub Actions.
 on:
   push:
     tags: ["v*.*.*"]

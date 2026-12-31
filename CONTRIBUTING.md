@@ -111,6 +111,6 @@ Al añadir, quitar o actualizar una, ejecuta `npm run avisos` en `app`: escribe 
 
    GitHub construye la imagen para Intel y ARM, la prueba entera en los dos y la guarda en `ghcr.io/ferboiar/radar`. Está en `.github/workflows/imagen.yml`. Una versión ya publicada no se cambia: si algo sale mal, publica la siguiente.
 
-   La misma etiqueta renueva la web del manual, con `.github/workflows/manual.yml`. Mientras el repositorio sea privado solo la construye.
+   La misma etiqueta renueva la web del manual, con `.github/workflows/manual.yml`.
 
 Si cambias el código y usas el instalador, ejecútalo con `--construir`. Sin eso descarga la versión publicada.

@@ -3,7 +3,8 @@ import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { isPrivate } from './net.js';
 
-const HEADERS = { 'user-agent': 'Radar (self-hosted dashboard)', accept: 'application/json, application/rdap+json;q=0.9, */*;q=0.5' };
+// OpenStreetMap pide que cada programa diga cuál es y dónde encontrarlo.
+const HEADERS = { 'user-agent': 'Radar (+https://github.com/ferboiar/radar)', accept: 'application/json, application/rdap+json;q=0.9, */*;q=0.5' };
 // Una redirección solo puede llevar a otro servidor público por HTTPS, nunca a la red de casa.
 export function safeHop(to) {
   const u = new URL(to);
