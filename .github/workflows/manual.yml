@@ -1,10 +1,12 @@
 name: Manual
 
-# La web del manual, https://ferboiar.github.io/radar. Se renueva con cada versión, para que cuente lo mismo que la última publicada.
+# La web del manual, https://ferboiar.github.io/radar. Se renueva sola cuando «Imagen» termina bien, con los textos de esa versión, para que cuente lo mismo que la última publicada.
+# No sale de la etiqueta porque GitHub solo deja publicar la web desde main, y así es como funciona workflow_run.
 # En una copia privada solo se construye. Para publicarla hace falta además activarla: Settings, Pages, Source: GitHub Actions.
 on:
-  push:
-    tags: ["v*.*.*"]
+  workflow_run:
+    workflows: [Imagen]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -16,11 +18,13 @@ concurrency:
 jobs:
   construir:
     name: Construir
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

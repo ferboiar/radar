@@ -114,6 +114,6 @@ Al añadir, quitar o actualizar una, ejecuta `npm run avisos` en `app`: escribe 
 
    Si todo va bien, lo último es anunciarla en las publicaciones de GitHub, con sus novedades. Desde ese momento cada Radar ofrece actualizarse, así que no pongas la etiqueta hasta estar seguro. El cambio lo hace el `actualizar.sh` de la versión que ya tenga cada uno, y cómo ha ido lo lee la nueva: lo que ese guion escribe (`PASO`, `TUYO` y `FIN`) no puede cambiar de significado.
 
-   La misma etiqueta renueva la web del manual, con `.github/workflows/manual.yml`.
+   Cuando la versión ya está anunciada, la web del manual se renueva sola, con `.github/workflows/manual.yml`. Para renovarla sin sacar versión, lánzalo a mano desde `main`.
 
 Si cambias el código y usas el instalador, ejecútalo con `--construir`. Sin eso descarga la versión publicada.
