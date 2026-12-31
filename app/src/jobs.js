@@ -135,7 +135,7 @@ export async function listsJob(st, sources = lists.sources) {
 export async function versionJob(st, news = version.news) {
   const [r] = await news();
   if (!r || st.version === r.v) return;
-  await telegram.send(`🆕 <b>Hay una versión nueva de Radar, la ${telegram.esc(r.v)}</b>\n${r.title ? `${telegram.esc(r.title)}.\n` : ''}Puedes ver las novedades y actualizar desde el propio Radar.`);
+  await telegram.send(`🆕 <b>Hay una versión nueva de Radar, la ${telegram.esc(r.v)}</b>\n${r.title ? `${telegram.esc(r.title)}.\n` : ''}Las novedades y el botón para actualizar están en el propio Radar.`);
   st.version = r.v;
 }
 

@@ -57,13 +57,14 @@ const can = ROOT || DEV; // sin ser administrador no se podría separar a la web
 const now = { self: null, error: can ? null : 'Radar no tiene permiso para usar Docker.', all: [], list: [], boxes: {}, doing: null, last: null, update: null };
 const tell = () => { if (parts.web?.child?.connected) parts.web.child.send({ state: now }, () => {}); };
 let turn = Promise.resolve();
+let said = null; // el último fallo que ya se ha escrito
 const report = () => (turn = turn.then(async () => {
   if (can) {
     const seen = await docker.look();
     if (seen.error && seen.error !== now.error) console.error('docker:', seen.error);
     Object.assign(now, seen);
     now.update = await (seen.error ? Promise.reject() : updater.look(seen.self)).catch((e) => {
-      if (e) console.error('actualizar:', docker.explain(e));
+      if (e && docker.explain(e) !== said) console.error('actualizar:', (said = docker.explain(e))); // una vez, no cada 20 segundos
       return { can: false, why: 'docker', job: null, last: null };
     });
   }

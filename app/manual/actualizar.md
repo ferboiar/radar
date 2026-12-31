@@ -23,7 +23,7 @@ Esto es lo que hace Radar:
 3. Pone los nuevos y cambia su contenedor. Lo hace otro contenedor, `radar-actualizador`, que se borra al acabar: Radar no puede sustituirse a sí mismo.
 4. Comprueba que la versión nueva responde. Si no, recupera la de antes.
 
-Radar se para cerca de un minuto. Los bloqueos siguen puestos, pero los intentos de ese rato no se registran.
+Radar se para cerca de un minuto, o unos cinco si tiene que volver a la versión de antes. Los bloqueos siguen puestos, pero los intentos de ese rato no se registran.
 
 - **No toca lo tuyo**: ni `.env`, ni `compose.override.yml`, ni tus datos.
 - **No toca lo demás**: ni CrowdSec, ni la base de datos, ni el router. Si la versión nueva también cambia algo suyo, al acabar te da la orden.

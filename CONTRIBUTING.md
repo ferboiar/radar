@@ -112,6 +112,8 @@ Al añadir, quitar o actualizar una, ejecuta `npm run avisos` en `app`: escribe 
 
    GitHub construye la imagen para Intel y ARM, la prueba entera en los dos y la guarda en `ghcr.io/ferboiar/radar`. Está en `.github/workflows/imagen.yml`. Una versión ya publicada no se cambia: si algo sale mal, publica la siguiente.
 
+   Si todo va bien, lo último es anunciarla en las publicaciones de GitHub, con sus novedades. Desde ese momento cada Radar ofrece actualizarse, así que no pongas la etiqueta hasta estar seguro. El cambio lo hace el `actualizar.sh` de la versión que ya tenga cada uno, y cómo ha ido lo lee la nueva: lo que ese guion escribe (`PASO`, `TUYO` y `FIN`) no puede cambiar de significado.
+
    La misma etiqueta renueva la web del manual, con `.github/workflows/manual.yml`.
 
 Si cambias el código y usas el instalador, ejecútalo con `--construir`. Sin eso descarga la versión publicada.
