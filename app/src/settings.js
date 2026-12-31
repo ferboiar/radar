@@ -61,6 +61,7 @@ const SECTIONS = {
     peak: { on: !!v.peak?.on, factor: pick(+v.peak?.factor, [3, 5, 10], 5) },
     weekly: { on: !!v.weekly?.on },
     exposure: { on: v.exposure?.on !== false },
+    version: { on: v.version?.on !== false },
     lists: { on: v.lists?.on !== false, days: pick(+v.lists?.days, [3, 7, 30], 3) }, // una lista que bloquea deja de actualizarse
   }),
   auto: (v) => ({
@@ -111,6 +112,7 @@ const SECTIONS = {
     const at = finderAt(v.at) ?? '';
     return { mode: v.mode === 'off' || (v.mode === 'own' && at) ? v.mode : 'osm', at };
   },
+  update: (v) => ({ auto: v.auto !== false }), // buscar versiones nuevas cada día
   // Los contenedores se reconocen solos. Aquí solo está lo que se haya tenido que preguntar, y para qué conexión: si cambia,
   // se vuelve a mirar. Sin nombre, esa pieza no va en un contenedor de este servidor.
   containers: (v) => ({ picked: Object.fromEntries(['crowdsec', 'db', 'console'].map((role) => [role, v.picked?.[role]]).filter(([, p]) => typeof p?.at === 'string' && p.at.length <= 300 && (p.name === '' || BOX_NAME.test(p.name ?? ''))).map(([role, { at, name }]) => [role, { at, name }])) }),

@@ -8,6 +8,7 @@ import { portKey } from './exposure.js';
 import { ZONE } from './zone.js';
 import * as gate from './gate.js';
 import * as lists from './lists.js';
+import * as version from './version.js';
 import { sourcesOf } from './entryview.js';
 import { mainEntry, gateEntry, entryOf } from '../public/entries.js';
 import { ruleName } from '../public/rules.js';
@@ -130,6 +131,14 @@ export async function listsJob(st, sources = lists.sources) {
   st.lists = old.map((l) => l.id);
 }
 
+// Una sola vez por cada versión nueva.
+export async function versionJob(st, news = version.news) {
+  const [r] = await news();
+  if (!r || st.version === r.v) return;
+  await telegram.send(`🆕 <b>Hay una versión nueva de Radar, la ${telegram.esc(r.v)}</b>\n${r.title ? `${telegram.esc(r.title)}.\n` : ''}Puedes ver las novedades y actualizar desde el propio Radar.`);
+  st.version = r.v;
+}
+
 const lines = (rows, f) => rows.map((r) => `• ${f(r)}: ${nf.format(r.n)}`).join('\n') || '• Sin datos';
 const byIp = (r) => `<code>${r.ip}</code> (${telegram.esc(country(r.cc))})`;
 // Primero lo común y después, una parte por entrada.
@@ -202,6 +211,7 @@ async function tick() {
     await step(st, 'peak', { on: bot && alerts.peak.on }, () => peakJob(st, alerts.peak, list));
     await step(st, 'exposure', { on: bot && alerts.exposure.on }, () => exposureJob(st, list));
     await step(st, 'lists', { on: bot && alerts.lists.on && feeds.auto }, () => listsJob(st));
+    await step(st, 'version', { on: bot && alerts.version.on }, () => versionJob(st));
     await step(st, 'weekly', { on: bot && alerts.weekly.on, due: weeklyDue(new Date(), st.weekly) }, async () => {
       await telegram.send(await weeklyText(list));
       st.weekly = new Date().toDateString();

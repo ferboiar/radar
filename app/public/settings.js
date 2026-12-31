@@ -11,6 +11,7 @@ import { logsState, routerState, filterState } from './states.js';
 import { helpButton } from './help.js';
 import { detectionPanel, keepPanel } from './tune-panel.js';
 import { geoPanel } from './geo-panel.js';
+import { versionPanel } from './version-panel.js';
 import { feedsPanel } from './feeds-panel.js';
 import { containersRow, takeContainers, rescue } from './containers.js';
 
@@ -391,10 +392,10 @@ window.addEventListener('radar-entries', async () => {
 $('#n-silent').append(choices('minutes', 'Esperar antes de avisar', [['15', '15 min'], ['30', '30 min'], ['60', '1 hora']], String(S.alerts.silent.minutes)));
 $('#n-lists').append(choices('days', 'Avisar cuando pasen', [['3', '3 días'], ['7', '1 semana'], ['30', '1 mes']], String(S.alerts.lists.days)));
 $('#n-peak').append(choices('factor', 'Avisar a partir de', [['3', '3 veces lo normal'], ['5', '5 veces'], ['10', '10 veces']], String(S.alerts.peak.factor)));
-for (const n of ['silent', 'peak', 'exposure', 'lists', 'weekly']) alerts.elements[n].checked = S.alerts[n].on;
+for (const n of ['silent', 'peak', 'exposure', 'lists', 'version', 'weekly']) alerts.elements[n].checked = S.alerts[n].on;
 onSubmit('#alerts-form', async (f) => {
   if (f.has('silent') && !f.getAll('watch').length) throw new Error('Elige al menos una entrada que vigilar, o apaga ese aviso.');
-  S.alerts = await put('alerts', { silent: { on: f.has('silent'), minutes: +f.get('minutes'), entries: f.getAll('watch') }, peak: { on: f.has('peak'), factor: +f.get('factor') }, weekly: { on: f.has('weekly') }, exposure: { on: f.has('exposure') }, lists: { on: f.has('lists'), days: +f.get('days') } });
+  S.alerts = await put('alerts', { silent: { on: f.has('silent'), minutes: +f.get('minutes'), entries: f.getAll('watch') }, peak: { on: f.has('peak'), factor: +f.get('factor') }, weekly: { on: f.has('weekly') }, exposure: { on: f.has('exposure') }, lists: { on: f.has('lists'), days: +f.get('days') }, version: { on: f.has('version') } });
   toast('Guardado.');
 });
 let tg = null;
@@ -1067,10 +1068,10 @@ onOpen.guardado = () => {
   keepPanel();
 };
 onOpen.deteccion = detectionPanel;
-onOpen.general = geoPanel;
+onOpen.general = () => { geoPanel(); versionPanel(); };
 
 // --- Estado ---
-const JOBS = { silent: 'Aviso de entrada sin señales', peak: 'Aviso de pico', exposure: 'Aviso de puerto nuevo', lists: 'Aviso de listas', weekly: 'Resumen semanal', auto: 'Bloqueo automático', detections: 'Lista de detecciones' };
+const JOBS = { silent: 'Aviso de entrada sin señales', peak: 'Aviso de pico', exposure: 'Aviso de puerto nuevo', lists: 'Aviso de listas', version: 'Aviso de versión nueva', weekly: 'Resumen semanal', auto: 'Bloqueo automático', detections: 'Lista de detecciones' };
 async function health() {
   $('#refresh').disabled = true;
   const boxes = api('/containers').then(takeContainers);
@@ -1110,6 +1111,6 @@ async function health() {
 $('#refresh').addEventListener('click', health);
 onOpen.estado = health;
 
-for (const f of ['theme', 'place', 'finder', 'ports', 'system', 'alerts', 'auto', 'data', 'gate', 'tg', 'source', 'db', 'lapi', 'console', 'entry', 'guard', 'tune', 'keep', 'logs', 'geo', 'feed']) watch($(`#${f}-form`));
+for (const f of ['theme', 'place', 'finder', 'ports', 'system', 'alerts', 'auto', 'data', 'gate', 'tg', 'source', 'db', 'lapi', 'console', 'entry', 'guard', 'tune', 'keep', 'logs', 'geo', 'version', 'feed']) watch($(`#${f}-form`));
 
 open(location.hash.slice(1));

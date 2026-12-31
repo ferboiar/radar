@@ -80,11 +80,12 @@ test('docker: dice por qué no ha podido', async () => {
 });
 test('principal: lanza las dos partes, levanta la que se cae y obedece a la web', async () => {
   // Una web y un colector de mentira junto al principal de verdad.
-  for (const f of ['main.js', 'docker.js']) fs.copyFileSync(new URL(`../src/${f}`, import.meta.url), path.join(dir, f));
-  fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
-  fs.writeFileSync(path.join(dir, 'collector.js'), `import fs from 'node:fs'; const seen = fs.existsSync('caido'); console.log('colector'); if (!seen) { fs.writeFileSync('caido', ''); process.exit(3); } setTimeout(() => fs.writeFileSync('levantado', ''), 300); setInterval(() => {}, 1e3);`);
+  fs.mkdirSync(path.join(dir, 'src'));
+  for (const f of ['main.js', 'docker.js', 'updater.js', 'releases.js']) fs.copyFileSync(new URL(`../src/${f}`, import.meta.url), path.join(dir, 'src', f));
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module","version":"0.0.1"}');
+  fs.writeFileSync(path.join(dir, 'src', 'collector.js'), `import fs from 'node:fs'; const seen = fs.existsSync('caido'); console.log('colector'); if (!seen) { fs.writeFileSync('caido', ''); process.exit(3); } setTimeout(() => fs.writeFileSync('levantado', ''), 300); setInterval(() => {}, 1e3);`);
   // Cada orden, cuando ha acabado la anterior.
-  fs.writeFileSync(path.join(dir, 'web.js'), `import fs from 'node:fs';
+  fs.writeFileSync(path.join(dir, 'src', 'web.js'), `import fs from 'node:fs';
     const next = { a: { id: 'b', action: 'parar', name: 'nginx-pm' }, b: { id: 'c', action: 'reiniciar', name: null } };
     const asked = new Set();
     const ask = (act) => { if (act?.id === 'c' && !fs.existsSync('levantado')) return setTimeout(ask, 100, act); if (act && !asked.has(act.id)) { asked.add(act.id); process.send({ act }); } };
@@ -95,7 +96,7 @@ test('principal: lanza las dos partes, levanta la que se cae y obedece a la web'
     });
     process.send({ names: ['crowdsec'] });`);
   fs.chmodSync(dir, 0o777); // en la imagen el principal es administrador y las dos partes no
-  const main = spawn(process.execPath, ['main.js'], { cwd: dir, env: { ...process.env, RADAR_CONTROL_DEV: '1' } });
+  const main = spawn(process.execPath, ['src/main.js'], { cwd: dir, env: { ...process.env, RADAR_CONTROL_DEV: '1' } });
   let out = '';
   for (const s of [main.stdout, main.stderr]) s.on('data', (d) => (out += d));
   for (let i = 0; i < 400 && !(/"last":{"id":"c"/.test(out) && out.match(/^colector$/gm)?.length > 2); i++) await new Promise((r) => setTimeout(r, 100));

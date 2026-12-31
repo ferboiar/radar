@@ -4,6 +4,7 @@
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import * as docker from './docker.js';
+import * as updater from './updater.js';
 
 const ROOT = process.getuid?.() === 0;
 const DEV = process.env.RADAR_CONTROL_DEV === '1'; // en desarrollo, con un Docker de mentira
@@ -53,7 +54,7 @@ const restart = () => Promise.all(Object.keys(parts).map(async (name) => {
 
 // --- Lo que pide la web, y lo que se le cuenta ---
 const can = ROOT || DEV; // sin ser administrador no se podría separar a la web de Docker, así que no se usa
-const now = { self: null, error: can ? null : 'Radar no tiene permiso para usar Docker.', all: [], list: [], boxes: {}, doing: null, last: null };
+const now = { self: null, error: can ? null : 'Radar no tiene permiso para usar Docker.', all: [], list: [], boxes: {}, doing: null, last: null, update: null };
 const tell = () => { if (parts.web?.child?.connected) parts.web.child.send({ state: now }, () => {}); };
 let turn = Promise.resolve();
 const report = () => (turn = turn.then(async () => {
@@ -61,18 +62,31 @@ const report = () => (turn = turn.then(async () => {
     const seen = await docker.look();
     if (seen.error && seen.error !== now.error) console.error('docker:', seen.error);
     Object.assign(now, seen);
+    now.update = await (seen.error ? Promise.reject() : updater.look(seen.self)).catch((e) => {
+      if (e) console.error('actualizar:', docker.explain(e));
+      return { can: false, why: 'docker', job: null, last: null };
+    });
   }
   tell();
 }).catch((e) => console.error('principal:', e.message)));
 
+// Mientras se cambia de versión se mira más a menudo: quien espera lo está viendo.
+let soon = null;
+const moving = () => {
+  if (!soon) soon = setTimeout(() => { soon = null; report().then(() => now.update?.job && moving()); }, 1000);
+};
 async function heard(m) {
+  if (m?.update) {
+    if (!/^\w{1,32}$/.test(m.update.id) || !can || now.doing || !now.self) return;
+    return updater.run(m.update.id, now.self, moving);
+  }
   if (Array.isArray(m?.names)) {
     docker.choose(m.names);
     return report();
   }
   const { id, action, name } = m?.act ?? {};
   // Lo que dice la web no se da por bueno: ni para hacerlo ni para escribirlo en el registro.
-  if (!/^\w{1,32}$/.test(id) || !/^[a-z]{1,12}$/.test(action) || (name !== null && !docker.NAME.test(name)) || now.doing) return;
+  if (!/^\w{1,32}$/.test(id) || !/^[a-z]{1,12}$/.test(action) || (name !== null && !docker.NAME.test(name)) || now.doing || now.update?.job) return;
   now.doing = { id, action, name };
   tell();
   // Reiniciar Radar no necesita a Docker: basta con volver a lanzar sus dos procesos.
@@ -87,7 +101,7 @@ async function heard(m) {
 }
 
 for (const name of Object.keys(parts)) launch(name);
-if (can) docker.listen(report);
+if (can) docker.listen(() => { report(); moving(); });
 else console.error('docker:', now.error);
 setInterval(report, HEARTBEAT);
 for (const sig of ['SIGTERM', 'SIGINT']) {

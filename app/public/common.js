@@ -553,4 +553,7 @@ function userMenu(node) {
   node.addEventListener('focusout', (e) => e.relatedTarget && !node.contains(e.relatedTarget) && show(false));
   document.addEventListener('pointerdown', (e) => !node.contains(e.target) && show(false));
 }
-if ($('.user')) userMenu($('.user'));
+if ($('.user')) {
+  userMenu($('.user'));
+  import('./update.js').then((m) => m.begin()).catch(() => {}); // versiones nuevas
+}

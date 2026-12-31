@@ -181,6 +181,7 @@
         <div class="notice" id="n-peak"><label class="switch"><input type="checkbox" role="switch" name="peak"><span>Hay un pico de intentos</span><small>Compara los últimos 10 minutos con la media del último día. Cada entrada se vigila por separado y el aviso dice cuál es. Como mucho, uno cada 3 horas por entrada.</small></label></div>
         <div class="notice"><label class="switch"><input type="checkbox" role="switch" name="exposure"><span>Se abre un puerto nuevo</span><small id="exposure-help"></small></label></div>
         <div class="notice" id="n-lists"><label class="switch"><input type="checkbox" role="switch" name="lists"><span>Una lista que bloquea deja de actualizarse</span><small>Sigue bloqueando con lo último que se descargó, que cada día dice menos de quién ataca ahora.</small></label></div>
+        <div class="notice"><label class="switch"><input type="checkbox" role="switch" name="version"><span>Hay una versión nueva de Radar</span><small>Una sola vez por versión. Se actualiza desde Radar, no desde Telegram.</small></label></div>
         <div class="notice"><label class="switch"><input type="checkbox" role="switch" name="weekly"><span>Resumen semanal</span><small>Los lunes a las 9:00, con un apartado por entrada.</small></label></div>
         <button class="primary">Guardar</button>
       </form>
@@ -282,6 +283,17 @@
   </div>
     <section id="panel-general" role="tabpanel" aria-labelledby="tab-general" tabindex="0" hidden>
     <div class="duo">
+      <div class="stacked">
+      <form id="version-form" novalidate>
+        <h2>Versión de Radar</h2>
+        <ul id="version-now" class="items"></ul>
+        <div id="version-no"></div>
+        <div id="version-after"></div>
+        <p id="version-error" class="error" role="alert"></p>
+        <div class="actions"><button type="button" class="primary" id="version-go" hidden></button><button type="button" id="version-check">Comprobar ahora</button></div>
+        <label class="switch"><input type="checkbox" role="switch" name="auto"><span>Buscar versiones nuevas cada día</span><small>Pregunta a GitHub, sin enviar nada tuyo. Nunca se actualiza sin que lo pidas.</small></label>
+        <button class="primary">Guardar</button>
+      </form>
       <form id="system-form" novalidate>
         <h2>Zona horaria</h2>
         <label class="field">Zona<select name="zone" aria-describedby="zone-help zone-error"></select><small id="zone-help">Con ella se cuentan los días y se escriben las horas en Radar y en sus avisos. Los totales de días ya guardados no se recalculan.</small></label>
@@ -291,6 +303,7 @@
         <p id="hosts-error" class="error" role="alert"></p>
         <button class="primary">Guardar</button>
       </form>
+      </div>
       <form id="geo-form" novalidate>
         <h2>Base de geolocalización</h2>
         <p class="muted">Dice de qué país, ciudad y operador es cada IP. DB-IP publica una nueva cada mes.</p>
@@ -574,7 +587,7 @@
           <li>Cuando bloqueas una IP, a mano o de forma automática, los puntos de entrada descartan todo lo que envíe. Con un país o un operador entero, descartan las conexiones nuevas que empiecen allí.</li>
         </ol>
         <h3>Privacidad</h3>
-        <p>Todo se guarda en tu servidor. Radar solo pregunta fuera al abrir la página de una IP, al usar el mapa de calles para situar tus entradas (OpenStreetMap ve la zona que miras), al enviar avisos por Telegram y, cada cinco minutos, para saber cuál es tu IP pública: Cloudflare, Amazon e ipify ven la dirección desde la que se pregunta, nada más.</p>
+        <p>Todo se guarda en tu servidor. Radar solo pregunta fuera al abrir la página de una IP, al usar el mapa de calles para situar tus entradas (OpenStreetMap ve la zona que miras), al enviar avisos por Telegram, una vez al día para ver en GitHub si hay una versión nueva y, cada cinco minutos, para saber cuál es tu IP pública: GitHub, Cloudflare, Amazon e ipify ven la dirección desde la que se pregunta, nada más.</p>
         <h3>Hecho con</h3>
         <p class="muted"><a href="https://nodejs.org" target="_blank" rel="noreferrer">Node.js</a>, <a href="https://www.postgresql.org" target="_blank" rel="noreferrer">PostgreSQL</a>, <a href="https://www.crowdsec.net" target="_blank" rel="noreferrer">CrowdSec</a> y <a href="https://leafletjs.com" target="_blank" rel="noreferrer">Leaflet</a>. La interfaz es HTML, CSS y JavaScript propios, sin ningún framework.</p>
         <details class="more" id="made-with"><summary>Más</summary><dl id="components" class="components"></dl></details>
@@ -584,6 +597,7 @@
       </div>
       <div>
         <h2>Versiones</h2>
+        <p class="links"><a href="#general">Buscar una versión nueva</a></p>
         <ol id="changelog" class="changelog"></ol>
       </div>
     </div>

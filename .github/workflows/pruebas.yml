@@ -68,3 +68,14 @@ jobs:
         run: docker run --rm --network none radar:prueba sh -c 'node --test test/*.test.js'
       - name: Procesos sin privilegios y botones
         run: sh app/test/control-live.sh radar:prueba
+
+  actualizar:
+    name: Actualizar desde Radar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Una versión buena, una rota que vuelve sola y un compose.yml cambiado
+        run: bash app/test/update-live.sh

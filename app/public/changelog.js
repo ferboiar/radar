@@ -1,5 +1,11 @@
 // Historial de versiones de «Acerca de», de la más nueva a la más antigua.
 export const CHANGELOG = [
+  { v: '0.33.0', date: '2026-12-31', title: 'Radar se actualiza desde Radar', items: [
+    'Cuando sale una versión nueva, un aviso arriba lo dice, con sus novedades y un botón para actualizar. Si lo cierras, no vuelve hasta la siguiente.',
+    'Al actualizar, Radar descarga la versión nueva, guarda una copia de los ficheros y se cambia solo. Si la nueva no funciona, vuelve a la de antes. Pide tu contraseña y nunca empieza sin que lo pidas.',
+    'Ajustes, Sistema, General: qué versión tienes, comprobar ahora si hay otra y dejar de buscarlas cada día.',
+    'Ajustes, Avisos: Telegram también puede avisar de una versión nueva, una sola vez.',
+  ] },
   { v: '0.32.1', date: '2026-12-31', title: 'El manual, sin Radar', items: [
     'El manual que se abre suelto, antes de instalar nada, recupera el buscador, las pestañas y los botones de copiar.',
     'El manual también está en Internet, en ferboiar.github.io/radar.',

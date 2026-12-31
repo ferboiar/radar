@@ -19,6 +19,7 @@ import * as gate from './gate.js';
 import * as tune from './tune.js';
 import * as geobase from './geo.js';
 import * as containers from './containers.js';
+import * as version from './version.js';
 import * as own from './publicip.js';
 import { manual } from './manual-pages.js';
 import * as zones from './zones.js';
@@ -1033,6 +1034,22 @@ app.post('/api/geo/update', h(async (_, res) => {
   res.status(202).json(await geobase.view());
 }));
 
+// --- Versiones nuevas. Actualizar cambia el programa entero: por eso pide la contraseña. ---
+app.get('/api/update', h(async (_, res) => res.json(await version.view())));
+app.post('/api/update/check', h(async (_, res) => {
+  await version.check().catch(() => {}); // el motivo va en la respuesta
+  res.json(await version.view());
+}));
+app.post('/api/update/hide', h(async (req, res) => {
+  await version.hide(req.body?.v);
+  res.json({ ok: true });
+}));
+app.post('/api/update', h(async (req, res) => {
+  await version.ready();
+  if (!(await confirmed(req, res))) return;
+  res.status(202).json(await version.run());
+}));
+
 // --- Lo que se ajusta de CrowdSec. Contesta cuando CrowdSec lo ha aceptado, y puede tardar medio minuto. ---
 app.get('/api/tune', h(async (_, res) => res.json(await tune.view())));
 app.put('/api/tune/rules', h(async (req, res) => {
@@ -1251,6 +1268,7 @@ if (process.env.RADAR_JOBS === 'on') {
   containers.start();
   own.start(settle);
   geobase.start();
+  version.start();
   zones.prepare();
   setInterval(zones.prepare, 3600e3).unref(); // por si la base se cambia a mano
 }

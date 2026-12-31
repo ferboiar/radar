@@ -13,4 +13,4 @@ $env:RADAR_CROWDSEC = "$env:TEMP\radar-dev\crowdsec"; $env:RADAR_CROWDSEC_DEV = 
 $env:GEO_DIR = "$env:TEMP\radar-dev\geo"; $env:RADAR_GEO_URL = 'http://127.0.0.1:8122'  # base de geolocalizacion en miniatura
 $env:RADAR_CONTROL_DEV = '1'; $env:RADAR_PARTS = 'web'  # contenedores de mentira, para probar sus botones. El colector de verdad ya guarda los registros
 $env:RADAR_NODE_ARGS = '--use-system-ca --import ./test/fake-crowdsec.mjs --import ./test/fake-tune.mjs --import ./test/fake-geo.mjs'
-node --import ./test/fake-docker.mjs src/main.js
+node --import ./test/fake-docker.mjs --import ./test/fake-releases.mjs src/main.js  # versiones nuevas de mentira

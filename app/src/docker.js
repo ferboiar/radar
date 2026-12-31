@@ -8,16 +8,26 @@ const SOCKET = process.env.RADAR_DOCKER_SOCKET || '/var/run/docker.sock';
 export const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/;
 const ACTIONS = { arrancar: 'start', parar: 'stop?t=30', reiniciar: 'restart?t=30' };
 
-const ask = (method, url, ms = 25e3) => new Promise((done, fail) => {
-  const req = http.request({ socketPath: SOCKET, method, path: url, headers: { host: 'docker' }, timeout: ms }, (res) => {
+// ms: sin recibir nada. json o data: lo que se manda. line: para las respuestas largas, que llegan línea a línea.
+export const ask = (method, url, { ms = 25e3, json, data, line } = {}) => new Promise((done, fail) => {
+  const sent = json ? Buffer.from(JSON.stringify(json)) : data;
+  const headers = { host: 'docker', ...(sent && { 'content-type': json ? 'application/json' : 'application/x-tar', 'content-length': sent.length }) };
+  const req = http.request({ socketPath: SOCKET, method, path: url, headers, timeout: ms }, (res) => {
     let text = '';
-    res.setEncoding('utf8').on('data', (d) => (text += d)).on('error', fail).on('end', () => {
+    res.setEncoding('utf8').on('data', (d) => {
+      text += d;
+      if (!line || res.statusCode >= 400) return;
+      const lines = text.split('\n');
+      text = lines.pop();
+      for (const l of lines) if (l.trim()) try { line(JSON.parse(l)); } catch { /* no es para nosotros */ }
+    }).on('error', fail).on('aborted', () => fail(new Error('Docker ha cortado la respuesta.'))).on('end', () => {
       let body = null;
-      try { body = JSON.parse(text); } catch { /* sin contenido */ }
+      // Los registros de un contenedor no son JSON: van tal cual.
+      try { body = JSON.parse(text); } catch { body = text || null; }
       done({ status: res.statusCode, body });
     });
   });
-  req.on('timeout', () => req.destroy(new Error('Docker no ha contestado a tiempo.'))).on('error', fail).end();
+  req.on('timeout', () => req.destroy(new Error('Docker no ha contestado a tiempo.'))).on('error', fail).end(sent);
 });
 export const explain = (e) => ({
   EACCES: 'Radar no tiene permiso para usar Docker.',
@@ -42,16 +52,17 @@ export async function look() {
       const nets = Object.values(c.NetworkSettings?.Networks ?? {});
       return {
         id: c.Id, name: String(c.Names?.[0] ?? '').slice(1), service: c.Labels?.['com.docker.compose.service'] ?? '', image: String(c.Image ?? ''),
+        helper: !!c.Labels?.['radar.actualiza'], // el que cambia de versión: solo está mientras dura
         nets: Object.keys(c.NetworkSettings?.Networks ?? {}).filter((n) => !['none', 'host'].includes(n)), ips: nets.flatMap((n) => [n?.IPAddress, n?.GlobalIPv6Address]).filter(Boolean), ports: (c.Ports ?? []).map((p) => p.PublicPort).filter(Boolean),
       };
-    }).filter((c) => NAME.test(c.name));
+    }).filter((c) => NAME.test(c.name) && !c.helper);
     const all = named.map((c) => c.name).sort();
     const boxes = {};
     for (const name of names.filter((n) => all.includes(n))) {
       const { body: c } = await ask('GET', `/containers/${name}/json`);
       if (c?.State) boxes[name] = { state: c.State.Status, since: zero(c.State.StartedAt), ended: zero(c.State.FinishedAt) };
     }
-    return { self: named.find((c) => c.id.startsWith(ME))?.name ?? null, all, list: named.map(({ id, ...c }) => c), boxes, error: null };
+    return { self: named.find((c) => c.id.startsWith(ME))?.name ?? null, all, list: named.map(({ id, helper, ...c }) => c), boxes, error: null };
   } catch (e) {
     return { self: null, all: [], list: [], boxes: {}, error: explain(e) };
   }
@@ -64,8 +75,8 @@ export async function perform(action, name) {
   if (name === self) throw new Error('Radar no puede pararse a sí mismo.');
   // Uno en pausa no puede cerrarse bien: primero se despierta.
   const paused = boxes[name]?.state === 'paused';
-  if (paused && action === 'reiniciar') await ask('POST', `/containers/${name}/unpause`, 30e3);
-  const { status, body } = await ask('POST', `/containers/${name}/${action === 'arrancar' && paused ? 'unpause' : ACTIONS[action]}`, 90e3);
+  if (paused && action === 'reiniciar') await ask('POST', `/containers/${name}/unpause`, { ms: 30e3 });
+  const { status, body } = await ask('POST', `/containers/${name}/${action === 'arrancar' && paused ? 'unpause' : ACTIONS[action]}`, { ms: 90e3 });
   if (status === 404) throw new Error(`No hay ningún contenedor llamado ${name}.`);
   if (status >= 400) throw new Error(body?.message ?? `Docker ha contestado ${status}.`); // 304: ya estaba así
 }

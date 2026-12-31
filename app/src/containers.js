@@ -78,6 +78,10 @@ let sent = null; // los contenedores que ya sabe
 if (enabled()) process.on('message', (m) => { if (m?.state) told = { ...m.state, at: Date.now() }; });
 const say = (m) => new Promise((done, fail) => process.send(m, (e) => (e ? fail(e) : done())));
 const reply = () => (told && Date.now() - told.at < FRESH ? told : null);
+// Para lo demás que se le pide al proceso principal: actualizar Radar (version.js).
+export const principal = {
+  // Recién arrancado aún no ha contado nada: se le pregunta.
+  state: async () => reply() ?? (await ask()).s, say };
 const namesOf = (roles) => Object.values(roles).map((r) => r.name).filter(Boolean);
 async function sync(names) {
   const text = JSON.stringify(names);
@@ -183,6 +187,7 @@ export const act = (role, action) => turn(async () => {
     ({ name } = roles[role]);
     if (!name || !s.all.includes(name)) throw new Invalid('Radar no encuentra ese contenedor. Recarga la página.');
   }
+  if (s.update?.job) throw new Invalid('Radar se está actualizando. Espera a que acabe.');
   if (s.doing || (asked && asked.id !== reply()?.last?.id && Date.now() - asked.at < 100e3)) throw new Invalid('Todavía se está haciendo lo anterior. Espera unos segundos.');
   const id = crypto.randomBytes(8).toString('hex');
   asked = { id, at: Date.now() };
