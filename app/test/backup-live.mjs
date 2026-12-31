@@ -1,9 +1,9 @@
 // Los pasos de backup-live.sh: guardar, estropearlo todo y volver, en cada destino.
 import assert from 'node:assert/strict';
 import pg from 'pg';
-const B = 'http://127.0.0.1:8120';
+const B = 'http://127.0.0.1:18120';
 const PASS = 'prueba-local';
-const db = new pg.Pool({ host: '127.0.0.1', user: 'radar', password: 'prueba', database: 'radar', max: 3 });
+const db = new pg.Pool({ host: process.env.PG, user: 'radar', password: 'prueba', database: 'radar', max: 3 });
 db.on('error', () => {});
 const q = async (text, v) => (await db.query(text, v)).rows;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -140,14 +140,14 @@ async function remote(what, v, wrong) {
   return last;
 }
 let place = 'local';
-const dav = await remote('WebDAV', { kind: 'webdav', url: 'http://127.0.0.1:8088/dav', user: 'ana', password: 'clave de ana', folder: 'Copias de Ana/Señal nº 1' }, [
-  [{ password: 'otra' }, /usuario o la contraseña/, 'password'], [{ url: 'http://127.0.0.1:9/dav' }, /no acepta/, 'url'], [{ url: 'http://no-existe.invalid/dav' }, /No se encuentra ese equipo/, 'url'],
+const dav = await remote('WebDAV', { kind: 'webdav', url: 'http://dav:8088/dav', user: 'ana', password: 'clave de ana', folder: 'Copias de Ana/Señal nº 1' }, [
+  [{ password: 'otra' }, /usuario o la contraseña/, 'password'], [{ url: 'http://dav:9/dav' }, /no acepta/, 'url'], [{ url: 'http://no-existe.invalid/dav' }, /No se encuentra ese equipo/, 'url'],
 ]);
 r = await restore(dav.name, ['history']);
 assert.ok(r.history.events > 0);
 ok('historial recuperado desde WebDAV');
-await remote('carpeta compartida', { kind: 'smb', host: '\\\\127.0.0.1\\copias\\radar\\casa', user: 'ana', password: 'clave de ana' }, [
-  [{ password: 'otra' }, /usuario o la contraseña/, 'password'], [{ host: '127.0.0.1', share: 'no-esta' }, /ninguna carpeta compartida/, 'share'], [{ host: '127.0.0.1', share: 'lectura' }, /no se puede escribir/, 'folder'], [{ host: 'no-existe.invalid', share: 'x' }, /No se encuentra ese equipo/, 'host'],
+await remote('carpeta compartida', { kind: 'smb', host: '\\\\nas\\copias\\radar\\casa', user: 'ana', password: 'clave de ana' }, [
+  [{ password: 'otra' }, /usuario o la contraseña/, 'password'], [{ host: 'nas', share: 'no-esta' }, /ninguna carpeta compartida/, 'share'], [{ host: 'nas', share: 'lectura' }, /no se puede escribir/, 'folder'], [{ host: 'no-existe.invalid', share: 'x' }, /No se encuentra ese equipo/, 'host'],
 ]);
 
 // Una programada: se finge que la última que tocaba aún no se ha hecho.

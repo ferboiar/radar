@@ -63,7 +63,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker build -t radar:prueba app
+      - run: docker build -t radar:prueba app && docker image ls radar:prueba
       - name: Las pruebas pasan dentro de la imagen
         run: docker run --rm --network none radar:prueba sh -c 'node --test test/*.test.js'
       - name: Procesos sin privilegios y botones

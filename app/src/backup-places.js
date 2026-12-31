@@ -87,6 +87,7 @@ export function explain(out) {
     [/access is denied|permission denied|\b403\b|forbidden|read-only/i, 'Se entra, pero no se puede escribir en esa carpeta.', 'folder'],
     [/directory not found|object not found|\b404\b|no such file/i, 'No se encuentra en el destino.', 'folder'],
     [/\b429\b|rate.?limit/i, 'El servicio pide ir más despacio. Prueba dentro de unos minutos.'],
+    [/\b50[0234]\b|internal server error|bad gateway/i, 'El servidor del destino ha contestado con un error suyo. Mira sus registros o prueba más tarde.'],
   ].find(([re]) => re.test(t));
   if (say) return new Invalid(say[1], say[2]);
   const line = t.trim().split('\n').at(-1)?.replace(/^\S+ \S+ (ERROR|NOTICE|CRITICAL)\s*:\s*/, '').slice(0, 200);

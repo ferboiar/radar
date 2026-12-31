@@ -206,6 +206,7 @@ test('los fallos de rclone se dicen en cristiano', () => {
   for (const [text, want, field] of [
     ['CRITICAL: couldn\'t fetch token: invalid_grant: maybe token expired?', /caducado/], ['dial tcp 192.168.1.9:445: connect: connection refused', /no acepta/, 'host'],
     ['dial tcp 192.168.1.9:445: i/o timeout', /No responde/, 'host'], ['response error: Access is denied.', /no se puede escribir/, 'folder'], ['googleapi: Error 403: The user\'s Drive storage quota has been exceeded., storageQuotaExceeded', /sitio/],
+    ['Failed to copyto: Update mkParentDir failed: 500 Internal Server Error', /error suyo/],
   ]) { const e = places.explain(text); assert.match(e.message, want); assert.equal(e.field, field); }
   assert.equal(places.explain('2026/12/31 10:00:00 ERROR : algo raro').message, 'algo raro');
 });
