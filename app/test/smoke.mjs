@@ -126,7 +126,7 @@ assert.equal((await call('DELETE', '/api/lists/sources/otra', {})).status, 404);
 assert.equal((await call('PUT', '/api/lists/sources', { auto: 'no' })).status, 400);
 assert.equal((await call('POST', '/api/lists/update', { id: 'otra' })).status, 404);
 assert.equal((await call('POST', '/api/lists/sources/ipsum/original', {})).status, 400, 'ya es la original');
-for (const [method, path, body] of [['PUT', '/api/containers/db', { name: '' }], ['POST', '/api/setup/router', {}], ['DELETE', '/api/setup/telegram', {}], ['DELETE', '/api/setup/db', {}]]) {
+for (const [method, path, body] of [['POST', '/api/setup/router', {}], ['DELETE', '/api/setup/telegram', {}], ['DELETE', '/api/setup/db', {}]]) {
   const r = await call(method, path, body);
   assert.ok(r.status === 400 && r.json.field === 'current', `${path} pide la contraseña`);
 }
@@ -176,6 +176,7 @@ assert.equal(st.crowdsec.ok, true, st.crowdsec.error);
 ok('estado', JSON.stringify(st));
 const boxes = (await call('GET', '/api/containers')).json.list;
 assert.ok(boxes.length >= 4 && boxes.every((x) => x.ok), JSON.stringify(boxes));
+for (const role of ['db', 'crowdsec', 'nadie']) assert.equal((await call('PUT', `/api/containers/${role}`, { name: '' })).status, 400, 'lo que ya se reconoce no se cambia');
 for (const [role, action] of [['nadie', 'parar'], ['radar', 'borrar'], ['radar', 'parar'], ['db', 'parar']]) assert.equal((await call('POST', `/api/containers/${role}`, { action })).status, 400, `${role} ${action}`);
 assert.ok(boxes.every((x) => !x.ask), 'los reconoce todos');
 assert.equal((await call('PUT', '/api/containers/db', { name: 'nginx-pm', current: 'no-es-esta' })).status, 400, 'lo que ya sabe no se cambia');
