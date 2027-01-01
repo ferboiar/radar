@@ -124,8 +124,24 @@ export function table(node, head, rows, empty = 'Sin datos en este periodo') {
     el('tbody', {}, rows.map((r) => el('tr', {}, r.map((c, i) => el('td', { 'data-l': names[i] }, c))))));
 }
 
+// En el móvil cada lista enseña cinco filas y el resto a petición (.unfold en style.css): las demás pantallas las ven todas.
+const FEW_ROWS = 5;
+function unfolder(node, more) {
+  const b = el('button', { type: 'button', class: 'plain unfold', 'aria-expanded': 'false', onclick: () => {
+    const whole = node.classList.toggle('whole');
+    b.setAttribute('aria-expanded', whole);
+    b.textContent = whole ? 'Ver menos' : `Ver ${node.children.length - FEW_ROWS} más`;
+    if (!whole) node.scrollIntoView({ block: 'nearest' });
+  } }, `Ver ${more} más`);
+  node.after(b);
+}
+
 // Filas { key, before, label, sub, n, href | onclick, pressed, action }: la barra compara, el número da el valor.
 export function rank(node, rows, empty = 'Sin datos en este periodo') {
+  const fold = node.nextElementSibling?.matches('.unfold') ? node.nextElementSibling : null;
+  if (rows.length <= FEW_ROWS) fold?.remove();
+  else if (!fold) unfolder(node, rows.length - FEW_ROWS);
+  else if (!node.classList.contains('whole')) fold.textContent = `Ver ${rows.length - FEW_ROWS} más`;
   if (!rows.length) return swap(node, el('li', { class: 'empty' }, empty));
   const max = Math.max(...rows.map((r) => +r.n));
   // Si todas valen lo mismo, la barra no compara nada.

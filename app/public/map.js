@@ -99,6 +99,8 @@ export function worldMap(node, { still = false, at = null } = {}) {
 export const dotSize = (n) => Math.min(38, 8 + Math.log2(+n + 1) * 2);
 // El punto se dibuja al salir en el mapa: de miles de IP, casi todas están dentro de un grupo y no hacen falta.
 let Dot = null;
+// Con el dedo hace falta más sitio que con el ratón.
+const TOUCH = matchMedia('(pointer: coarse), (max-width: 700px)');
 export function dotIcon(n, { blocked = false, fresh = false, text = '', spoken = '' } = {}) {
   Dot ??= L.DivIcon.extend({
     createIcon(old) {
@@ -107,7 +109,7 @@ export function dotIcon(n, { blocked = false, fresh = false, text = '', spoken =
     },
   });
   const s = Math.max(text ? 24 : 0, dotSize(n));
-  const hit = Math.max(26, s);
+  const hit = Math.max(TOUCH.matches ? 44 : 26, s);
   const draw = () => el('span', { class: `dot${blocked ? ' blocked' : ''}${fresh ? ' fresh' : ''}`, style: `width:${s}px;height:${s}px` }, text, spoken && el('span', { class: 'sr' }, spoken));
   return new Dot({ className: 'hit', draw, iconSize: [hit, hit] });
 }

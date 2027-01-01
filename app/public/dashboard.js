@@ -237,21 +237,22 @@ const timeline = columns($('#timeline'), 'Intentos en el tiempo');
 let since = null;
 let recent = [];
 let showAll = false;
+const ROWS = matchMedia('(max-width: 700px)').matches ? 5 : 10;
 function drawRecent() {
   $('#recent-title').textContent = entry.other ? 'Últimas detecciones' : 'Últimos intentos';
   if (entry.other) {
-    table($('#recent'), ['Hora', 'IP', 'Qué ha hecho', 'Qué buscaba', 'País', 'Operador'], (showAll ? recent : recent.slice(0, 10)).map((r) => [
+    table($('#recent'), ['Hora', 'IP', 'Qué ha hecho', 'Qué buscaba', 'País', 'Operador'], (showAll ? recent : recent.slice(0, ROWS)).map((r) => [
       date(r.ts), el('a', { href: `/ip?ip=${r.ip}`, 'data-key': `r${r.id}` }, r.ip), ruleName(r.scenario),
       el('span', { class: 'path' }, (r.targets.length ? r.targets : r.ports).join(', ') || '–'), nation(r.cc), r.org ?? '–',
     ]));
-    $('#more').hidden = showAll || recent.length <= 10;
+    $('#more').hidden = showAll || recent.length <= ROWS;
     return;
   }
-  table($('#recent'), ['Hora', 'IP', 'Puerto', 'País', 'Operador'], (showAll ? recent : recent.slice(0, 10)).map((r) => [
+  table($('#recent'), ['Hora', 'IP', 'Puerto', 'País', 'Operador'], (showAll ? recent : recent.slice(0, ROWS)).map((r) => [
     dayOf(r.ts) === dayOf(new Date()) ? clock(r.ts) : date(r.ts),
     el('a', { href: `/ip?ip=${r.ip}`, 'data-key': `r${r.id}` }, r.ip), portNode(r), nation(r.cc), r.org ?? '–',
   ]));
-  $('#more').hidden = showAll || recent.length <= 10;
+  $('#more').hidden = showAll || recent.length <= ROWS;
 }
 $('#more').addEventListener('click', () => {
   showAll = true;
