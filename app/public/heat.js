@@ -22,7 +22,7 @@ export function heat(hours, { since, now = new Date(), measure = 'n', wall = loc
   return { cells, seen: total, max, weeks: total / 168 };
 }
 
-// Cinco tramos que crecen al cuadrado: unas pocas horas muy altas no dejan el resto en el mismo color.
+// Cuatro tramos que crecen al cuadrado: unas pocas horas muy altas no dejan el resto en el mismo color.
 export function bins(max) {
   if (max <= 0) return [];
   const round = (v) => {
@@ -30,5 +30,5 @@ export function bins(max) {
     return Math.max(1, Math.round(v / p) * p);
   };
   const top = Math.ceil(max);
-  return [...new Set([1, 2, 3, 4].map((i) => round(top * (i / 5) ** 2)).filter((v) => v < top).concat(top))];
+  return [...new Set([1, 2, 3].map((i) => round(top * (i / 4) ** 2)).filter((v) => v < top).concat(top))];
 }

@@ -7,7 +7,7 @@
   --primary: var(--link); --primary-ink: var(--sea); --primary-hover: var(--link-hover);
   --signal-hover: #ffd069; --on-signal: #1d1200; --link-hover: #a5ffd0; --error: #ff9d8a; --ok: var(--link);
   --paper: #0b2a1c; --paper-ink: #e2ffee; --shadow: 0, 10, 5; --veil: rgba(0, 9, 5, .74);
-  --l1: 38%; --l2: 53%; --l3: 69%; --l4: 85%;
+  --l1: 20%; --l2: 41%; --l3: 67%;
 }
 .paper {
   color-scheme: dark;

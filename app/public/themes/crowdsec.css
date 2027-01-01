@@ -10,7 +10,7 @@
   --signal-hover: #ff8f92; --on-signal: #1f0305; --link-hover: #ffc95c; --error: #ffb0b3; --ok: #71e59b; --bad: #ff6a6e;
   --card: color-mix(in oklab, var(--shelf) 94%, var(--ink)); --glow: color-mix(in srgb, var(--link) 30%, transparent);
   --paper: #17163a; --paper-ink: #f4f3f8; --shadow: 0, 0, 12; --veil: rgba(2, 2, 16, .72);
-  --l1: 48%; --l2: 61%; --l3: 74%; --l4: 87%;
+  --l1: 26%; --l2: 47%; --l3: 71%;
 }
 .paper {
   color-scheme: dark;

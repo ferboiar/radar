@@ -106,7 +106,7 @@ function drawHeat() {
   cells = g.cells;
   const steps = bins(g.max);
   // Con pocos tramos se usan los más vivos: el máximo siempre lleva el color pleno.
-  const color = (i) => `l${i + 6 - steps.length}`;
+  const color = (i) => `l${i + 5 - steps.length}`;
   const level = (v) => (v === null ? 'none' : v === 0 ? 'l0' : color(steps.findIndex((s) => v <= s)));
   if (!plot.contains(document.activeElement)) show(null);
   plot.replaceChildren(
