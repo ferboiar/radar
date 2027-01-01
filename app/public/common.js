@@ -380,10 +380,20 @@ export function blockText(b, ip) {
 export const choices = (name, legend, options, chosen) => el('fieldset', {}, el('legend', {}, legend),
   el('div', { class: 'choices' }, options.map(([v, t]) => el('label', {}, el('input', { type: 'radio', name, value: v, checked: v === chosen }), el('span', {}, t)))));
 
+// El botón «Deshacer» de un desbloqueo: lo devuelve con el motivo y el tiempo que le quedaban.
+export const undoing = (steps, done) => ({ action: 'Deshacer', run: async () => {
+  try {
+    for (const [method, path, body] of steps) await api(path, { method, body });
+    toast('Deshecho. Vuelve a estar como estaba.');
+  } catch (err) {
+    toastError(err);
+  }
+  await done();
+} });
 async function unblock(value, done, zone) {
   try {
-    await api(zone ? '/zones' : '/blocks', { method: 'DELETE', body: zone ?? { value } });
-    toast(zone ? `${value} ya no está bloqueado.` : `${value} ya no está bloqueada.`);
+    const { undo } = await api(zone ? '/zones' : '/blocks', { method: 'DELETE', body: zone ?? { value } });
+    toast(zone ? `${value} ya no está bloqueado.` : `${value} ya no está bloqueada.`, undoing([['POST', '/blocks/undo', undo]], done));
     await done();
   } catch (err) {
     toastError(err);

@@ -143,7 +143,7 @@ export async function restoreConfig({ settings = {}, input = {}, secrets = null 
 }
 
 // Se añade lo que falte y siga vigente. Lo que está bloqueado ahora no se toca: recuperar una copia no desprotege.
-export async function restoreBlocks({ blocks = [], zones: old = [] }, allow) {
+export async function restoreBlocks({ blocks = [], zones: old = [] }, allow, why = 'Recuperado de una copia') {
   const now = Date.now();
   const active = new Set((await cs.activeBlocks()).map((b) => b.value));
   const left = (until) => Math.floor((Date.parse(until) - now) / 1000);
@@ -155,11 +155,11 @@ export async function restoreBlocks({ blocks = [], zones: old = [] }, allow) {
     const value = formatTarget(t);
     if (active.has(value)) continue;
     active.add(value);
-    list.push({ value, isRange: t.prefix < 32, duration: `${Math.min(left(b.until), 10 * 365 * 86400)}s`, reason: String(b.reason ?? '').replace(/[\0-\x1f\x7f]/g, ' ').trim().slice(0, 200) || 'Recuperado de una copia' });
+    list.push({ value, isRange: t.prefix < 32, duration: `${Math.min(left(b.until), 10 * 365 * 86400)}s`, reason: String(b.reason ?? '').replace(/[\0-\x1f\x7f]/g, ' ').trim().slice(0, 200) || why });
   }
   for (let i = 0; i < list.length; i += 500) await cs.addBlocks(list.slice(i, i + 500));
   const added = await zones.bring(old);
-  if (list.length) await pool.query("insert into audit(actor,action,target,reason) values('admin','bloquear',$1,'Recuperado de una copia')", [list.length === 1 ? list[0].value : `varios:${list.length} IP y redes`]);
+  if (list.length) await pool.query("insert into audit(actor,action,target,reason) values('admin','bloquear',$1,$2)", [list.length === 1 ? list[0].value : `varios:${list.length} IP y redes`, why]);
   return { ips: list.length, zones: added, skipped };
 }
 

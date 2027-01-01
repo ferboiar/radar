@@ -1,6 +1,6 @@
 // Página de bloqueos: crear uno nuevo, los que están activos y el historial.
 import {
-  $, el, api, num, plural, date, ago, shortDate, country, flag, left, durationName, table, blockForm, confirmSheet, swap, tabs, selectTab, toast, toastError, NOT_ENFORCED, consoleUrl,
+  $, el, api, num, plural, date, ago, shortDate, country, flag, left, durationName, table, blockForm, confirmSheet, swap, tabs, selectTab, toast, undoing, NOT_ENFORCED, consoleUrl,
 } from './common.js';
 import { search, confirmed, kindOf } from './blocklist.js';
 import { picker } from './picker.js';
@@ -54,32 +54,42 @@ async function release(list) {
   paint();
   let done = 0;
   let error = null;
+  const back = []; // lo que hay que pedir para dejarlo todo como estaba
+  const drop = async (path, body) => {
+    const r = await api(path, { method: 'DELETE', body });
+    done += r.done.length;
+    back.push(['POST', '/blocks/undo', r.undo]);
+  };
   try {
     for (const k of ['cc', 'asn']) {
       const keys = list.filter((r) => r.zone === k).map((r) => r.value);
-      if (!keys.length) continue;
-      done += (await api('/zones', { method: 'DELETE', body: { kind: k, keys } })).done.length;
+      if (keys.length) await drop('/zones', { kind: k, keys });
     }
     for (const r of list.filter((x) => x.zone === 'list')) {
       await api(`/lists/${r.value}`, { method: 'PUT', body: { cut: [] } });
+      back.push(['PUT', `/lists/${r.value}`, { cut: r.b.cut }]);
       done++;
     }
     const values = list.filter((r) => !r.zone).map((r) => r.value);
     for (let i = 0; i < values.length; i += CHUNK) {
       if (values.length > CHUNK) $('#chosen').textContent = `Desbloqueando, ${num(i)} de ${num(values.length)}…`;
-      done += (await api('/blocks/bulk', { method: 'DELETE', body: { values: values.slice(i, i + CHUNK) } })).done.length;
+      await drop('/blocks/bulk', { values: values.slice(i, i + CHUNK) });
     }
   } catch (e) {
     error = e;
   }
   busy = false;
   picked.clear();
-  await load();
-  current?.load();
-  if (list.some((r) => r.zone === 'list')) window.dispatchEvent(new Event('radar-lists'));
-  if (error) return toastError(error);
+  const again = async () => {
+    await load();
+    current?.load();
+    if (list.some((r) => r.zone === 'list')) window.dispatchEvent(new Event('radar-lists'));
+  };
+  await again();
+  const undo = back.length ? undoing(back, again) : {};
+  if (error) return toast(error.message, { error: true, ...undo });
   const wait = list.some((r) => r.zone) ? ' El router lo recogerá en un minuto.' : '';
-  toast((list.length === 1 ? (list[0].zone === 'list' ? `${list[0].name} ya no bloquea. Sigue en observación.` : `${list[0].name} ya no tiene bloqueo.`) : `${plural(done, 'bloqueo quitado', 'bloqueos quitados')}.`) + wait);
+  toast((list.length === 1 ? (list[0].zone === 'list' ? `${list[0].name} ya no bloquea. Sigue en observación.` : `${list[0].name} ya no tiene bloqueo.`) : `${plural(done, 'bloqueo quitado', 'bloqueos quitados')}.`) + wait, undo);
 }
 // De una lista no se enseñan sus miles de redes: es un solo bloqueo, que se pone y se quita entero.
 const about = (r) => (r.zone === 'list' ? [
@@ -161,7 +171,8 @@ $('#clear').addEventListener('click', () => {
 });
 $('#release').addEventListener('click', async () => {
   const list = rows.filter((r) => picked.has(r.key));
-  if (list.length === 1 || (await confirmSheet(`¿Quitar ${num(list.length)} bloqueos?`, 'Todo lo elegido podrá volver a entrar. No se puede deshacer: habría que bloquearlo otra vez.', `Quitar ${num(list.length)} bloqueos`))) release(list);
+  // Con «Deshacer» a mano, preguntar sobra si son pocos.
+  if (list.length <= 10 || (await confirmSheet(`¿Quitar ${num(list.length)} bloqueos?`, 'Todo lo elegido podrá volver a entrar. Durante unos segundos podrás deshacerlo.', `Quitar ${num(list.length)} bloqueos`))) release(list);
 });
 
 // El historial guarda «país:RU», «operador:3352» o «varios:210 países».
