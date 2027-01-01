@@ -1,9 +1,10 @@
 import {
-  $, el, api, num, plural, date, time, clock, dayOf, ago, country, flag, nation, place, portName, portInfo, portNode,
+  $, el, api, num, plural, date, time, clock, dayOf, ago, country, flag, nation, place, portName, portInfo, portNode, service,
   swap, table, rank, columns, fillGaps, byDay, byTime, sheet, blockButton, releaseButton, blockText, toastError, pending, NOT_ENFORCED, entrySwitch, ruleName, icon, closeButton, toast,
 } from './common.js';
 import { drawExposure } from './attention.js';
 import { changesNodes } from './changes.js';
+import { headline } from './headline.js';
 import { worldMap, dotIcon, dotSize } from './map.js';
 import { trajectories } from './arcs.js';
 
@@ -283,6 +284,29 @@ function blockLink(active) {
   return el('a', { class: 'button plain', href, 'data-key': 'block' }, text);
 }
 
+// --- La frase que abre la página ---
+let found = null; // el último resumen
+let doors = null; // lo expuesto, con la consulta a la que responde
+let problem = null;
+const MARK = { calm: ['check', 'Todo en orden'], look: ['info', 'Para mirar'], bad: ['triangle-alert', 'Problema'] };
+function say() {
+  if (!found && !problem) return;
+  const narrowed = FILTERS.some((k) => state[k]);
+  const v = narrowed && !problem ? null : headline({ problem, d: doors?.q === query() ? doors.d : null, name: service });
+  const n = +(found?.s.totals.n ?? 0);
+  // Con un filtro, o por otra entrada, lo que se ha preguntado es cuántos hay.
+  const count = units(n);
+  $('#said').className = `said ${v?.state ?? ''}`;
+  swap($('#said'), v?.state && el('span', { class: 'said-mark', role: 'img', 'aria-label': MARK[v.state][1] }, icon(MARK[v.state][0])), v?.title ?? count[0].toUpperCase() + count.slice(1));
+  const only = v?.hit && el('button', { type: 'button', class: 'plain', 'data-key': 'only', onclick: () => (v.hit.length === 1 ? setFilter('port', (v.hit[0].dest ?? v.hit[0]).from) : setFilter('exposed', 1)) }, 'Ver solo esos');
+  $('#said-more').hidden = !v?.text && !only;
+  swap($('#said-more'), v?.text, v?.text && only && ' ', only);
+  if (!found) return;
+  const { s, m } = found;
+  const from = `${num(s.totals.ips)} IP en ${plural(s.totals.countries, 'país', 'países')}, ${PERIOD[state.range]}.${m.more ? ` El mapa dibuja las ${num(m.points.length)} con más ${entry.other ? 'detecciones' : 'intentos'}.` : ''}`;
+  swap($('#t-from'), ...(v ? [el('b', {}, count), ` de ${from}`] : [`De ${from}`]));
+}
+
 // Exposición y cambios varían despacio: no hace falta pedirlos en cada refresco.
 let extraAt = 0;
 async function loadExtra(changed) {
@@ -304,7 +328,11 @@ async function loadExtra(changed) {
     }
   };
   await Promise.all([
-    part(`/exposure?${wide}`, $('#exposure'), (d) => drawExposure($('#exposure'), d, { ...state, setFilter })),
+    part(`/exposure?${wide}`, $('#exposure'), (d) => {
+      doors = { q, d };
+      say();
+      drawExposure($('#exposure'), d, { ...state, setFilter });
+    }),
     part(`/changes?${q}`, $('#changes'), (d) => swap($('#changes'), changesNodes(d, (f) => `/?range=${state.range}&${f}`))),
   ]);
 }
@@ -316,7 +344,6 @@ async function load(changed = false) {
   const mine = ++seq;
   busy = true;
   const q = query();
-  const text = entry.other ? ['detección', 'detecciones'] : ['intento de acceso', 'intentos de acceso'];
   // Cada filtro es un paso del historial: «atrás» lo deshace.
   if (location.search !== '?' + q) history[changed ? 'pushState' : 'replaceState'](null, '', '?' + q);
   document.querySelectorAll('[data-range]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.range === state.range));
@@ -334,11 +361,11 @@ async function load(changed = false) {
     drawMap(m.points, q);
     drawRouter(m);
     since = s.since;
-    $('#t-n').textContent = num(s.totals.n);
-    $('#t-n-label').textContent = text[+s.totals.n === 1 ? 0 : 1];
+    found = { s, m };
     $('#legend-size').textContent = `Más ${entry.other ? 'detecciones' : 'intentos'}, punto mayor`;
-    $('#t-from').textContent = `de ${num(s.totals.ips)} IP en ${plural(s.totals.countries, 'país', 'países')}, ${PERIOD[state.range]}.${m.more ? ` El mapa dibuja las ${num(m.points.length)} con más ${entry.other ? 'detecciones' : 'intentos'}.` : ''}`;
+    say();
     swap($('#insight'), insight(s));
+    $('#insight').hidden = !$('#insight').childNodes.length;
 
     const step = { '1h': 300e3, '24h': 3600e3 }[state.range];
     const gaps = step ? { step, span: state.range === '1h' ? 3600e3 : 86400e3, since } : { days: { '7d': 7, '30d': 30 }[state.range], since };
@@ -363,11 +390,16 @@ async function load(changed = false) {
 }
 
 let paused = null;
-function warn(problem) {
-  const text = problem ?? failed;
+// Lo que no se ha podido cargar va en el aviso; lo que falla en la protección es lo primero que dice la página.
+function trouble(title, text, level) {
+  problem = title ? { title, text, level } : null;
+  $('#status').classList.toggle('off', !!title);
+  say();
+}
+function warn(wrong) {
+  const text = wrong ?? failed;
   $('#warning').hidden = !text;
   if ($('#warning').textContent !== (text ?? '')) $('#warning').textContent = text ?? '';
-  $('#status').classList.toggle('off', !!text);
 }
 
 async function status() {
@@ -379,17 +411,17 @@ async function status() {
     $('#t-blocks').textContent = s.blocks ? plural(s.blocks, 'bloqueo activo', 'bloqueos activos') : 'Ningún bloqueo activo';
     $('#status').textContent = paused ? `En pausa desde las ${time(paused)}` : entry.other ? (s.lastEvent ? `Última detección ${ago(s.lastEvent)}` : 'Aún sin detecciones') : s.lastEvent ? `Último intento ${ago(s.lastEvent)}` : 'Aún sin intentos';
     $('#setup-note').hidden = !s.start;
-    if (s.start && !s.lastLine && s.crowdsec.ok) return warn(null); // aún no hay nada conectado: no es un fallo
+    if (s.start && !s.lastLine && s.crowdsec.ok) return trouble(null); // aún no hay nada conectado: no es un fallo
     // Lo que falle en el router no afecta a otra entrada: allí solo cuenta CrowdSec.
-    if (entry.other) return warn(s.crowdsec.ok ? null : `CrowdSec no responde: no se puede bloquear ni ver detecciones. ${s.crowdsec.error}`);
-    if (age(s.collectorBeat) > 60) warn('El colector no responde: no se están guardando intentos.');
-    else if (age(s.lastLine) > 900) warn(`El router no envía registros (${ago(s.lastLine)}). Que no haya puntos nuevos no significa que no haya intentos.`);
-    else if (age(s.lastEvent) > 1800) warn(`El router envía registros, pero ningún intento desde ${ago(s.lastEvent)}. Puede que se haya perdido la regla del firewall.`);
-    else if (!s.crowdsec.ok) warn(`CrowdSec no responde: no se puede bloquear ni ver alertas. ${s.crowdsec.error}`);
-    else if (!s.enforced) warn(NOT_ENFORCED);
-    else warn(null);
+    if (entry.other) return s.crowdsec.ok ? trouble(null) : trouble('CrowdSec no responde', `No se puede bloquear ni ver detecciones. ${s.crowdsec.error}`);
+    if (age(s.collectorBeat) > 60) trouble('Radar no está guardando los intentos', 'La parte que los recoge no responde. Reinicia el contenedor de Radar.');
+    else if (age(s.lastLine) > 900) trouble(`Radar no recibe datos desde ${ago(s.lastLine)}`, 'El router no envía registros. Que no haya puntos nuevos no significa que no haya intentos.');
+    else if (age(s.lastEvent) > 1800) trouble(`Ningún intento desde ${ago(s.lastEvent)}`, 'El router sí envía registros: puede que se haya perdido la regla que anota los intentos.', 'look');
+    else if (!s.crowdsec.ok) trouble('CrowdSec no responde', `No se puede bloquear ni ver alertas. ${s.crowdsec.error}`);
+    else if (!s.enforced) trouble('El router no confirma los bloqueos', NOT_ENFORCED.replace(/^.*?\. /, ''));
+    else trouble(null);
   } catch (e) {
-    warn(`No se puede consultar el estado. ${e.message}`);
+    trouble('No se puede consultar el estado', e.message);
   }
 }
 

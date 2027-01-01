@@ -110,6 +110,8 @@ const SERVICES = {
 };
 export const portName = (p) => (p.dport ? String(p.dport) : p.proto === 'ICMP' ? 'Ping' : p.proto);
 export const portInfo = (p) => (p.dport ? [OWN[p.dport] ?? SERVICES[p.dport], p.proto].filter(Boolean).join(', ') : p.proto === 'ICMP' ? 'ICMP' : 'sin puerto');
+// Cómo se llama lo que escucha en un puerto del router, si se sabe.
+export const service = (p) => OWN[p.from] ?? SERVICES[p.from] ?? null;
 export const portNode = (p) => [el('b', {}, portName(p)), ' ', el('span', { class: 'muted' }, portInfo(p))];
 
 // --- Listas y tablas ---
