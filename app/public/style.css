@@ -201,10 +201,12 @@ code { white-space: nowrap; } code, .log { font: 14px/1.5 ui-monospace, Consolas
 .types [aria-pressed] .entry { font-weight: inherit; color: inherit; } .entries { display: grid; gap: 2px; justify-items: start; min-width: max-content; } .path { overflow-wrap: anywhere; font-size: 16px; } small.path { display: block; }
 .other-entry .collector, .unguarded .guarded { display: none; } .turn { padding: 4px 16px; margin-left: 4px; vertical-align: middle; } .turn > .icon { width: 16px; height: 16px; margin-left: 1px; color: var(--muted); } .turn .entry { vertical-align: baseline; }
 .from:empty { display: none; } .from { white-space: nowrap; } .note .entry { vertical-align: bottom; } #entries { margin-bottom: 8px; } #unguarded { margin-bottom: 16px; }
-.found td:has(> .entries) { padding-right: 16px; }
-/* Franja del color de la entrada en cada fila; si ha venido por varias, basta con sus nombres. */
-.found .tick { margin-left: -4px; } .found tr:has(.entries > .entry:only-child) { --stripe: transparent; } .found tr:has(.entry:only-child[data-color='1']) { --stripe: light-dark(#257de0, #338ced); } .found tr:has(.entry:only-child[data-color='2']) { --stripe: light-dark(#b87400, #d28e05); } .found tr:has(.entry:only-child[data-color='3']) { --stripe: light-dark(#d6478a, #e24d8b); }
-.found tbody tr { background: linear-gradient(var(--stripe, transparent), var(--stripe, transparent)) 0 50% / 4px calc(100% - 12px) no-repeat; } .found tbody td:first-child { padding-left: 16px; }
+/* Franja del color de la entrada al principio de cada fila. */
+.found tbody tr { position: relative; } .stripe { position: absolute; left: 0; top: 6px; bottom: 6px; width: 16px; display: flex; flex-direction: column; } .stripe i { display: block; flex: 1; width: 4px; background: var(--e); }
+/* Una fila se elige pulsándola: solo se ve la marca. La casilla sigue ahí para el teclado y los lectores de pantalla. */
+.choose { position: absolute; width: 1px; height: 1px; min-height: 0; margin: 0; padding: 0; opacity: 0; } .choose + .icon { display: block; width: 20px; height: 20px; stroke-width: 3; color: var(--link); visibility: hidden; } .choose:checked + .icon { visibility: visible; }
+.found tr:has(.choose) { cursor: pointer; } @media (hover: hover) { .found tr:has(.choose):hover { background: var(--control); } } .found tr:has(.choose:focus-visible) { outline: 3px solid var(--link); outline-offset: -3px; }
+.found tbody td:first-child { padding-left: 16px; }
 .recipe { width: 100%; } .recipe pre + p { margin-top: 16px; } .recipe pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Detecciones */
@@ -373,15 +375,15 @@ dialog::backdrop { background: var(--veil); }
   .band { padding-block: 28px; } .lists, .split { grid-template-columns: minmax(0, 1fr); gap: 32px; } .rank .row { padding-block: 11px; } .rank.tight .row { padding-block: 4px; } .rank.wide { columns: 1; }
   .cols { grid-template-columns: 38px minmax(0, 1fr); } .ygrid span { border-image: linear-gradient(90deg, transparent 38px, var(--line) 38px) 1; }
   .found tbody tr { padding-left: 14px; } .found tbody td:first-child { padding-left: 0; }
-  .found td:first-child:has(.tick) { position: absolute; right: 0; } .found tr { position: relative; } .found td:empty { display: none; } .found td[data-l='']::before { display: none; } .found td[data-l=''] { grid-template-columns: auto; justify-content: start; } .detections .tools #q { flex: 1 0 100%; }
+  .found td:empty { display: none; } .found td[data-l='']::before { display: none; } .found td[data-l=''] { grid-template-columns: auto; justify-content: start; } .detections .tools #q { flex: 1 0 100%; }
   .detections.band { padding-top: 14px; } .detections h1 { display: flex; align-items: baseline; gap: 10px; } .detections h1 strong { font-size: 44px; }
   .detections .tools { gap: 8px; margin: 12px 0; } .detections .tools .segments { flex: 1 1 100%; } .detections #by, .detections #sort { flex: 1 1 0; min-width: 0; } .detections .tools .segments button { padding-inline: 6px; } .detections #auto { font-size: 14px; }
   .types { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scrollbar-width: none; margin-bottom: 8px; } .types button { flex: none; white-space: nowrap; }
   .stack thead { display: none; } .stack tr { display: grid; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .stack td { border: 0; padding: 2px 0; display: grid; grid-template-columns: 8em minmax(0, 1fr); overflow-wrap: anywhere; } .stack td::before { content: attr(data-l); color: var(--muted); } .stack td.empty { display: block; }
-  .stack.found tr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding-block: 10px; } .stack.found td { display: block; padding: 0; } .stack.found td::before { display: none; } .stack.found td:first-child:has(.tick) { position: absolute; top: 4px; right: 0; padding: 0; } .stack.found td.empty { padding: 12px 0; }
-  .found td:has(> .who) { flex: 1 0 100%; padding-right: 44px; } .found td:has(> .kinds), .found td[data-l='Qué buscaba'] { flex: 1 0 100%; } .found td[data-l='Qué buscaba']::before { display: inline !important; content: 'Buscaba '; } .found td[data-l='Última'] { color: var(--muted); font-size: 14px; } .found td:last-child:not(.empty) { margin-left: auto; } .found td:has(> .entries) { padding-right: 0; } .found td:last-child button, .found td:last-child .button { min-height: 44px; padding-block: 6px; }
-  .found td:has(> .kinds) { order: 1; } .found td[data-l='Qué buscaba'] { order: 2; font-size: 14px; } .found td:has(> .entries) { order: 3; } .found td[data-l='Última'] { order: 4; } .found td:last-child { order: 5; }
+  .stack.found tr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding-block: 10px; } .stack.found td { display: block; padding: 0; } .stack.found td::before { display: none; } .stack.found td:first-child:not(:has(.who)):not(.empty) { display: contents; } .choose + .icon { position: absolute; left: 14px; top: 11px; } .found tr:has(.choose:checked) td:has(> .who) { padding-left: 28px; } .stack.found td.empty { padding: 12px 0; }
+  .found td:has(> .who) { flex: 1 0 100%; } .found td:has(> .kinds), .found td[data-l='Qué buscaba'] { flex: 1 0 100%; } .found td[data-l='Qué buscaba']::before { display: inline !important; content: 'Buscaba '; } .found td[data-l='Última'] { color: var(--muted); font-size: 14px; } .found td:last-child:not(.empty) { margin-left: auto; } .found td:last-child button, .found td:last-child .button { min-height: 44px; padding-block: 6px; }
+  .found td:has(> .kinds) { order: 1; } .found td[data-l='Qué buscaba'] { order: 2; font-size: 14px; } .found td[data-l='Última'] { order: 4; } .found td:last-child { order: 5; }
   .facts { grid-template-columns: 1fr 1fr; }
   #heat:empty { min-height: 358px; } .heat:empty { min-height: 246px; } .heat-legend:empty { min-height: 75px; } #heat-text:empty, #t-from:empty { min-height: 50px; } #insight:empty { min-height: 48px; } #from:empty { min-height: 44px; }
   .lists.three { grid-template-columns: minmax(0, 1fr); } .heat { grid-template-columns: 18px repeat(24, minmax(0, 1fr)); gap: 2px; } .heat i { height: 30px; border-radius: 2px; } .heat .short { display: inline; } .heat .long { display: none; } .heat .rare { visibility: hidden; } .heat .hour { font-size: 12px; white-space: nowrap; }
@@ -419,9 +421,11 @@ form > .kept { margin-top: -12px; }
 .advice { font-weight: 550; } .new { box-shadow: inset 0 0 0 1.5px var(--link); } .sessions-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; } .sessions-head h2 { margin: 0; }
 .pick-more { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; } @media (max-width: 700px) { .rank + .unfold + .pick-more { margin-left: 12px; } }
 .extra .types { padding-inline: 0; }
-/* Para mirar y problema van rellenos: un solo círculo, que no pasa desapercibido. */
-.look .said-mark, .bad .said-mark { box-shadow: none; font: 650 24px/1 var(--font), system-ui, sans-serif; } .look .said-mark { background: var(--signal); color: var(--on-signal); } .bad .said-mark { background: var(--error); color: var(--sea); }
+/* La letra y su círculo, del mismo color y sin relleno, como la marca de «en calma». */
+.look .said-mark, .bad .said-mark { font: 650 22px/1 var(--font), system-ui, sans-serif; } .look .said-mark { color: var(--signal); }
 .finding .lead b { font-size: 20px; font-weight: 650; }
-/* «Guardado» se va solo; con el puntero o el foco encima, espera. */
+/* «Guardado» se va solo a los cuatro segundos; con el puntero o el foco encima, espera. */
 .kept { transition: opacity .3s; } .kept.gone { opacity: 0; }
 .state::before, .live::before { flex: none; }
+#bar #chosen { margin-bottom: 0; } @media (max-width: 700px) { #bar { flex-wrap: nowrap; gap: 4px; } #bar .plain { padding-inline: 8px; white-space: nowrap; } }
+.found td:last-child .plain { margin-inline: 0; } .found th:last-child { padding-right: 12px; }

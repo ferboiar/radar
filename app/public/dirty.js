@@ -5,7 +5,7 @@ import { el, icon, toastError } from './common.js';
 const known = new Map(); // formulario → { was, note }
 const state = (form) => JSON.stringify([...form.elements].filter((e) => e.matches('input, select, textarea')).map((e) => (/^(checkbox|radio)$/.test(e.type) ? e.checked : e.value)));
 
-const KEPT = 6000;
+const KEPT = 4000;
 const quick = new Map(); // lo que se guarda al tocarlo → { was, busy }
 
 export const isDirty = (form) => !!quick.get(form)?.busy || (known.has(form) && known.get(form).was !== state(form));
