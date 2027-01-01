@@ -1,11 +1,12 @@
 // Detecciones de CrowdSec: quién ha hecho qué, agrupado por IP u operador, para bloquear desde aquí.
 import { $, el, api, num, plural, ago, date, flag, country, swap, table, bulkDialog, blockButton, releaseButton, blockText, RULES, ruleName, entryTag } from './common.js';
 
-const DEFAULTS = { range: '24h', by: 'ip', sort: 'last', type: '', entry: '', q: '' };
+const SEGMENTS = ['range', 'show', 'by', 'sort'];
+const DEFAULTS = { range: '24h', show: 'free', by: 'ip', sort: 'last', type: '', entry: '', q: '' };
 function fromUrl() {
   const params = new URLSearchParams(location.search);
   const now = { ...DEFAULTS };
-  for (const k of ['range', 'by', 'sort']) if ([...$(`#${k}`).children].some((b) => b.dataset.v === params.get(k))) now[k] = params.get(k);
+  for (const k of SEGMENTS) if ([...$(`#${k}`).children].some((b) => b.dataset.v === params.get(k))) now[k] = params.get(k);
   for (const k of ['type', 'entry', 'q']) now[k] = (params.get(k) ?? '').slice(0, 120);
   $('#q').value = now.q;
   return now;
@@ -18,7 +19,10 @@ let seq = 0;
 const picked = new Set();
 
 function mark(step = false) {
-  for (const k of ['range', 'by', 'sort']) for (const b of $(`#${k}`).children) b.setAttribute('aria-pressed', b.dataset.v === state[k]);
+  for (const k of SEGMENTS) for (const b of $(`#${k}`).children) b.setAttribute('aria-pressed', b.dataset.v === state[k]);
+  const on = ['by', 'sort', 'type', 'entry'].filter((k) => state[k] !== DEFAULTS[k]).length;
+  $('#more-filters').textContent = on ? `Más filtros (${on})` : 'Más filtros';
+  $('#more-filters').classList.toggle('on', !!on);
   const q = new URLSearchParams(Object.entries(state).filter(([k, v]) => v !== DEFAULTS[k]));
   const url = `${location.pathname}${q.size ? `?${q}` : ''}`;
   // Cada filtro es un paso del historial, como en el mapa: «atrás» lo deshace.
@@ -35,9 +39,14 @@ window.addEventListener('popstate', () => {
   clearTimeout(typing);
   choose(fromUrl(), false);
 });
-for (const k of ['range', 'by', 'sort']) {
+const unfold = (open) => {
+  $('#extra').hidden = !open;
+  $('#more-filters').setAttribute('aria-expanded', open);
+};
+$('#more-filters').addEventListener('click', () => unfold($('#extra').hidden));
+for (const k of SEGMENTS) {
   $(`#${k}`).addEventListener('click', (e) => {
-    const v = e.target.dataset.v;
+    const v = e.target.closest('button')?.dataset.v;
     if (v && v !== state[k]) choose({ [k]: v });
   });
 }
@@ -77,6 +86,7 @@ const doors = (r) => (r.targets.length ? el('span', { class: 'path' }, r.targets
 const ports = (r) => (r.ports.length ? el('span', {}, r.ports.join(', '), r.portCount > r.ports.length && el('span', { class: 'muted' }, ` y ${num(r.portCount - r.ports.length)} más`)) : '–');
 const when = (r) => el('time', { datetime: r.last, title: date(r.last) }, ago(r.last));
 let entries = [];
+let mixed = false; // si han llegado por más de una entrada; si no, decirla en cada fila sobra
 const from = (r) => el('span', { class: 'entries' }, entries.filter((e) => r.entries.includes(e.id)).map(entryTag));
 const ipRow = (r) => [
   r.block ? '' : el('label', { class: 'tick' }, el('input', { type: 'checkbox', checked: picked.has(r.ip), 'data-key': `v${r.ip}`, 'aria-label': `Elegir ${r.ip}`, onchange: (e) => {
@@ -85,13 +95,13 @@ const ipRow = (r) => [
     paintBar();
   } })),
   el('span', { class: 'who' }, el('a', { href: `/ip?ip=${r.ip}`, 'data-key': r.ip }, r.ip), el('small', {}, r.cc && flag(r.cc), r.cc && ` ${country(r.cc)}. `, r.org ?? 'Operador desconocido'), r.block && el('small', { class: 'held' }, blockText(r.block, r.ip))),
-  from(r), what(r), doors(r), when(r),
-  r.block ? releaseButton(r.block, load) : blockButton(r, load, { class: null, 'aria-label': `Bloquear ${r.ip}` }),
+  mixed && from(r), what(r), doors(r), when(r),
+  r.block ? releaseButton(r.block, load, undefined, 'plain') : blockButton(r, load, { class: 'plain', 'aria-label': `Bloquear ${r.ip}` }),
 ];
 const orgRow = (r) => [
   el('span', { class: 'who' }, el('a', { href: `/detections?${new URLSearchParams({ range: state.range, q: `AS${r.asn}`, ...(state.entry && { entry: state.entry }) })}`, 'data-key': r.asn }, r.org ?? `AS${r.asn}`), el('small', {}, `AS${r.asn}, ${plural(r.ips, 'IP', 'IP')}`)),
-  from(r), what(r), doors(r), when(r),
-  r.block ? el('a', { class: 'button', href: '/blocks' }, 'Ver el bloqueo') : el('a', { class: 'button', href: `/blocks#operador=${r.asn}` }, 'Bloquear'),
+  mixed && from(r), what(r), doors(r), when(r),
+  r.block ? el('a', { class: 'button plain', href: '/blocks' }, 'Ver el bloqueo') : el('a', { class: 'button plain', href: `/blocks#operador=${r.asn}` }, 'Bloquear'),
 ];
 
 async function load() {
@@ -102,13 +112,21 @@ async function load() {
     const text = d.error ? `CrowdSec no responde, puede faltar lo más reciente. ${d.error}` : '';
     $('#warning').hidden = !text;
     $('#warning').textContent = text;
-    $('#count').textContent = num(d.n);
-    $('#count-label').textContent = d.n === 1 ? 'detección' : 'detecciones';
-    $('#lead').textContent = d.n ? `De ${plural(d.ips, 'IP', 'IP')} y ${plural(d.orgs, 'operador', 'operadores')}, ${PERIOD[state.range]}.` : `Nada ${PERIOD[state.range]}.`;
-    swap($('#auto'), d.auto ? 'CrowdSec detecta y Radar bloquea a quien insiste. ' : 'CrowdSec solo avisa: nada de esto se bloquea por sí solo. ', el('a', { href: '/settings#bloqueo' }, d.auto ? 'Ajustar el bloqueo automático' : 'Activar el bloqueo automático'));
+    const { free, held } = d.split;
+    const both = { n: free.n + held.n, ips: free.ips + held.ips };
+    for (const [k, v] of Object.entries({ free, held, all: both })) $(`#show [data-v=${k}] span`).textContent = num(v.ips);
+    const narrowed = state.q || state.type || state.entry;
+    $('#count').textContent = !both.n ? (narrowed ? 'Nada coincide con el filtro' : 'CrowdSec no ha detectado nada')
+      : state.show === 'held' ? `${plural(held.ips, 'IP detectada ya está bloqueada', 'IP detectadas ya están bloqueadas')}`
+        : state.show === 'all' ? plural(both.n, 'detección', 'detecciones')
+          : free.ips ? `${plural(free.ips, 'IP detectada sigue sin bloquear', 'IP detectadas siguen sin bloquear')}` : 'Todo lo detectado está bloqueado';
     entries = d.entries;
+    const through = entries.filter((e) => d.rows.some((r) => r.entries.includes(e.id)));
+    mixed = through.length > 1;
+    $('#lead').textContent = both.n ? `${state.show === 'all' ? 'De' : `${plural(both.n, 'detección', 'detecciones')} de`} ${plural(both.ips, 'IP', 'IP')}, ${PERIOD[state.range]}${through.length === 1 && entries.length > 1 ? `. ${d.rows.length > 1 ? 'Todas han llegado' : 'Ha llegado'} por ${through[0].name}` : ''}.` : `Nada ${PERIOD[state.range]}.`;
+    swap($('#auto'), d.auto ? 'CrowdSec detecta y Radar bloquea a quien insiste. ' : 'CrowdSec solo avisa: nada de esto se bloquea por sí solo. ', el('a', { href: '/settings#bloqueo' }, d.auto ? 'Ajustar el bloqueo automático' : 'Activar el bloqueo automático'));
     const pick = (id, kids, n) => el('button', { type: 'button', 'data-key': `e${id}`, 'aria-pressed': state.entry === id ? 'true' : 'false', onclick: () => choose({ entry: id, type: '' }) }, kids, el('span', {}, num(n)));
-    $('#entries').hidden = entries.length < 2;
+    $('#entries-row').hidden = entries.length < 2;
     swap($('#entries'), pick('', 'Todas las entradas', entries.reduce((s, e) => s + e.n, 0)), entries.map((e) => pick(e.id, entryTag(e), e.n)));
     // Un bloqueo solo corta donde Radar puede aplicarlo.
     const open = entries.filter((e) => !e.guard && d.rows.some((r) => r.entries.includes(e.id)));
@@ -120,10 +138,12 @@ async function load() {
     $('#about').hidden = !RULES[state.type];
     $('#about').textContent = RULES[state.type]?.[1] ?? '';
     // Lo elegido que ya no se ve, o que ya está bloqueado, no se bloquea a ciegas.
-    const free = new Set(d.rows.filter((r) => !r.block).map((r) => r.ip));
-    for (const ip of picked) if (!free.has(ip)) picked.delete(ip);
+    const loose = new Set(d.rows.filter((r) => !r.block).map((r) => r.ip));
+    for (const ip of picked) if (!loose.has(ip)) picked.delete(ip);
     const org = state.by === 'asn';
-    table($('#list'), org ? ['Operador', 'Entrada', 'Qué ha hecho', 'Qué buscaba', 'Última', ''] : ['', 'IP', 'Entrada', 'Qué ha hecho', 'Qué buscaba', 'Última', ''], d.rows.map(org ? orgRow : ipRow), state.q || state.type || state.entry ? 'Nada coincide con el filtro.' : 'CrowdSec no ha detectado nada en este periodo.');
+    const head = [...(org ? ['Operador'] : ['', 'IP']), mixed && 'Entrada', 'Qué ha hecho', 'Qué buscaba', 'Última', ''].filter((x) => x !== false);
+    table($('#list'), head, d.rows.map((r) => (org ? orgRow : ipRow)(r).filter((x) => x !== false)),
+      both.n && state.show === 'free' ? 'No queda nada por decidir: todas las IP detectadas están bloqueadas.' : both.n && state.show === 'held' ? 'Ninguna de las IP detectadas está bloqueada.' : narrowed ? 'Nada coincide con el filtro.' : 'CrowdSec no ha detectado nada en este periodo.');
     $('#more').hidden = !d.more || limit >= 500;
     paintBar();
   } catch (e) {
@@ -133,6 +153,7 @@ async function load() {
   }
 }
 mark();
+unfold(['by', 'sort', 'type', 'entry'].some((k) => state[k] !== DEFAULTS[k]));
 load();
 // Mientras se elige o se escribe no se mueve la lista.
 setInterval(() => !document.hidden && !picked.size && !document.querySelector('dialog[open]') && load(), 60e3);

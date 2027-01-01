@@ -521,10 +521,10 @@ export const unblockButton = (value, done, props = {}) => el('button', {
 }, 'Desbloquear');
 // La IP que cae por su país u operador no se desbloquea sola: se quita el bloqueo entero, en Bloqueos.
 // Si cae por su red, se avisa de que se libera la red entera.
-export function releaseButton(b, done, shown) {
-  if (b.zone) return el('a', { class: 'button', href: b.zone === 'list' ? '/blocks#listas' : '/blocks' }, b.zone === 'list' ? 'Ver las listas' : 'Ver el bloqueo');
-  if (!b.value.includes('/') || b.value === shown) return unblockButton(b.value, done, { class: 'primary' });
-  return el('button', { type: 'button', class: 'primary', onclick: async () => {
+export function releaseButton(b, done, shown, look = 'primary') {
+  if (b.zone) return el('a', { class: `button ${look === 'plain' ? look : ''}`, href: b.zone === 'list' ? '/blocks#listas' : '/blocks' }, b.zone === 'list' ? 'Ver las listas' : 'Ver el bloqueo');
+  if (!b.value.includes('/') || b.value === shown) return unblockButton(b.value, done, { class: look });
+  return el('button', { type: 'button', class: look, onclick: async () => {
     const many = 2 ** (32 - b.value.split('/')[1]);
     if (await confirmSheet(`¿Desbloquear la red ${b.value}?`, `${shown ? 'Esta red no tiene un bloqueo propio: está dentro de otra mayor' : 'Esta IP no tiene un bloqueo propio: está bloqueada con toda su red'}. Volverán a poder entrar sus ${num(many)} direcciones.`, 'Desbloquear la red')) await unblock(b.value, done);
   } }, 'Desbloquear su red');

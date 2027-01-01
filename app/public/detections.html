@@ -19,7 +19,7 @@
 </header>
 <p id="warning" class="warning" role="alert" hidden></p>
 <main class="band detections">
-  <h1><strong id="count">–</strong> <span id="count-label">detecciones</span></h1>
+  <h1 class="said" id="count">Detecciones</h1>
   <p id="lead" class="lead" role="status"></p>
   <p id="auto" class="muted"></p>
   <div class="tools">
@@ -29,19 +29,27 @@
       <button type="button" data-v="30d">30 días</button>
       <button type="button" data-v="all">Todo</button>
     </div>
-    <div id="by" class="segments" role="group" aria-label="Agrupar">
-      <button type="button" data-v="ip">Por IP</button>
-      <button type="button" data-v="asn">Por operador</button>
-    </div>
-    <div id="sort" class="segments" role="group" aria-label="Orden">
-      <button type="button" data-v="last">Recientes</button>
-      <button type="button" data-v="n">Repetidas</button>
+    <div id="show" class="segments" role="group" aria-label="Estado">
+      <button type="button" data-v="free">Sin bloquear <span></span></button>
+      <button type="button" data-v="held">Bloqueadas <span></span></button>
+      <button type="button" data-v="all">Todas <span></span></button>
     </div>
     <input id="q" type="search" placeholder="Filtrar por IP u operador" aria-label="Filtrar por IP u operador" autocomplete="off" maxlength="60">
+    <button type="button" id="more-filters" aria-expanded="false" aria-controls="extra">Más filtros</button>
   </div>
-  <div id="entries" class="types" role="group" aria-label="Entrada" hidden></div>
-  <div id="types" class="types" role="group" aria-label="Tipo de detección"></div>
-  <p id="about" class="muted" hidden></p>
+  <div id="extra" class="extra" hidden>
+    <div><span>Agrupar</span><div id="by" class="segments" role="group" aria-label="Agrupar">
+      <button type="button" data-v="ip">Por IP</button>
+      <button type="button" data-v="asn">Por operador</button>
+    </div></div>
+    <div><span>Orden</span><div id="sort" class="segments" role="group" aria-label="Orden">
+      <button type="button" data-v="last">Recientes</button>
+      <button type="button" data-v="n">Repetidas</button>
+    </div></div>
+    <div id="entries-row"><span>Entrada</span><div id="entries" class="types" role="group" aria-label="Entrada"></div></div>
+    <div><span>Qué ha hecho</span><div id="types" class="types" role="group" aria-label="Tipo de detección"></div></div>
+    <p id="about" class="muted" hidden></p>
+  </div>
   <p id="unguarded" class="note" hidden></p>
   <div class="scroll"><table id="list" class="stack found"></table></div>
   <div class="actions"><button type="button" id="more" hidden>Ver más</button></div>

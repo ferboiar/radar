@@ -515,10 +515,10 @@ app.get('/api/detections', h(async (req, res) => {
   const one = (v, options) => (options.includes(v) ? v : options[0]);
   const s = (v, max) => String(typeof v === 'string' ? v : '').trim().slice(0, max);
   const by = one(req.query.by, ['ip', 'asn']);
-  const [d, b, zoned, listed, block, errors] = await Promise.all([
-    detections({ by, range: one(req.query.range, ['24h', '7d', '30d', 'all']), sort: one(req.query.sort, ['last', 'n']), scenario: s(req.query.type, 120), entry: s(req.query.entry, 16), q: s(req.query.q, 60), limit: Math.min(500, Math.max(1, Math.trunc(+req.query.limit) || 50)) }),
-    blocks(), zones.active(), lists.cutting(), read('auto'), jobs.jobErrors(),
-  ]);
+  const [b, zoned, listed, block, errors] = await Promise.all([blocks(), zones.active(), lists.cutting(), read('auto'), jobs.jobErrors()]);
+  const d = await detections({
+    show: one(req.query.show, ['free', 'held', 'all']), held: (ip) => blockFor(ip, b.list, zoned, listed), by, range: one(req.query.range, ['24h', '7d', '30d', 'all']), sort: one(req.query.sort, ['last', 'n']), scenario: s(req.query.type, 120), entry: s(req.query.entry, 16), q: s(req.query.q, 60), limit: Math.min(500, Math.max(1, Math.trunc(+req.query.limit) || 50)),
+  });
   for (const r of d.rows) r.block = by === 'ip' ? blockFor(r.ip, b.list, zoned, listed) : zoned.some((z) => z.kind === 'asn' && z.key === String(r.asn));
   res.json({ ...d, auto: block.on, error: errors.detections?.message ?? null });
 }));

@@ -60,7 +60,8 @@ export async function sources() {
   return { main: entryOf(MAIN, entries).id, sources: rows.map((r) => ({ ...r, entry: entryOf(r.source, entries).id })) };
 }
 
-export async function detections({ range, scenario, entry, by, sort, q, limit }) {
+// show: 'free' solo las IP que aún pueden entrar, 'held' solo las bloqueadas. held dice si una IP lo está.
+export async function detections({ range, scenario, entry, by, sort, q, limit, show = 'all', held = () => false }) {
   const entries = (await read('entries')).list;
   const args = [];
   const add = (v) => `$${args.push(v)}`;
@@ -72,6 +73,18 @@ export async function detections({ range, scenario, entry, by, sort, q, limit })
     cond.push(`(host(d.ip) like ${add(`${like}%`)} or coalesce(i.org,d.org) ilike ${add(`%${like}%`)})`);
   }
   const from = (list) => `from detections d left join ips i using (ip) ${list.length ? `where ${list.join(' and ')}` : ''}`;
+  // Se cuentan con los demás filtros puestos, para saber qué hay al otro lado de cada opción.
+  const { rows: each } = await pool.query(`select host(d.ip) ip, d.source, d.scenario, count(*)::int n ${from(cond)} group by 1,2,3`, [...args]);
+  const state = new Map();
+  for (const { ip } of each) if (!state.has(ip)) state.set(ip, !!held(ip));
+  const split = { free: { n: 0, ips: new Set() }, held: { n: 0, ips: new Set() } };
+  for (const r of each) {
+    if ((entry && entryOf(r.source, entries).id !== entry) || (scenario && r.scenario !== scenario)) continue;
+    const s = split[state.get(r.ip) ? 'held' : 'free'];
+    s.n += r.n;
+    s.ips.add(r.ip);
+  }
+  if (show !== 'all') cond.push(`d.ip = any(${add([...state].filter(([, h]) => h === (show === 'held')).map(([ip]) => ip))}::inet[])`);
   const bySource = (await pool.query(`select d.source, count(*)::int n ${from(cond)} group by 1`, [...args])).rows;
   const count = new Map();
   for (const r of bySource) count.set(entryOf(r.source, entries).id, (count.get(entryOf(r.source, entries).id) ?? 0) + r.n);
@@ -87,7 +100,7 @@ export async function detections({ range, scenario, entry, by, sort, q, limit })
      ${from(cond)} group by ${group} order by ${sort === 'n' ? 'n desc, last desc' : 'last desc'} limit ${add(limit + 1)}`, args);
   const [t, c, r] = await Promise.all([types, total, rows]);
   return {
-    ...c.rows[0], entries: [...entries, UNKNOWN].map((e) => ({ ...e, n: count.get(e.id) ?? 0 })).filter((e) => e.n || e.id !== UNKNOWN.id), types: t.rows, more: r.rows.length > limit,
+    ...c.rows[0], split: { free: { n: split.free.n, ips: split.free.ips.size }, held: { n: split.held.n, ips: split.held.ips.size } }, entries: [...entries, UNKNOWN].map((e) => ({ ...e, n: count.get(e.id) ?? 0 })).filter((e) => e.n || e.id !== UNKNOWN.id), types: t.rows, more: r.rows.length > limit,
     rows: r.rows.slice(0, limit).map(({ scenarios, ports: p, targets, sources: from, ...x }) => {
       const urls = tally(targets.flat());
       const all = tally(p.flat());

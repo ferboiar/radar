@@ -266,7 +266,7 @@ assert.ok(Math.abs(geo.json[0].lat - 40.417) < 0.01 && Math.abs(geo.json[0].lon 
 ok('buscar una dirección', `${geo.json.length} resultados (${geo.ms} ms)`);
 assert.equal((await call('GET', '/api/ip/10.0.5.5/intel')).status, 400);
 assert.equal((await call('GET', '/api/ip/203.0.113.200/full')).status, 200);
-for (const q of ['', '?by=asn&range=all&sort=n', '?type=radar/escaneo-lento&range=7d', '?q=%25_%27', '?entry=router&range=all', '?entry=-', '?limit=x&by=zzz']) {
+for (const q of ['', '?show=held&by=asn', '?show=free&range=all&type=radar/escaneo-lento', '?by=asn&range=all&sort=n', '?type=radar/escaneo-lento&range=7d', '?q=%25_%27', '?entry=router&range=all', '?entry=-', '?limit=x&by=zzz']) {
   const r = await call('GET', `/api/detections${q}`);
   assert.equal(r.status, 200, r.text);
   assert.ok(r.json.n >= 0 && Array.isArray(r.json.rows) && !r.json.error, r.json.error);
