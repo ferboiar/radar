@@ -6,7 +6,7 @@ import { parseCoords } from './coords.js';
 import { CHANGELOG } from './changelog.js';
 import { entriesPanel, wire } from './entries-panel.js';
 import { gatePanel } from './gate-panel.js';
-import { watch, saved, review, isDirty } from './dirty.js';
+import { watch, instant, saved, review, isDirty } from './dirty.js';
 import { logsState, routerState, filterState, copiesState } from './states.js';
 import { helpButton } from './help.js';
 import { detectionPanel, keepPanel } from './tune-panel.js';
@@ -394,10 +394,10 @@ $('#n-silent').append(choices('minutes', 'Esperar antes de avisar', [['15', '15 
 $('#n-lists').append(choices('days', 'Avisar cuando pasen', [['3', '3 días'], ['7', '1 semana'], ['30', '1 mes']], String(S.alerts.lists.days)));
 $('#n-peak').append(choices('factor', 'Avisar a partir de', [['3', '3 veces lo normal'], ['5', '5 veces'], ['10', '10 veces']], String(S.alerts.peak.factor)));
 for (const n of ['silent', 'peak', 'exposure', 'lists', 'backup', 'version', 'weekly']) alerts.elements[n].checked = S.alerts[n].on;
-onSubmit('#alerts-form', async (f) => {
+instant(alerts, async () => {
+  const f = new FormData(alerts);
   if (f.has('silent') && !f.getAll('watch').length) throw new Error('Elige al menos una entrada que vigilar, o apaga ese aviso.');
   S.alerts = await put('alerts', { silent: { on: f.has('silent'), minutes: +f.get('minutes'), entries: f.getAll('watch') }, peak: { on: f.has('peak'), factor: +f.get('factor') }, weekly: { on: f.has('weekly') }, exposure: { on: f.has('exposure') }, lists: { on: f.has('lists'), days: +f.get('days') }, version: { on: f.has('version') }, backup: { on: f.has('backup') } });
-  toast('Guardado.');
 });
 let tg = null;
 async function telegram() {
@@ -405,7 +405,14 @@ async function telegram() {
   $('#telegram').textContent = tg.ok ? `Conectado. Los avisos llegan a ${tg.chat} desde ${tg.bot}.` : tg.none ? tg.error : `Sin conexión. ${tg.error}`;
   $('#telegram').className = tg.ok || tg.none ? '' : 'error';
   $('#test').disabled = !tg.ok;
+  $('#alerts-mute').hidden = tg.ok;
+  $('#alerts-mute-text').textContent = tg.none ? 'Estos avisos aún no llegan a ningún sitio: falta conectar Telegram.' : 'Estos avisos no están llegando: Telegram no responde.';
 }
+$('#alerts-mute-go').addEventListener('click', () => {
+  $('#tg-setup').open = true;
+  $('#tg-setup summary').scrollIntoView({ block: 'center' });
+  bot.elements.token.focus({ preventScroll: true });
+});
 $('#test').addEventListener('click', async () => {
   $('#test').disabled = true;
   try {
@@ -1114,6 +1121,6 @@ async function health() {
 $('#refresh').addEventListener('click', health);
 onOpen.estado = health;
 
-for (const f of ['theme', 'place', 'finder', 'ports', 'system', 'alerts', 'auto', 'data', 'gate', 'tg', 'source', 'db', 'lapi', 'console', 'entry', 'guard', 'tune', 'keep', 'logs', 'geo', 'version', 'feed', 'backup']) watch($(`#${f}-form`));
+for (const f of ['theme', 'place', 'finder', 'ports', 'system', 'auto', 'data', 'gate', 'tg', 'source', 'db', 'lapi', 'console', 'entry', 'tune', 'keep', 'logs', 'feed', 'backup']) watch($(`#${f}-form`));
 
 open(location.hash.slice(1));

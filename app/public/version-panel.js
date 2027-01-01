@@ -1,6 +1,6 @@
 // Sistema, General: la versión de Radar, buscar otra y actualizar.
 import { $, el, api, ago, swap, toast, toastError } from './common.js';
-import { saved, isDirty } from './dirty.js';
+import { instant, saved, isDirty } from './dirty.js';
 import { WHY, banner, notes, start, after } from './update.js';
 
 const form = $('#version-form');
@@ -37,17 +37,7 @@ button.addEventListener('click', async () => {
   button.disabled = false;
   button.textContent = 'Comprobar ahora';
 });
-form.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const auto = form.elements.auto.checked;
-  try {
-    await api('/settings/update', { method: 'PUT', body: { auto } });
-    saved(form);
-    toast(auto ? 'Radar mirará cada día si hay una versión nueva.' : 'Radar ya no busca versiones nuevas.');
-  } catch (err) {
-    toastError(err);
-  }
-});
+instant(form, () => api('/settings/update', { method: 'PUT', body: { auto: form.elements.auto.checked } }));
 export const versionPanel = async () => {
   try {
     paint(await api('/update'));

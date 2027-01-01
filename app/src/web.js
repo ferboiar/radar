@@ -812,8 +812,6 @@ app.get('/api/settings', h(async (req, res) => {
 app.put('/api/settings/:section', h(async (req, res) => {
   const { section } = req.params;
   if (!isSection(section) || ['allow', 'containers', 'lists', 'backup'].includes(section)) return res.status(404).json({ error: 'No existe.' });
-  if (section === 'alerts' && !telegram.configured() && [req.body?.silent, req.body?.peak, req.body?.weekly].some((x) => x?.on))
-    return res.status(400).json({ error: 'Telegram no está configurado: los avisos no llegarían.' });
   if (section === 'place' && [req.body, ...Object.values(req.body?.own ?? {})].some((p) => p?.lat != null && !valid(p.lat, p.lon))) return res.status(400).json({ error: 'Las coordenadas no son válidas.' });
   if (section === 'system') {
     const { zone, console: c, hosts: names } = req.body ?? {};

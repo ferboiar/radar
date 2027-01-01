@@ -3,7 +3,7 @@ import { $, el, api, num, plural, ago, swap, choices, toast, toastError, confirm
 import { SOFTWARE, KINDS, COLORS, UNKNOWN, ICONS, FORMS, defaultIcon, ipOf, newId } from './entries.js';
 import { iconSelect } from './iconselect.js';
 import { logsState, routerState, filterState } from './states.js';
-import { saved, isDirty } from './dirty.js';
+import { instant, saved, isDirty } from './dirty.js';
 import { logsPanel, mountSteps } from './tune-panel.js';
 
 let D = null; // entradas, registros y estado
@@ -210,18 +210,12 @@ form.addEventListener('submit', async (ev) => {
     go.disabled = false;
   }
 });
-guard.addEventListener('submit', async (ev) => {
-  ev.preventDefault();
+instant(guard, async () => {
   const on = guard.elements.guard.checked;
-  try {
-    if (on && !blocksOf(now)[0] && !(await confirmSheet(`¿Usar ${now.name} en el bloqueo automático?`, 'Ahora mismo no consta que algo corte ahí. Radar bloquearía a quien ataque por esa entrada, pero podría seguir entrando por ella.', 'Usarla igualmente'))) return;
-    await save(D.entries.map((x) => (x.id === now.id ? { ...x, guard: on } : x)), on ? `Las detecciones de ${now.name} cuentan para el bloqueo automático.` : `Las detecciones de ${now.name} ya no bloquean a nadie de forma automática.`);
-    now = D.entries.find((e) => e.id === now.id) ?? now;
-    saved(guard);
-    paintPage();
-  } catch (err) {
-    toastError(err);
-  }
+  if (on && !blocksOf(now)[0] && !(await confirmSheet(`¿Usar ${now.name} en el bloqueo automático?`, 'Ahora mismo no consta que algo corte ahí. Radar bloquearía a quien ataque por esa entrada, pero podría seguir entrando por ella.', 'Usarla igualmente'))) return false;
+  await save(D.entries.map((x) => (x.id === now.id ? { ...x, guard: on } : x)), on ? `Las detecciones de ${now.name} cuentan para el bloqueo automático.` : `Las detecciones de ${now.name} ya no bloquean a nadie de forma automática.`);
+  now = D.entries.find((e) => e.id === now.id) ?? now;
+  paintPage();
 });
 
 async function load() {

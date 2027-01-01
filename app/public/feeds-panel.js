@@ -1,6 +1,6 @@
 // Protección, Listas: de dónde se descarga cada lista pública, para cambiarla si deja de funcionar y para añadir otras.
 import { $, el, api, plural, ago, swap, toast, toastError, sheet, confirmSheet, iconButton } from './common.js';
-import { saved } from './dirty.js';
+import { instant, saved } from './dirty.js';
 
 const form = $('#feed-form');
 const auto = $('#feeds-auto');
@@ -43,6 +43,7 @@ function paint() {
   swap($('#feeds'), V.lists.map(row));
   $('#feeds-sum').textContent = summary();
   auto.checked = V.auto;
+  saved(auto.parentElement);
   $('#feeds-update').disabled = !V.lists.some((l) => l.on) || V.lists.some((l) => l.busy);
   $('#feeds-gone').hidden = !V.gone.length;
   swap($('#feeds-gone'), ['Has quitado ', V.gone.join(', '), '. ', el('button', { type: 'button', class: 'as-link', onclick: () => call('/lists/recover', 'POST', {}, 'Recuperadas. Están apagadas.') }, V.gone.length === 1 ? 'Recuperarla' : 'Recuperarlas')]);
@@ -67,7 +68,7 @@ async function call(path, method, body, text) {
     return null;
   }
 }
-auto.addEventListener('change', () => call('/lists/sources', 'PUT', { auto: auto.checked }, auto.checked ? 'Se actualizarán solas.' : 'Ya no se actualizan solas. Acuérdate de hacerlo tú.'));
+instant(auto.parentElement, async () => (await call('/lists/sources', 'PUT', { auto: auto.checked })) ?? false);
 async function update(l) {
   const r = await call('/lists/update', 'POST', l ? { id: l.id } : {});
   if (r && !r.started) toast('Ya están al día: se descargaron hace menos de 10 minutos.');

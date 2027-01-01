@@ -136,11 +136,27 @@
   <section id="panel-proteccion" role="tabpanel" aria-labelledby="tab-proteccion" hidden>
   <div class="segments sub" role="tablist" aria-label="Apartados de protección">
     <button type="button" role="tab" id="tab-bloqueo" aria-controls="panel-bloqueo">Bloqueo automático</button>
+    <button type="button" role="tab" id="tab-nunca" aria-controls="panel-nunca">Nunca bloquear</button>
     <button type="button" role="tab" id="tab-listas" aria-controls="panel-listas">Listas</button>
     <button type="button" role="tab" id="tab-deteccion" aria-controls="panel-deteccion">Detección</button>
     <button type="button" role="tab" id="tab-avisos" aria-controls="panel-avisos">Avisos</button>
     <button type="button" role="tab" id="tab-reputacion" aria-controls="panel-reputacion">Reputación</button>
   </div>
+  <section id="panel-nunca" role="tabpanel" aria-labelledby="tab-nunca" tabindex="0" hidden>
+    <div class="duo"><div>
+        <h2>Nunca bloquear</h2>
+        <form id="allow-form">
+          <div class="two">
+            <label class="field">IP o rango<input name="value" autocomplete="off" autocapitalize="off" aria-describedby="allow-help allow-error" required></label>
+            <label class="field">Nota (opcional)<input name="note" autocomplete="off" maxlength="60" placeholder="Trabajo"></label>
+          </div>
+          <small id="allow-help">Vale para los bloqueos automáticos y los manuales, en todas las entradas. Tus IP públicas se detectan solas y se siguen cuando cambian.</small>
+          <p id="allow-error" class="error" role="alert"></p>
+          <button>Añadir</button>
+        </form>
+        <ul id="allow" class="items"></ul>
+    </div></div>
+  </section>
   <section id="panel-listas" role="tabpanel" aria-labelledby="tab-listas" tabindex="0" hidden>
     <p class="intro">De dónde se descarga cada lista pública de IP que atacan. Se activan, y se elige dónde bloquean, en <a href="/blocks#listas">Bloqueos</a>.</p>
     <div class="duo">
@@ -177,6 +193,7 @@
     <div class="duo">
       <form id="alerts-form">
         <h2>Cuándo avisar</h2>
+        <p id="alerts-mute" class="heads-up" hidden><span id="alerts-mute-text"></span> <button type="button" class="plain" id="alerts-mute-go">Conectar Telegram</button></p>
         <div class="notice" id="n-silent"><label class="switch"><input type="checkbox" role="switch" name="silent"><span>Una entrada deja de dar señales</span><small>También avisa cuando vuelve.</small></label><div id="silent-entries"></div></div>
         <div class="notice" id="n-peak"><label class="switch"><input type="checkbox" role="switch" name="peak"><span>Hay un pico de intentos</span><small>Compara los últimos 10 minutos con la media del último día. Cada entrada se vigila por separado y el aviso dice cuál es. Como mucho, uno cada 3 horas por entrada.</small></label></div>
         <div class="notice"><label class="switch"><input type="checkbox" role="switch" name="exposure"><span>Se abre un puerto nuevo</span><small id="exposure-help"></small></label></div>
@@ -184,7 +201,6 @@
         <div class="notice"><label class="switch"><input type="checkbox" role="switch" name="backup"><span>Una copia de seguridad falla</span><small>Después de tres intentos, con el motivo.</small></label></div>
         <div class="notice"><label class="switch"><input type="checkbox" role="switch" name="version"><span>Hay una versión nueva de Radar</span><small>Una sola vez por versión. Se actualiza desde Radar, no desde Telegram.</small></label></div>
         <div class="notice"><label class="switch"><input type="checkbox" role="switch" name="weekly"><span>Resumen semanal</span><small>Los lunes a las 9:00, con un apartado por entrada.</small></label></div>
-        <button class="primary">Guardar</button>
       </form>
       <div>
         <h2>Telegram</h2>
@@ -255,19 +271,6 @@
         <p id="auto-preview" class="muted" role="status"></p>
         <button class="primary">Guardar</button>
       </form>
-      <div>
-        <h2>Nunca bloquear</h2>
-        <form id="allow-form">
-          <div class="two">
-            <label class="field">IP o rango<input name="value" autocomplete="off" autocapitalize="off" aria-describedby="allow-help allow-error" required></label>
-            <label class="field">Nota (opcional)<input name="note" autocomplete="off" maxlength="60" placeholder="Trabajo"></label>
-          </div>
-          <small id="allow-help">Vale para los bloqueos automáticos y los manuales, en todas las entradas. Tus IP públicas se detectan solas y se siguen cuando cambian.</small>
-          <p id="allow-error" class="error" role="alert"></p>
-          <button>Añadir</button>
-        </form>
-        <ul id="allow" class="items"></ul>
-      </div>
     </div>
   </section>
 
@@ -294,7 +297,6 @@
         <p id="version-error" class="error" role="alert"></p>
         <div class="actions"><button type="button" class="primary" id="version-go" hidden></button><button type="button" id="version-check">Comprobar ahora</button></div>
         <label class="switch"><input type="checkbox" role="switch" name="auto"><span>Buscar versiones nuevas cada día</span><small>Pregunta a GitHub, sin enviar nada tuyo. Nunca se actualiza sin que lo pidas.</small></label>
-        <button class="primary">Guardar</button>
       </form>
       <form id="system-form" novalidate>
         <h2>Zona horaria</h2>
@@ -314,7 +316,6 @@
         <p id="geo-error" class="error" role="alert"></p>
         <button type="button" id="geo-update">Actualizar ahora</button>
         <label class="switch"><input type="checkbox" role="switch" name="auto"><span>Actualizarla sola cada mes</span><small>Cuando salga la nueva. Son unos 65 MB, y no hay que reiniciar nada.</small></label>
-        <button class="primary">Guardar</button>
       </form>
     </div>
     </section>
@@ -532,7 +533,6 @@
         <form id="guard-form" class="guard">
           <ul class="items" id="guard-state"></ul>
           <label class="switch"><input type="checkbox" role="switch" name="guard"><span>Usarla en el bloqueo automático</span><small id="guard-help"></small></label>
-          <button class="primary">Guardar</button>
         </form>
     <div class="duo" id="guard-router" hidden>
       <form id="router-form" novalidate>

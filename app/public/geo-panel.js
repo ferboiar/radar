@@ -1,6 +1,6 @@
 // Sistema, General: la base que dice de qué país, ciudad y operador es cada IP.
 import { $, el, api, ago, num, swap, toast } from './common.js';
-import { saved, isDirty } from './dirty.js';
+import { instant, saved, isDirty } from './dirty.js';
 
 const form = $('#geo-form');
 const button = $('#geo-update');
@@ -59,15 +59,5 @@ button.addEventListener('click', async () => {
     $('#geo-error').textContent = e.message;
   }
 });
-form.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const auto = form.elements.auto.checked;
-  try {
-    await api('/settings/geo', { method: 'PUT', body: { auto } });
-    saved(form);
-    toast(auto ? 'Se actualizará sola cuando salga la de cada mes.' : 'Ya no se actualiza sola.');
-  } catch (err) {
-    $('#geo-error').textContent = err.message;
-  }
-});
+instant(form, () => api('/settings/geo', { method: 'PUT', body: { auto: form.elements.auto.checked } }));
 export const geoPanel = follow;
