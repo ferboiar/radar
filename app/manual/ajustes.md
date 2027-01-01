@@ -1,5 +1,10 @@
 Todo lo demás que se puede cambiar desde la web, y dónde está.
 ---
+## Cómo se guarda
+
+- Los **interruptores** que van solos, como los de los avisos, se guardan al tocarlos. Al lado sale «Guardado», con **Deshacer**, durante cuatro segundos. Después, para volver atrás, toca otra vez el interruptor.
+- Los **formularios**, con varios datos que van juntos, se guardan con su botón. Mientras no lo pulses, dice «Cambios sin guardar», y el navegador te avisa si vas a salir.
+
 ## Aspecto
 
 - **Tema**: cuatro temas, y los colores de cada uno a tu gusto. La vista previa cambia al momento, pero no se guarda hasta que pulsas Guardar.

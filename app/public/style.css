@@ -206,7 +206,7 @@ code { white-space: nowrap; } code, .log { font: 14px/1.5 ui-monospace, Consolas
 /* Una fila se elige pulsándola: solo se ve la marca. La casilla sigue ahí para el teclado y los lectores de pantalla. */
 .choose { position: absolute; width: 1px; height: 1px; min-height: 0; margin: 0; padding: 0; opacity: 0; } .choose + .icon { display: block; width: 20px; height: 20px; stroke-width: 3; color: var(--link); visibility: hidden; } .choose:checked + .icon { visibility: visible; }
 .found tr:has(.choose) { cursor: pointer; } @media (hover: hover) { .found tr:has(.choose):hover { background: var(--control); } } .found tr:has(.choose:focus-visible) { outline: 3px solid var(--link); outline-offset: -3px; }
-.found tbody td:first-child { padding-left: 16px; }
+.found tbody td:first-child { padding-left: 16px; } .found th:first-child:empty { width: 52px; }
 .recipe { width: 100%; } .recipe pre + p { margin-top: 16px; } .recipe pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Detecciones */

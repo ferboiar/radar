@@ -4,6 +4,8 @@ Está en **Ajustes, Protección, Avisos**.
 
 ![Los avisos y la conexión con Telegram](avisos.webp 1440x900)
 
+Cada aviso se guarda al tocar su interruptor. Hasta que conectes Telegram no llegan a ningún sitio, y la página te lo recuerda.
+
 ## Crear el bot
 
 1. En Telegram, abre [@BotFather](https://t.me/BotFather) y envía `/newbot`. Ponle un nombre y te dará un token.

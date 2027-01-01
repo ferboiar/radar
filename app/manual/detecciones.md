@@ -6,12 +6,18 @@ Un intento es alguien que prueba un puerto. Una **detección** es un comportamie
 
 ## Usar la lista
 
-- Cambia entre **Por IP** y **Por operador** para ver si muchas vienen del mismo sitio.
+La página se abre con las que siguen **Sin bloquear**, que son las que esperan una decisión tuya. Al lado están las **Bloqueadas** y **Todas**.
+
+- Para bloquear una, pulsa **Bloquear** en su fila. Para varias, pulsa cada fila: se marca y queda elegida. Abajo sale una barra con **Bloquear**. Si pulsas otra vez la fila, deja de estar elegida.
+- Si tienes varias entradas, la **marca de color** al principio de la fila es la entrada por la que llegó, con el color de su icono. Deja el ratón encima para ver su nombre. Si llegó por varias, la marca tiene varios colores.
 - Pulsa el nombre de un operador para ver solo las suyas. También puedes escribir su número en el buscador, como AS3352.
-- Ordena por **Recientes** o por **Repetidas**.
-- Pulsa un tipo de ataque para ver solo ese, con su explicación.
-- Si tienes varias entradas, elige una para ver solo lo suyo.
-- Marca varias y pulsa **Bloquear** en la barra de abajo.
+
+En **Más filtros**:
+
+- **Agrupar** por IP o por operador, para ver si muchas vienen del mismo sitio.
+- **Orden**: las más recientes o las que más se repiten.
+- **Entrada**, si tienes varias.
+- **Qué ha hecho**: un solo tipo de ataque, con su explicación.
 
 ## Las reglas propias de Radar
 

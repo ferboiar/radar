@@ -7,7 +7,7 @@
 
 Cualquier conexión recibe cada día cientos o miles de intentos de acceso. Tu router los rechaza sin decir nada. Radar los registra, averigua de dónde vienen y te deja bloquear a quien insista. Funciona en tu propio servidor, sin cuentas ni servicios de pago.
 
-![El mapa de Radar: 33.726 intentos de acceso de 92 países en 24 horas, con líneas desde cada origen](app/public/capturas/mapa.webp)
+![El mapa de Radar: 226 intentos han llegado a 2 puertos abiertos, de 25.753 recibidos desde 96 países en 24 horas, con líneas desde cada origen](app/public/capturas/mapa.webp)
 
 ## Qué hace
 
@@ -22,7 +22,7 @@ Todo se configura desde la web, sin editar ficheros.
 
 | Detecciones | Bloqueos |
 |---|---|
-| ![Lista de detecciones, con lo que ha hecho cada IP y un botón para bloquearla](app/public/capturas/detecciones.webp) | ![Bloqueos activos de IP, redes y operadores, y el formulario para añadir otro](app/public/capturas/bloqueos.webp) |
+| ![Las IP detectadas que siguen sin bloquear, con lo que ha hecho cada una y dos elegidas para bloquearlas a la vez](app/public/capturas/detecciones.webp) | ![Lo que está bloqueado, agrupado en listas públicas, operadores e IP, y el formulario para añadir otro bloqueo](app/public/capturas/bloqueos.webp) |
 
 | Análisis | Ficha de una IP |
 |---|---|

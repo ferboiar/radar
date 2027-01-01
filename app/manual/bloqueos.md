@@ -2,6 +2,8 @@ Cerrar la puerta a una IP, una red, un país o un operador, y volver a abrirla.
 ---
 ![Los bloqueos activos y el formulario para añadir uno](bloqueos.webp 1440x900)
 
+Los bloqueos están reunidos por tipo: países, operadores, listas públicas, e IP y redes. Pulsa un grupo para ver lo que tiene dentro. El buscador busca en todos a la vez.
+
 ## Qué se puede bloquear
 
 | Tipo | Hasta dónde llega |
@@ -31,9 +33,17 @@ Arriba de la página, Radar dice lo que **confirma** cada punto de entrada, no s
 
 Nada. No recibe un rechazo: sus conexiones se quedan esperando hasta que se cansan. Tampoco sabe que existe Radar.
 
+## Bloquear casi todos los países
+
+Si bloqueas casi todos, Bloqueos dice cuáles quedan abiertos en vez de enseñar una lista interminable. Con **Cambiar las excepciones** marcas los países que pueden entrar, y los demás siguen bloqueados. El tuyo no se puede quitar.
+
+Lo que bloquees una a una sigue sin entrar, sea de donde sea.
+
 ## Desbloquear
 
-En la lista, pulsa **Desbloquear**. Para varias a la vez, márcalas. Con el buscador encuentras también la red que contiene a una IP.
+Abre el grupo y pulsa **Desbloquear**. Para varias a la vez, márcalas. Con el buscador encuentras también la red que contiene a una IP.
+
+Al hacerlo sale un aviso con **Deshacer**: el bloqueo vuelve con su motivo y el tiempo que le quedaba. Si el aviso ya se ha ido, puedes volver a bloquear desde el historial.
 
 Una lista pública que bloquea cuenta como un solo bloqueo, tenga las redes que tenga. Si la desbloqueas, deja de bloquear en todas partes y sigue en observación.
 
@@ -95,7 +105,9 @@ En ese mismo apartado, escribe un nombre y su dirección. Radar la descarga en e
 
 ## Historial
 
-**Historial** guarda quién bloqueó qué, cuándo y por qué, incluido lo que hizo el bloqueo automático.
+**Historial** guarda quién bloqueó qué, cuándo y por qué, incluido lo que hizo el bloqueo automático. Está ordenado por días, y lo que se hizo a la vez ocupa una sola línea: púlsala para ver cada IP.
+
+En lo que se desbloqueó y sigue sin bloquear, **Volver a bloquear** te deja elegir otra vez cuánto dura.
 
 :::consejo Si te has bloqueado a ti
 Entra en Radar desde tu red local, que está en «Nunca bloquear», y desbloquea tu IP. Si no puedes abrir la web, hazlo en el servidor:

@@ -105,7 +105,9 @@ async function whole(id) {
 }
 test('actualizar: entera, con la versión que elige el proceso principal', async () => {
   assert.equal((await updater.look('radar')).can, true);
+  fake.update.pace = 250; // los pasos se miran cada poco: que ninguno dure menos que una mirada lenta
   const u = await whole('uno');
+  fake.update.pace = 40;
   assert.deepEqual([u.last.ok, u.last.v, u.last.from, u.last.more], [true, '99.1.0', VERSION, ['crowdsec']]);
   assert.deepEqual(u.steps, ['mirar', 'descargar', 'preparar', 'copiar', 'cambiar', 'comprobar']);
   assert.deepEqual(fake.calls, ['pull ghcr.io/ferboiar/radar:99.1.0', 'pull docker:sha256:625d943', 'create radar-actualizador', 'delete radar-actualizador', 'borrar docker@sha256:']);

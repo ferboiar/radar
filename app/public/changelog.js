@@ -1,5 +1,18 @@
 // Historial de versiones de «Acerca de», de la más nueva a la más antigua.
 export const CHANGELOG = [
+  { v: '1.0.0', date: '2027-01-01', title: 'Lo importante, primero', items: [
+    'Mapa: empieza diciendo si hay algo de lo que ocuparse, como intentos que han llegado a un puerto abierto o algo que ha dejado de funcionar.',
+    'Detecciones: se abre con las IP que siguen sin bloquear, y los filtros que se usan menos están en «Más filtros». Las filas se eligen pulsándolas, y una marca de color dice por qué entrada llegó cada una.',
+    'Bloqueos: reunidos en países, operadores, listas públicas e IP. Si bloqueas casi todos los países, dice cuáles quedan abiertos y deja cambiarlos de una vez.',
+    'Desbloquear se puede deshacer: el bloqueo vuelve con su motivo y el tiempo que le quedaba.',
+    'El historial de bloqueos junta por días lo que se hizo a la vez, y desde él se puede volver a bloquear.',
+    'Ajustes: los interruptores se guardan al tocarlos, con «Deshacer» a mano durante cuatro segundos. Los formularios avisan de lo que falta por guardar.',
+    'La página de cada IP empieza con un consejo: si conviene bloquearla y por qué.',
+    '«Nunca bloquear» está ahora en Protección, Bloqueos, junto al bloqueo automático.',
+    'Análisis: el mapa de calor usa cuatro tonos que se distinguen mejor, y los nombres largos no tapan las cifras.',
+    'En el móvil, botones más fáciles de pulsar, listas más cortas y títulos del mismo tamaño.',
+    'Arreglado: si no se podían cargar los datos, algunas páginas decían que no había nada.',
+  ] },
   { v: '0.34.0', date: '2026-12-31', title: 'Copias de seguridad', items: [
     'Ajustes, Sistema, Backup: copias de la configuración, los bloqueos y el historial, a mano o los días que elijas. Se guardan en la carpeta de Radar, en una carpeta compartida de la red, en WebDAV, OneDrive, Google Drive o Box.',
     'Pueden ir comprimidas y cifradas con contraseña. Se conservan las últimas, hasta cinco, y las que sobran se borran solas.',

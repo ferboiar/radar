@@ -30,7 +30,7 @@ body:
     attributes:
       label: Versión de Radar
       description: Está en Ajustes, Acerca de.
-      placeholder: 0.31.0
+      placeholder: 1.0.0
     validations:
       required: true
   - type: dropdown

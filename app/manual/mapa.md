@@ -2,6 +2,18 @@ La página principal: quién llama ahora, desde dónde y a qué puertas.
 ---
 ![La página principal](mapa.webp 1440x900)
 
+## Lo primero que dice
+
+Arriba, una frase resume si hay algo de lo que ocuparse:
+
+| Lo que ves | Qué significa |
+|---|---|
+| Un visto verde | Nada ha llegado a un puerto abierto, o tu router no acepta conexiones de Internet |
+| Una «i» roja | Han llegado intentos a un puerto abierto. No quiere decir que hayan entrado: ese servicio les ha contestado, y conviene que esté al día y bien protegido |
+| Una exclamación ámbar | Algo ha dejado de funcionar, y dice qué |
+
+Los intentos a un puerto abierto incluyen los tuyos cuando te conectas desde fuera, por ejemplo por VPN. «Sin recuento» quiere decir que el router acepta esas conexiones antes de anotarlas, así que Radar no las ve.
+
 ## Leer el mapa
 
 - Cada **punto** es una IP. Cuanto más grande, más intentos.
