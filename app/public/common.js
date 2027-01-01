@@ -43,6 +43,7 @@ export async function api(path, opts = {}) {
 // --- Textos ---
 const nf = new Intl.NumberFormat('es-ES', { useGrouping: 'always' });
 export const num = (n) => nf.format(n ?? 0);
+export const listed = new Intl.ListFormat('es'); // «Francia, Italia y Perú»
 export const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
 // Las horas se escriben en la zona elegida en Ajustes, la misma con la que se cuentan los días.
 let zone = {};
@@ -465,6 +466,40 @@ export function blockForm(ip, done, cancel, operator) {
   el('div', { class: 'actions' }, go, cancel && el('button', { type: 'button', class: 'plain', onclick: cancel }, 'Cancelar')));
   if (asn) form.addEventListener('change', (e) => e.target.name === 'value' && explain(e.target.value));
   return form;
+}
+// Varias IP de una vez. done recibe si se han bloqueado.
+export function bulkDialog(values, done) {
+  const title = `Bloquear ${plural(values.length, 'IP', 'IP')}`;
+  const msg = el('p', { class: 'error', role: 'alert' });
+  const go = el('button', { class: 'primary' }, 'Bloquear');
+  const d = sheet('modal', title, el('h2', {}, title), el('form', { class: 'block', onsubmit: async (e) => {
+    e.preventDefault();
+    go.disabled = true;
+    msg.textContent = '';
+    const f = new FormData(e.target);
+    try {
+      const r = await api('/blocks/bulk', { method: 'POST', body: { values, duration: f.get('duration'), reason: f.get('reason') } });
+      d.close();
+      const kept = r.skipped.length ? ` ${plural(r.skipped.length, 'está protegida y sigue igual', 'están protegidas y siguen igual')}.` : '';
+      toast(`${plural(r.done.length, 'IP bloqueada', 'IP bloqueadas')}. ${r.enforced ? 'El router las recogerá en unos segundos.' : 'El router no confirma que aplique los bloqueos.'}${kept}`, { action: 'Deshacer', run: async () => {
+        try {
+          await api('/blocks/bulk', { method: 'DELETE', body: { values: r.done } });
+          toast('Bloqueo deshecho.');
+        } catch (err) {
+          toastError(err);
+        }
+        done(false);
+      } });
+      await done(true);
+    } catch (err) {
+      msg.textContent = err.message;
+      go.disabled = false;
+    }
+  } },
+  choices('duration', 'Durante', DURATIONS, '24h'),
+  el('label', { class: 'field' }, 'Motivo (opcional)', el('input', { name: 'reason', maxlength: 200, autocomplete: 'off' })),
+  msg,
+  el('div', { class: 'actions' }, go, el('button', { type: 'button', class: 'plain', onclick: () => d.close() }, 'Cancelar'))));
 }
 export function blockDialog(ip, done, operator) {
   const d = sheet('modal', `Bloquear ${ip}`, el('h2', {}, `Bloquear ${ip}`));

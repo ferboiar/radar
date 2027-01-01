@@ -142,7 +142,7 @@ export function picker(kind, done, filter = '') {
       if (kind === 'cc') rows.sort((a, b) => b.n - a.n || name(a).localeCompare(name(b), 'es'));
       const free = new Set(rows.filter((r) => !r.blocked).map((r) => r.key));
       for (const k of picked) if (!free.has(k)) picked.delete(k);
-      if (free.has(choose)) picked.add(choose);
+      for (const k of (choose ?? '').split(',')) if (free.has(k)) picked.add(k);
       paint();
       if (choose) list.querySelector('input:checked:not(:disabled)')?.closest('li').scrollIntoView({ block: 'nearest' });
     } catch (e) {

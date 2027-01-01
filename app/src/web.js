@@ -562,8 +562,8 @@ app.post('/api/ip/:ip/note', h(async (req, res) => {
 }));
 
 // --- Bloqueos ---
-const log = (action, target, duration, reason) =>
-  pool.query('insert into audit(actor,action,target,duration,reason) values($1,$2,$3,$4,$5)', ['admin', action, target, duration ?? null, reason ?? null]);
+const log = (action, target, duration, reason, items) =>
+  pool.query('insert into audit(actor,action,target,duration,reason,items) values($1,$2,$3,$4,$5,$6)', ['admin', action, target, duration ?? null, reason ?? null, items ?? null]);
 
 const UNDONE = 'Desbloqueo deshecho';
 // Lo que hace falta para volver a poner un bloqueo como estaba.
@@ -572,12 +572,15 @@ const kept = (b) => ({ value: b.value, reason: b.reason, until: new Date(Date.no
 app.get('/api/blocks', h(async (_, res) => {
   const [b, zoned, listed, state, audit, door, { on }, { list }] = await Promise.all([
     blocks(true), zones.active(true), lists.cutting(), zones.applied(),
-    pool.query('select ts,actor,action,target,duration,reason from audit order by id desc limit 100'),
+    pool.query('select ts,actor,action,target,duration,reason,items from audit order by id desc limit 400'),
     gate.status(), read('gate'), read('entries'),
   ]);
-  const size = { cc: await zones.sizes('cc', zoned.filter((z) => z.kind === 'cc').map((z) => z.key)), asn: await zones.sizes('asn', zoned.filter((z) => z.kind === 'asn').map((z) => z.key)) };
+  const shut = new Set(zoned.filter((z) => z.kind === 'cc').map((z) => z.key));
+  const size = { cc: await zones.sizes('cc', null), asn: await zones.sizes('asn', zoned.filter((z) => z.kind === 'asn').map((z) => z.key)) };
+  // Con casi todos los países bloqueados, lo que interesa es cuáles no lo están.
+  const open = shut.size > size.cc.size / 2 ? [...size.cc.keys()].filter((k) => !shut.has(k)) : null;
   res.json({
-    zones: zoned.map(({ ranges, cut, ...z }) => ({ ...z, nets: size[z.kind].get(z.key)?.nets ?? 0, ips: size[z.kind].get(z.key)?.ips ?? 0 })), applied: state,
+    open, home: (await getState('home'))?.value.cc ?? null, zones: zoned.map(({ ranges, cut, ...z }) => ({ ...z, nets: size[z.kind].get(z.key)?.nets ?? 0, ips: size[z.kind].get(z.key)?.ips ?? 0 })), applied: state,
     lists: listed.map(({ id, name, entries, nets, at }) => ({ id, name, at, nets, cut: entries.map((e) => e.id), entries: entries.map((e) => e.name), main: entries.some((e) => e.id === mainEntry(list)?.id) })),
     door: door && { ...door, on, names: [gateEntry(list)?.name].filter(Boolean) },
     console: await consoleLink(), blocks: b.list, error: b.error, audit: audit.rows, ...(await enforcement()),
@@ -652,7 +655,7 @@ app.delete('/api/blocks/bulk', h(async (req, res) => {
 // --- Países y operadores enteros ---
 // Medio mundo de golpe es una sola decisión: una línea en el historial, no doscientas.
 async function logZones(action, list, duration, reason) {
-  if (list.length > 10) return log(action, `varios:${list.length} ${list[0].kind === 'cc' ? 'países' : 'operadores'}`, duration, reason);
+  if (list.length > 10) return log(action, `varios:${list.length} ${list[0].kind === 'cc' ? 'países' : 'operadores'}`, duration, reason, list.map((z) => z.key));
   for (const z of list) await log(action, zones.targetOf(z), duration, reason ?? z.name);
 }
 app.post('/api/zones', h(async (req, res) => {

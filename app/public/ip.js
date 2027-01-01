@@ -4,6 +4,7 @@ import {
 } from './common.js';
 import { worldMap, dotIcon } from './map.js';
 import { intel } from './intel.js';
+import { reasonText } from './history.js';
 import { helpButton } from './help.js';
 
 const ip = (new URLSearchParams(location.search).get('ip') ?? '').trim();
@@ -35,7 +36,7 @@ async function network() {
       el('section', { class: 'band never' },
         el('h1', {}, el('strong', {}, d.value)),
         el('p', { class: 'lead' }, `Red de ${num(d.size)} direcciones. `, d.ips ? `Han llamado a tu router ${plural(d.ips, 'IP', 'IP')}, con ${plural(d.n, 'intento', 'intentos')}. La última, ${ago(d.last)}.` : 'Ninguna ha llamado a tu router.'),
-        d.block && el('p', { class: 'tag' }, `${d.block.value === d.value ? 'Bloqueada' : `Bloqueada con la red ${d.block.value}`}, ${left(d.block)}.${d.block.reason ? ` Motivo: ${d.block.reason}` : ''}`),
+        d.block && el('p', { class: 'tag' }, `${d.block.value === d.value ? 'Bloqueada' : `Bloqueada con la red ${d.block.value}`}, ${left(d.block)}.${d.block.reason ? ` Motivo: ${reasonText(d.block.reason)}` : ''}`),
         !d.block && d.refused ? el('p', { class: 'muted' }, d.refused) : el('div', { class: 'actions' }, d.block ? releaseButton(d.block, network, d.value) : blockButton({ ip: d.value }, network))),
       d.ips ? el('section', { class: 'band shelf' }, block('Quién ha llamado desde ella', list, rows.length > 20 && more(d.ips > rows.length ? `Ver las ${num(rows.length)} con más intentos` : `Ver las ${num(rows.length)}`, () => rank(list, rows)))) : '');
   } catch (e) {
@@ -107,7 +108,7 @@ async function load() {
         el('div', { class: 'finding' },
           el('h1', {}, el('strong', {}, d.ip)),
           el('p', { class: 'lead' }, d.never ? 'Nunca ha llamado a ninguna de tus entradas.' : [place(d), el('br'), d.org ? `${d.org} (AS${d.asn})` : 'Operador desconocido']),
-          d.block && el('p', { class: 'tag' }, `${blockText(d.block, d.ip)}.${d.block.reason ? ` Motivo: ${d.block.reason}` : ''}`),
+          d.block && el('p', { class: 'tag' }, `${blockText(d.block, d.ip)}.${d.block.reason ? ` Motivo: ${reasonText(d.block.reason)}` : ''}`),
           el('div', { class: 'actions' }, d.block && releaseButton(d.block, load),
             // Una lista puede soltarla mañana, o cortar solo en una entrada: se puede bloquear también a mano.
             (!d.block || d.block.zone === 'list') && !d.own && !six && blockButton(d, load), d.asn && el('a', { class: 'button', href: `/?asn=${d.asn}${elsewhere(d)}` }, 'Ver su operador en el mapa'),
@@ -132,7 +133,7 @@ async function load() {
           !d.elsewhere && notes(d))),
       !d.elsewhere && el('section', { class: 'band' }, eventList(d)),
       d.audit.length ? el('section', { class: 'band' }, block('Historial de bloqueos', tbl(['Fecha', 'Acción', 'Objetivo', 'Duración', 'Motivo'],
-        d.audit.map((a) => [date(a.ts), a.action === 'bloquear' ? 'Bloqueo' : 'Desbloqueo', a.target, a.duration ? durationName(a.duration) : '–', a.reason ?? '–'])))) : '',
+        d.audit.map((a) => [date(a.ts), a.action === 'bloquear' ? 'Bloqueo' : 'Desbloqueo', a.target, a.duration ? durationName(a.duration) : '–', reasonText(a.reason) || '–'])))) : '',
     );
     painted = true;
     // Con menos de un día de historia, un gráfico por días sería una sola columna.

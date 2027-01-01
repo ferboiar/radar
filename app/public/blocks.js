@@ -1,7 +1,11 @@
 // Página de bloqueos: crear uno nuevo, los que están activos y el historial.
 import {
-  $, el, api, num, plural, date, ago, shortDate, country, flag, left, durationName, table, blockForm, confirmSheet, swap, tabs, selectTab, toast, undoing, NOT_ENFORCED, consoleUrl,
+  $, el, api, num, plural, listed, dayOf, ago, shortDate, country, flag, left, blockForm, blockDialog, bulkDialog, confirmSheet, swap, tabs, selectTab, toast, undoing, NOT_ENFORCED, consoleUrl,
 } from './common.js';
+import { icon } from './icons.js';
+import { reasonText } from './history.js';
+import { drawHistory } from './history-view.js';
+import { exceptions } from './exceptions.js';
 import { search, confirmed, kindOf } from './blocklist.js';
 import { picker } from './picker.js';
 
@@ -39,15 +43,20 @@ const CHUNK = 200; // lo que admite cada petición
 let rows = [];
 let applied = { ok: true };
 let page = 0;
-let kind = '';
+let kind = ''; // el grupo desplegado
+let free = null; // países sin bloquear, cuando son la excepción
+let home = null;
 let busy = false;
 const picked = new Set();
 const isRange = (r) => !r.zone && r.value.includes('/');
 const listRow = (l) => ({ key: `list:${l.id}`, zone: 'list', value: l.id, name: l.name, b: l, text: `${l.name} lista pública` });
 const rowOf = (b) => (b.kind
   ? { key: `${b.kind}:${b.key}`, zone: b.kind, value: b.key, name: b.name, b, text: [b.name, b.kind === 'cc' ? 'país' : `operador AS${b.key}`, b.reason].join(' ') }
-  : { key: b.value, value: b.value, name: b.value, b, text: `${b.value} ${b.reason ?? ''}` });
-const shown = () => search(rows, $('#find').value, kind);
+  : { key: b.value, value: b.value, name: b.value, b, text: `${b.value} ${reasonText(b.reason)}` });
+// Pocos bloqueos se ven de un vistazo, sin grupos. Al buscar se busca en todos.
+const FEW = 8;
+const grouped = () => rows.length > FEW && !$('#find').value.trim();
+const shown = () => search(rows, $('#find').value, grouped() ? kind || '-' : '');
 
 async function release(list) {
   busy = true;
@@ -97,7 +106,7 @@ const about = (r) => (r.zone === 'list' ? [
   el('small', {}, `${plural(r.b.nets, 'red', 'redes')}, actualizada ${ago(r.b.at)}${r.b.main && !applied.ok ? ', pendiente de aplicar' : ''}.`),
   r.b.main && applied.left?.includes(r.name) && el('small', { class: 'warn-text' }, 'No cabe en el router junto a los demás bloqueos: ahí no está bloqueando.'),
 ] : [
-  el('span', {}, r.zone ? `${r.zone === 'cc' ? 'País entero' : `Operador entero, AS${r.value}`}${r.b.reason ? `. ${r.b.reason}` : ''}` : r.b.reason),
+  el('span', {}, r.zone ? [r.zone === 'asn' && `AS${r.value}`, r.b.reason].filter(Boolean).join('. ') : reasonText(r.b.reason)),
   el('small', {}, `Desde el ${shortDate(r.b.since ?? r.b.created)}, ${left(r.b)}.${r.zone ? ` ${plural(r.b.nets, 'red', 'redes')}${applied.ok ? '' : ', pendiente de aplicar'}` : ''}`),
 ]);
 const hrefOf = (r) => (r.zone === 'list' ? '#listas' : r.zone ? `/?${r.zone}=${r.value}` : `/ip?ip=${r.value}`);
@@ -119,21 +128,62 @@ function paintBar() {
   if (!busy) $('#chosen').textContent = plural(picked.size, 'bloqueo elegido', 'bloqueos elegidos');
   $('#clear').disabled = $('#release').disabled = busy;
   $('#every').hidden = busy || found.length < 2 || all;
-  $('#every').textContent = `Elegir ${found.length === rows.length ? 'todos' : 'los'} ${found.length === rows.length ? `(${num(found.length)})` : `${num(found.length)} encontrados`}`;
+  $('#every').textContent = $('#find').value.trim() ? `Elegir los ${num(found.length)} encontrados` : `Elegir todos (${num(found.length)})`;
+}
+// Un renglón por tipo de bloqueo, con lo que importa de él; su lista se despliega debajo.
+const GROUPS = [
+  ['cc', (n) => plural(n, 'país', 'países')],
+  ['list', (n) => plural(n, 'lista pública', 'listas públicas')],
+  ['asn', (n) => plural(n, 'operador', 'operadores')],
+  ['ip', (n) => plural(n, 'IP o red', 'IP y redes')],
+];
+// Con « · », que hay listas con una coma en el nombre.
+const some = (names, max) => `${names.slice(0, max).join(' · ')}${names.length > max ? ` y ${num(names.length - max)} más` : ''}`;
+function gist(k, list) {
+  if (k === 'cc' && free) return !free.length ? 'Todos, sin excepción' : free.length <= 6 ? `Todos menos ${listed.format(free.map(country))}` : `Todos menos ${num(free.length)}`;
+  if (k !== 'ip') return some(list.map((r) => r.name), k === 'list' ? 5 : 4);
+  const auto = list.filter((r) => /^Automático/.test(r.b.reason ?? '')).length;
+  return !auto ? 'Puestas por ti' : auto === list.length ? 'Puestas por el bloqueo automático' : `${num(auto)} del bloqueo automático y ${num(list.length - auto)} tuyas`;
+}
+const boxes = new Map(GROUPS.map(([k]) => {
+  const count = el('b', {});
+  const text = el('small', {});
+  const open = el('button', { type: 'button', class: 'fold-row', 'aria-expanded': 'false', onclick: () => {
+    kind = kind === k ? '' : k;
+    refilter();
+  } }, el('span', { class: 'fold-name' }, count, text), icon('chevron-down'));
+  const body = el('div', { hidden: true });
+  const extra = k === 'cc' && el('button', { type: 'button', class: 'plain', hidden: true, onclick: () => exceptions(free, rows.filter((r) => r.zone === 'cc').map((r) => r.value), home, async () => { await load(); current?.load(); }) }, 'Cambiar las excepciones');
+  return [k, { box: el('section', {}, el('div', { class: 'group' }, open, extra), body), count, text, open, body, extra }];
+}));
+$('#groups').append(...[...boxes.values()].map((x) => x.box));
+function paintGroups() {
+  const on = grouped();
+  $('#groups').hidden = !on;
+  for (const [k, name] of GROUPS) {
+    const g = boxes.get(k);
+    const list = rows.filter((r) => kindOf(r) === k);
+    g.box.hidden = !list.length;
+    if (!list.length) continue;
+    g.count.textContent = name(list.length);
+    g.text.textContent = gist(k, list);
+    g.open.setAttribute('aria-expanded', on && kind === k);
+    g.body.hidden = kind !== k;
+    if (g.extra) g.extra.hidden = !free;
+  }
+  const place = on ? kind && boxes.get(kind).body : $('#groups').parentNode;
+  $('#all').hidden = !place;
+  if (place && $('#all').parentNode !== place) on ? place.append($('#all')) : $('#groups').after($('#all'));
 }
 function paint() {
   const kinds = new Set(rows.map(kindOf));
   if (!kinds.has(kind)) kind = ''; // ya no queda ninguno de esos
+  paintGroups();
   const found = shown();
   const pages = Math.max(1, Math.ceil(found.length / PAGE));
   page = Math.min(page, pages - 1);
   const from = page * PAGE;
   $('#tools').hidden = rows.length < 2;
-  $('#kinds').hidden = kinds.size < 2;
-  for (const b of $('#kinds').children) {
-    b.hidden = !!b.dataset.v && !kinds.has(b.dataset.v);
-    b.setAttribute('aria-pressed', b.dataset.v === kind);
-  }
   swap($('#blocks'), found.length ? found.slice(from, from + PAGE).map(line)
     : el('li', { class: 'empty' }, rows.length ? `Ningún bloqueo coincide con lo que buscas.${kinds.has('list') ? ' Para saber si una IP está en una lista, compruébala más abajo, en «Avanzado: listas públicas».' : ''}` : 'Aquí aparecerán las IP, redes, países, operadores y listas que bloquees.'));
   $('#pager').hidden = pages < 2;
@@ -156,11 +206,6 @@ const refilter = () => {
   paint();
 };
 $('#find').addEventListener('input', refilter);
-$('#kinds').addEventListener('click', (e) => {
-  if (e.target.dataset.v === undefined || e.target.dataset.v === kind) return;
-  kind = e.target.dataset.v;
-  refilter();
-});
 $('#every').addEventListener('click', () => {
   for (const r of shown()) picked.add(r.key);
   paint();
@@ -175,10 +220,14 @@ $('#release').addEventListener('click', async () => {
   if (list.length <= 10 || (await confirmSheet(`¿Quitar ${num(list.length)} bloqueos?`, 'Todo lo elegido podrá volver a entrar. Durante unos segundos podrás deshacerlo.', `Quitar ${num(list.length)} bloqueos`))) release(list);
 });
 
-// El historial guarda «país:RU», «operador:3352» o «varios:210 países».
-function target(a) {
-  const [kind, key] = a.target.split(':');
-  return kind === 'país' ? country(key) : kind === 'operador' ? `Operador AS${key}` : kind === 'lista' ? `Lista ${a.target.slice(6)}` : kind === 'varios' ? key : a.target;
+// Volver a bloquear lo que se desbloqueó: se elige otra vez cuánto dura, y antes se ve lo que es.
+function again(k, keys) {
+  if (k === 'list') return $('#lists-open').scrollIntoView({ block: 'center' });
+  if (k === 'ip') return keys.length === 1 ? blockDialog(keys[0], load) : bulkDialog(keys.slice(0, CHUNK), load);
+  const hash = `${k === 'cc' ? 'pais' : 'operador'}=${keys.join(',')}`;
+  history.replaceState(null, '', `#${hash.split('=')[0]}`);
+  open(hash);
+  $('#new').scrollIntoView({ block: 'nearest' });
 }
 // Qué se sabe de verdad de cada sitio que corta: el router dice cuántos bloqueos tiene; el filtro, qué lista.
 function routerText(d) {
@@ -216,14 +265,14 @@ async function load() {
     rows = [...d.lists.map(listRow), ...[...d.zones, ...d.blocks].map(rowOf)];
     const alive = new Set(rows.map((r) => r.key));
     for (const k of picked) if (!alive.has(k)) picked.delete(k);
-    $('#count').textContent = num(rows.length);
-    $('#count-label').textContent = rows.length === 1 ? 'bloqueo activo' : 'bloqueos activos';
+    free = d.open;
+    home = d.home;
+    const sums = GROUPS.map(([k, name]) => [rows.filter((r) => kindOf(r) === k).length, name]).filter(([n]) => n).map(([n, name]) => name(n));
+    $('#count').textContent = rows.length ? `Bloqueas ${listed.format(sums)}` : 'Aún no bloqueas nada';
     const waiting = !d.applied.ok && (d.zones.length > 0 || d.lists.some((l) => l.main) || !!d.applied.at);
     swap($('#router'), [routerText(d), doorText(d.door)].filter(Boolean).map((t) => el('span', {}, t)));
     if (!busy) paint();
-    table($('#audit'), ['Fecha', 'Acción', 'Objetivo', 'Duración', 'Quién', 'Motivo'], d.audit.map((a) => [
-      date(a.ts), a.action === 'bloquear' ? 'Bloqueo' : 'Desbloqueo', target(a), a.duration ? durationName(a.duration) : '–', a.actor === 'automático' ? 'Automático' : 'Tú', a.reason ?? '–',
-    ]), 'Todavía no has bloqueado ni desbloqueado nada.');
+    drawHistory($('#audit'), $('#older'), d.audit, new Set(rows.map((r) => (r.zone === 'list' ? r.name : r.value))), again);
     if (waiting) soon = setTimeout(load, 8000);
   } catch (e) {
     if (mine !== seq) return;

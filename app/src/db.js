@@ -89,6 +89,7 @@ create table if not exists audit (
   actor text not null, action text not null, target text not null,
   duration text, reason text
 );
+alter table audit add column if not exists items text[]; -- cuáles eran, cuando una línea son muchos
 create table if not exists detections (
   id bigint not null, created timestamptz not null, ip inet not null,
   scenario text not null, events int not null, ports int[] not null default '{}',

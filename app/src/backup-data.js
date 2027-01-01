@@ -159,7 +159,7 @@ export async function restoreBlocks({ blocks = [], zones: old = [] }, allow, why
   }
   for (let i = 0; i < list.length; i += 500) await cs.addBlocks(list.slice(i, i + 500));
   const added = await zones.bring(old);
-  if (list.length) await pool.query("insert into audit(actor,action,target,reason) values('admin','bloquear',$1,$2)", [list.length === 1 ? list[0].value : `varios:${list.length} IP y redes`, why]);
+  if (list.length) await pool.query("insert into audit(actor,action,target,reason,items) values('admin','bloquear',$1,$2,$3)", [list.length === 1 ? list[0].value : `varios:${list.length} IP y redes`, why, list.map((b) => b.value)]);
   return { ips: list.length, zones: added, skipped };
 }
 

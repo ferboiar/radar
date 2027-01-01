@@ -13,8 +13,8 @@ export function holds(value, ip) {
   return a != null && b != null && Math.floor(a / size) === Math.floor(b / size);
 }
 // rows: { value, text, zone }, con zone 'cc', 'asn' o 'list'.
-export const kindOf = (r) => (r.zone === 'list' ? 'list' : r.zone ? 'zone' : 'ip');
-// kind: '' todos, 'ip' IP y redes, 'zone' países y operadores, 'list' listas públicas.
+export const kindOf = (r) => r.zone || 'ip';
+// kind: '' todos, 'ip' IP y redes, 'cc' países, 'asn' operadores, 'list' listas públicas.
 export function search(rows, text, kind = '') {
   const q = plain(text).trim();
   const whole = number(q) != null;

@@ -1,5 +1,5 @@
 // Detecciones de CrowdSec: quién ha hecho qué, agrupado por IP u operador, para bloquear desde aquí.
-import { $, el, api, num, plural, ago, date, flag, country, swap, table, sheet, choices, toast, toastError, blockButton, releaseButton, blockText, DURATIONS, RULES, ruleName, entryTag } from './common.js';
+import { $, el, api, num, plural, ago, date, flag, country, swap, table, bulkDialog, blockButton, releaseButton, blockText, RULES, ruleName, entryTag } from './common.js';
 
 const DEFAULTS = { range: '24h', by: 'ip', sort: 'last', type: '', entry: '', q: '' };
 function fromUrl() {
@@ -65,39 +65,10 @@ $('#clear').addEventListener('click', () => {
   paintBar();
 });
 $('#block').addEventListener('click', () => {
-  const values = [...picked];
-  const title = `Bloquear ${plural(values.length, 'IP', 'IP')}`;
-  const msg = el('p', { class: 'error', role: 'alert' });
-  const go = el('button', { class: 'primary' }, 'Bloquear');
-  const d = sheet('modal', title, el('h2', {}, title), el('form', { class: 'block', onsubmit: async (e) => {
-    e.preventDefault();
-    go.disabled = true;
-    msg.textContent = '';
-    const f = new FormData(e.target);
-    try {
-      const r = await api('/blocks/bulk', { method: 'POST', body: { values, duration: f.get('duration'), reason: f.get('reason') } });
-      d.close();
-      picked.clear();
-      const kept = r.skipped.length ? ` ${plural(r.skipped.length, 'está protegida y sigue igual', 'están protegidas y siguen igual')}.` : '';
-      toast(`${plural(r.done.length, 'IP bloqueada', 'IP bloqueadas')}. ${r.enforced ? 'El router las recogerá en unos segundos.' : 'El router no confirma que aplique los bloqueos.'}${kept}`, { action: 'Deshacer', run: async () => {
-        try {
-          await api('/blocks/bulk', { method: 'DELETE', body: { values: r.done } });
-          toast('Bloqueo deshecho.');
-        } catch (err) {
-          toastError(err);
-        }
-        load();
-      } });
-      await load();
-    } catch (err) {
-      msg.textContent = err.message;
-      go.disabled = false;
-    }
-  } },
-  choices('duration', 'Durante', DURATIONS, '24h'),
-  el('label', { class: 'field' }, 'Motivo (opcional)', el('input', { name: 'reason', maxlength: 200, autocomplete: 'off' })),
-  msg,
-  el('div', { class: 'actions' }, go, el('button', { type: 'button', class: 'plain', onclick: () => d.close() }, 'Cancelar'))));
+  bulkDialog([...picked], (ok) => {
+    if (ok) picked.clear();
+    return load();
+  });
 });
 
 const what = (r) => el('span', { class: 'kinds' }, r.types.map(([s, n]) => el('span', {}, ruleName(s), n > 1 && el('b', {}, ` ×${num(n)}`))));

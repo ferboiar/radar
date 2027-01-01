@@ -21,20 +21,17 @@
 <main>
   <section class="band split">
     <div>
-      <h1><strong id="count">–</strong> <span id="count-label">bloqueos activos</span></h1>
+      <h1 class="said" id="count">Bloqueos</h1>
       <p id="router" class="lead"></p>
       <div id="tools" class="tools" hidden>
         <input id="find" type="search" placeholder="Buscar por IP, nombre o motivo" aria-label="Buscar en los bloqueos" autocomplete="off" maxlength="80">
-        <div id="kinds" class="segments" role="group" aria-label="Qué enseñar" hidden>
-          <button type="button" data-v="">Todos</button>
-          <button type="button" data-v="ip">IP y redes</button>
-          <button type="button" data-v="zone">Países y operadores</button>
-          <button type="button" data-v="list">Listas</button>
-        </div>
-        <button id="every" class="plain" type="button" hidden></button>
       </div>
-      <ul id="blocks" class="blocks"></ul>
-      <div id="pager" class="pager" role="group" aria-label="Páginas" hidden><button id="prev" type="button">Anterior</button><span id="where" role="status"></span><button id="next" type="button">Siguiente</button></div>
+      <div id="groups" class="groups" hidden></div>
+      <div id="all">
+        <button id="every" class="plain" type="button" hidden></button>
+        <ul id="blocks" class="blocks"></ul>
+        <div id="pager" class="pager" role="group" aria-label="Páginas" hidden><button id="prev" type="button">Anterior</button><span id="where" role="status"></span><button id="next" type="button">Siguiente</button></div>
+      </div>
       <p><a href="/detections">Ver qué ha detectado CrowdSec</a><span id="console-link" hidden> o <a id="console" target="_blank" rel="noreferrer">abrir su consola</a></span>.</p>
     </div>
     <div class="paper card" id="new">
@@ -68,7 +65,8 @@
   </section>
   <section class="band shelf">
     <h2>Historial</h2>
-    <div class="scroll"><table id="audit" class="stack"></table></div>
+    <div id="audit" class="past"></div>
+    <button id="older" type="button" hidden>Ver más días</button>
   </section>
 </main>
 <div id="bar" class="bar" role="region" aria-label="Bloqueos elegidos" hidden><span id="chosen" role="status"></span><button type="button" class="plain" id="clear">Quitar selección</button><button type="button" class="primary" id="release">Desbloquear</button></div>
