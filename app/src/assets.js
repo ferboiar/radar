@@ -17,8 +17,9 @@ export function graph(name, read, seen = new Set()) {
   return seen;
 }
 
+// langOf y fill ponen los textos de cada página en el idioma de quien la pide.
 // root: carpeta de las páginas. extra: { prefijo: carpeta } de las bibliotecas. live: los ficheros cambian mientras se programa.
-export function assets(root, extra, { live = false, dynamic = [] } = {}) {
+export function assets(root, extra, { live = false, dynamic = [], langOf = () => '', fill = (html) => html } = {}) {
   const files = new Map(); // fichero → { data, gzip, etag, type, stamp }
   let version = '';
   function get(file) {
@@ -63,21 +64,22 @@ export function assets(root, extra, { live = false, dynamic = [] } = {}) {
   }
   stamp();
   const pages = new Map();
-  function page(name) {
+  function page(name, lang) {
     if (live) stamp();
-    const old = pages.get(name);
+    const key = `${lang} ${name}`;
+    const old = pages.get(key);
     if (old && !live) return old;
     const source = get(path.join(root, name))?.data.toString('utf8');
     if (source == null) return null;
     const at = `/_/${version}`;
     const main = /<script type="module" src="\/([\w-]+\.js)">/.exec(source)?.[1];
     const all = main ? [...graph(main, text)].filter((f) => f !== main) : [];
-    const html = source
+    const html = fill(source, lang)
       .replace(/(<script [^>]*src=|<link rel="stylesheet" href=|<img src=)"(\/(?!theme\.css)[\w./-]+\.(?:js|css|svg))"/g, (_, tag, url) => `${tag}"${at}${url}"`)
       .replace('</head>', () => `${all.map((f) => `<link rel="modulepreload" href="${at}/${f}">\n`).join('')}</head>`);
     const data = Buffer.from(html);
     const p = { data, gzip: zlib.gzipSync(data, { level: 9 }), type: TYPES['.html'], etag: `"${crypto.createHash('sha256').update(data).digest('hex').slice(0, 16)}"` };
-    pages.set(name, p);
+    pages.set(key, p);
     return p;
   }
   function send(req, res, f, cache) {
@@ -106,7 +108,7 @@ export function assets(root, extra, { live = false, dynamic = [] } = {}) {
     }
     if (dynamic.includes(req.path)) return next();
     const name = req.path === '/' ? 'index.html' : /^\/([\w-]+)(?:\.html)?$/.exec(req.path)?.[1] + '.html';
-    const p = /^[\w-]+\.html$/.test(name) && page(name);
+    const p = /^[\w-]+\.html$/.test(name) && page(name, langOf(req, res));
     if (p) return send(req, res, p, 'no-cache');
     const file = find(req.path);
     const f = file && get(file);

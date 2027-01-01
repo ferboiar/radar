@@ -1,4 +1,4 @@
-import { $, el, api, num, plural, country, flag, portName, portInfo, rank, swap, table, shortDate } from './common.js';
+import { $, el, t, api, num, country, flag, portName, portInfo, rank, swap, table, shortDate } from './common.js';
 import { heat, bins } from './heat.js';
 import { entrySwitch, wall } from './common.js';
 import { changesNodes, versus } from './changes.js';
@@ -44,17 +44,16 @@ window.addEventListener('popstate', () => {
 });
 
 // --- Mapa de calor ---
-const DAYS = [['lunes', 'L'], ['martes', 'M'], ['miércoles', 'X'], ['jueves', 'J'], ['viernes', 'V'], ['sábado', 'S'], ['domingo', 'D']];
-const one = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
-const value = (v) => (v > 0 && v < 10 ? one.format(v) : num(Math.round(v)));
-const span = (h) => `${h}:00 a ${(h + 1) % 24}:00`;
-const unit = (v) => (state.measure === 'n' ? (entry.other ? (v === 1 ? 'detección' : 'detecciones') : v === 1 ? 'intento' : 'intentos') : v === 1 ? 'IP' : 'IP distintas');
+const DAYS = Array.from({ length: 7 }, (_, d) => t(`day.${d}`));
+const rounded = (v) => (v > 0 && v < 10 ? Math.round(v * 10) / 10 : Math.round(v));
+const slot = (h) => t('heat.slot', { from: `${h}:00`, to: `${(h + 1) % 24}:00` });
+const amount = (v) => t(state.measure !== 'n' ? 'unit.ips' : entry.other ? 'unit.detections' : 'unit.attempts', { n: rounded(v) });
 
-const plot = el('div', { class: 'heat', tabindex: 0, role: 'group', 'aria-label': 'Media por día de la semana y hora. Usa las flechas para recorrerla.' });
+const plot = el('div', { class: 'heat', tabindex: 0, role: 'group', 'aria-label': t('heat.aria.plot') });
 const tip = el('div', { class: 'tip', role: 'status', hidden: true });
-const legend = el('ul', { class: 'heat-legend', 'aria-label': 'Leyenda' });
+const legend = el('ul', { class: 'heat-legend', 'aria-label': t('heat.aria.legend') });
 const tbl = el('table');
-$('#heat').append(el('div', { class: 'heat-box' }, plot, tip), legend, el('details', {}, el('summary', {}, 'Ver como tabla'), el('div', { class: 'scroll' }, tbl)));
+$('#heat').append(el('div', { class: 'heat-box' }, plot, tip), legend, el('details', {}, el('summary', {}, t('list.as_table')), el('div', { class: 'scroll' }, tbl)));
 let cells = [];
 let at = null;
 function show(d, h) {
@@ -65,7 +64,7 @@ function show(d, h) {
   if (!c) return;
   c.classList.add('on');
   const v = cells[d][h];
-  tip.replaceChildren(el('b', {}, v === null ? 'Aún sin datos' : `${value(v)} ${unit(v)}`), el('span', {}, `${DAYS[d][0]}, ${span(h)}`));
+  tip.replaceChildren(el('b', {}, v === null ? t('heat.no_data') : amount(v)), el('span', {}, `${DAYS[d]}, ${slot(h)}`));
   const half = tip.offsetWidth / 2;
   tip.style.left = `${Math.min(Math.max(c.offsetLeft + c.offsetWidth / 2, half), plot.offsetWidth - half)}px`;
   tip.style.top = `${c.offsetTop - tip.offsetHeight - 6}px`;
@@ -94,7 +93,7 @@ async function loadHeat() {
     const d = await api(`/patterns?days=${state.days}${state.scope === '1' ? '&exposed=1' : ''}${entry.other ? `&entry=${id}` : ''}`);
     if (id !== entry.id) return;
     data = d;
-    $('#unit').textContent = entry.other ? 'Detecciones' : 'Intentos';
+    $('#unit').textContent = t(entry.other ? 'analysis.detections' : 'analysis.attempts');
     drawHeat();
   } catch (e) {
     swap($('#heat-text'), el('span', { class: 'error' }, e.message));
@@ -110,26 +109,26 @@ function drawHeat() {
   const level = (v) => (v === null ? 'none' : v === 0 ? 'l0' : color(steps.findIndex((s) => v <= s)));
   if (!plot.contains(document.activeElement)) show(null);
   plot.replaceChildren(
-    ...DAYS.flatMap(([name, letter], d) => [
-      el('span', { class: 'day', 'aria-hidden': 'true' }, el('span', { class: 'long' }, name), el('span', { class: 'short' }, letter)),
+    ...DAYS.flatMap((name, d) => [
+      el('span', { class: 'day', 'aria-hidden': 'true' }, el('span', { class: 'long' }, name), el('span', { class: 'short' }, t(`day.letter.${d}`))),
       ...cells[d].map((v, h) => el('i', { class: level(v), 'data-c': `${d}-${h}` })),
     ]),
     el('span'), ...Array.from({ length: 24 }, (_, h) => el('span', { class: `hour${h % 3 ? ' rare' : ''}`, 'aria-hidden': 'true' }, String(h))));
   if (at) show(...at);
   const flat = cells.flatMap((r, d) => r.map((v, h) => ({ v, d, h }))).filter((c) => c.v !== null);
   legend.replaceChildren(
-    flat.length < 168 ? el('li', {}, el('i', { class: 'none' }), 'Aún sin datos') : '',
-    el('li', {}, el('i', { class: 'l0' }), 'Ninguno'),
-    ...steps.map((s, i) => el('li', {}, el('i', { class: color(i) }), `Hasta ${num(s)}`)));
-  table(tbl, ['Hora', ...DAYS.map(([d]) => d[0].toUpperCase() + d.slice(1))], Array.from({ length: 24 }, (_, h) => [span(h), ...cells.map((r) => (r[h] === null ? '–' : value(r[h])))]));
+    flat.length < 168 ? el('li', {}, el('i', { class: 'none' }), t('heat.no_data')) : '',
+    el('li', {}, el('i', { class: 'l0' }), t('heat.none')),
+    ...steps.map((s, i) => el('li', {}, el('i', { class: color(i) }), t('heat.up_to', { n: s }))));
+  table(tbl, [t('heat.hour'), ...DAYS.map((d) => d[0].toUpperCase() + d.slice(1))], Array.from({ length: 24 }, (_, h) => [slot(h), ...cells.map((r) => (r[h] === null ? '–' : num(rounded(r[h]))))]));
 
   const top = flat.reduce((a, b) => (b.v > (a?.v ?? 0) ? b : a), null);
   const full = new Date(+new Date(data.since) + 7 * 86400e3 + 3600e3);
-  swap($('#heat-text'), entry.other && !data.since ? 'CrowdSec aún no ha detectado nada por esta entrada.' : !flat.length ? 'Hace falta al menos una hora completa de registro para empezar a dibujarlo.'
-    : !top ? `${entry.other ? 'Ninguna detección' : 'Ningún intento'} en las horas registradas.`
-      : `La hora con más movimiento es el ${DAYS[top.d][0]} de ${span(top.h)}, con ${value(top.v)} ${unit(top.v)}${g.weeks >= 2 ? ' de media' : ''}.`);
-  $('#heat-note').textContent = flat.length && flat.length < 168 ? `Hay ${plural(g.seen, 'hora registrada', 'horas registradas')} y la semana se completará el ${shortDate(full)}. Aún es pronto para hablar de costumbres.`
-    : flat.length && g.weeks < 4 ? 'Con menos de cuatro semanas de registro, un solo día raro pesa mucho.' : '';
+  swap($('#heat-text'), entry.other && !data.since ? t('heat.nothing_detected') : !flat.length ? t('heat.too_soon')
+    : !top ? t(entry.other ? 'heat.no_detections' : 'heat.no_attempts')
+      : t(g.weeks >= 2 ? 'heat.busiest_mean' : 'heat.busiest', { day: DAYS[top.d], slot: slot(top.h), amount: amount(top.v) }));
+  $('#heat-note').textContent = flat.length && flat.length < 168 ? t('heat.partial', { n: g.seen, date: shortDate(full) })
+    : flat.length && g.weeks < 4 ? t('heat.few_weeks') : '';
 }
 
 // --- Cambios ---
@@ -146,7 +145,7 @@ async function drawChanges() {
     const now = (list) => list.filter((x) => +x.n > 0).sort((a, b) => b.n - a.n).slice(0, 10);
     rank($('#c-ports'), now(d.ports).map((x) => ({ key: `p${x.proto}${x.dport}`, label: portName(x), sub: `${portInfo(x)}, ${versus(x)}`, n: x.n, href: x.dport ? link(`port=${x.dport}`) : null })));
     rank($('#c-countries'), now(d.countries).map((x) => ({ key: `c${x.cc}`, before: flag(x.cc), label: country(x.cc), sub: versus(x), n: x.n, href: x.cc ? link(`cc=${x.cc}`) : null })));
-    rank($('#c-orgs'), now(d.orgs).map((x) => ({ key: `o${x.asn}`, label: x.org ?? 'Desconocido', sub: versus(x), n: x.n, href: x.asn ? link(`asn=${x.asn}`) : null })));
+    rank($('#c-orgs'), now(d.orgs).map((x) => ({ key: `o${x.asn}`, label: x.org ?? t('unknown'), sub: versus(x), n: x.n, href: x.asn ? link(`asn=${x.asn}`) : null })));
   } catch (e) {
     if (mine === seq) swap($('#findings'), el('p', { class: 'error' }, e.message));
   }

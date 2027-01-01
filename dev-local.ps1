@@ -5,6 +5,7 @@ $env:PGUSER = 'radar'; $env:PGDATABASE = 'radar'
 $env:RADAR_PASSWORD = 'prueba-local'; $env:DEV_PREFIX = 'dev_'; $env:ALLOWLIST = '198.51.100.0/24'
 $env:CROWDSEC_LOGIN = 'x'; $env:CROWDSEC_PASSWORD = 'x'; $env:CROWDSEC_URL = 'http://127.0.0.1:8121'; $env:CROWDSEC_METRICS = 'http://127.0.0.1:8121/metrics'
 if ($env:RADAR_FAKE) { $env:NODE_OPTIONS = "--import $env:RADAR_FAKE" }  # respuestas simuladas para revisar la interfaz
+$env:RADAR_TRY_LANG = '1'  # /analysis?lang=en-GB ensena la pagina en otro idioma
 $env:PORT = '8120'; $env:HOST = '127.0.0.1'  # solo este equipo
 $env:CONFIG_DIR = "$env:TEMP\radar-dev\config"; $env:INPUT_DIR = "$env:TEMP\radar-dev\entrada"
 New-Item -ItemType Directory -Force $env:CONFIG_DIR, $env:INPUT_DIR | Out-Null

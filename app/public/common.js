@@ -1,6 +1,8 @@
 import { KINDS, kindOf, FORMS, defaultIcon } from './entries.js';
 import { icon, iconButton } from './icons.js';
 import { OWN, ZONE } from './ports.js';
+import { LANG, TEXTS } from './texts.js';
+import { translator } from './i18n.js';
 
 export { icon, iconButton };
 export const $ = (s, root = document) => root.querySelector(s);
@@ -41,14 +43,16 @@ export async function api(path, opts = {}) {
 }
 
 // --- Textos ---
-const nf = new Intl.NumberFormat('es-ES', { useGrouping: 'always' });
+// Todo texto nuevo va en app/i18n y se pide con t(). Los que aún están escritos aquí se irán pasando.
+export const t = translator(TEXTS, LANG);
+const nf = new Intl.NumberFormat(LANG, { useGrouping: 'always' });
 export const num = (n) => nf.format(n ?? 0);
-export const listed = new Intl.ListFormat('es'); // «Francia, Italia y Perú»
+export const listed = new Intl.ListFormat(LANG); // «Francia, Italia y Perú»
 export const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
 // Las horas se escriben en la zona elegida en Ajustes, la misma con la que se cuentan los días.
 let zone = {};
 try {
-  if (ZONE) new Intl.DateTimeFormat('es-ES', (zone = { timeZone: ZONE }));
+  if (ZONE) new Intl.DateTimeFormat(LANG, (zone = { timeZone: ZONE }));
 } catch {
   zone = {}; // un navegador que no la conozca usa la suya
 }
@@ -59,16 +63,16 @@ export function wall(t) {
   const [day, hour] = ymdh.format(t).split(' ');
   return [(new Date(`${day}T12:00Z`).getUTCDay() + 6) % 7, +hour];
 }
-const df = new Intl.DateTimeFormat('es-ES', { ...zone, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-const short = new Intl.DateTimeFormat('es-ES', { ...zone, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const df = new Intl.DateTimeFormat(LANG, { ...zone, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const short = new Intl.DateTimeFormat(LANG, { ...zone, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 export const date = (d) => (d ? df.format(new Date(d)) : '–');
 export const shortDate = (d) => (d ? short.format(new Date(d)) : '–');
-export const time = (d) => new Date(d).toLocaleTimeString('es-ES', { ...zone, hour: '2-digit', minute: '2-digit' });
-export const clock = (d) => new Date(d).toLocaleTimeString('es-ES', zone);
-const regions = new Intl.DisplayNames(['es'], { type: 'region' });
+export const time = (d) => new Date(d).toLocaleTimeString(LANG, { ...zone, hour: '2-digit', minute: '2-digit' });
+export const clock = (d) => new Date(d).toLocaleTimeString(LANG, zone);
+const regions = new Intl.DisplayNames([LANG], { type: 'region' });
 export function country(cc) {
   try {
-    return cc ? regions.of(cc) : 'País desconocido';
+    return cc ? regions.of(cc) : t('unknown.country');
   } catch {
     return cc;
   }
@@ -105,17 +109,17 @@ const SERVICES = {
   21: 'FTP', 22: 'SSH', 23: 'Telnet', 25: 'SMTP', 53: 'DNS', 80: 'HTTP', 110: 'POP3', 123: 'NTP', 137: 'NetBIOS', 139: 'NetBIOS',
   143: 'IMAP', 161: 'SNMP', 443: 'HTTPS', 445: 'SMB', 502: 'Modbus', 554: 'RTSP', 587: 'SMTP', 993: 'IMAPS', 1194: 'OpenVPN',
   1433: 'SQL Server', 1521: 'Oracle', 1723: 'PPTP', 1883: 'MQTT', 1900: 'SSDP', 2323: 'Telnet', 2375: 'Docker', 3128: 'Proxy',
-  3306: 'MySQL', 3389: 'Escritorio remoto', 5000: 'Synology', 5001: 'Synology', 5060: 'SIP', 5432: 'PostgreSQL', 5555: 'ADB', 5900: 'VNC',
-  6379: 'Redis', 7547: 'TR-069', 8080: 'HTTP alternativo', 8123: 'Home Assistant', 8443: 'HTTPS alternativo', 8728: 'MikroTik', 9200: 'Elasticsearch', 11211: 'Memcached', 27017: 'MongoDB', 32400: 'Plex', 41641: 'Tailscale', 51820: 'WireGuard',
+  3306: 'MySQL', 3389: t('port.rdp'), 5000: 'Synology', 5001: 'Synology', 5060: 'SIP', 5432: 'PostgreSQL', 5555: 'ADB', 5900: 'VNC',
+  6379: 'Redis', 7547: 'TR-069', 8080: t('port.http_alt'), 8123: 'Home Assistant', 8443: t('port.https_alt'), 8728: 'MikroTik', 9200: 'Elasticsearch', 11211: 'Memcached', 27017: 'MongoDB', 32400: 'Plex', 41641: 'Tailscale', 51820: 'WireGuard',
 };
 export const portName = (p) => (p.dport ? String(p.dport) : p.proto === 'ICMP' ? 'Ping' : p.proto);
-export const portInfo = (p) => (p.dport ? [OWN[p.dport] ?? SERVICES[p.dport], p.proto].filter(Boolean).join(', ') : 'sin puerto');
+export const portInfo = (p) => (p.dport ? [OWN[p.dport] ?? SERVICES[p.dport], p.proto].filter(Boolean).join(', ') : t('port.none'));
 // Cómo se llama lo que escucha en un puerto del router, si se sabe.
 export const service = (p) => OWN[p.from] ?? SERVICES[p.from] ?? null;
 export const portNode = (p) => [el('b', {}, portName(p)), ' ', el('span', { class: 'muted' }, portInfo(p))];
 
 // --- Listas y tablas ---
-export function table(node, head, rows, empty = 'Sin datos en este periodo') {
+export function table(node, head, rows, empty = t('list.empty')) {
   if (!rows.length) return swap(node, el('tbody', {}, el('tr', {}, el('td', { class: 'empty' }, empty))));
   // Una cabecera con su botón de ayuda es un nodo: en el móvil, donde cada celda lleva su nombre, vale solo el texto.
   const names = head.map((h) => (h instanceof Node ? h.firstChild.textContent.trim() : h));
@@ -130,18 +134,18 @@ function unfolder(node, more) {
   const b = el('button', { type: 'button', class: 'plain unfold', 'aria-expanded': 'false', onclick: () => {
     const whole = node.classList.toggle('whole');
     b.setAttribute('aria-expanded', whole);
-    b.textContent = whole ? 'Ver menos' : `Ver ${node.children.length - FEW_ROWS} más`;
+    b.textContent = whole ? t('list.less') : t('list.more', { n: node.children.length - FEW_ROWS });
     if (!whole) node.scrollIntoView({ block: 'nearest' });
-  } }, `Ver ${more} más`);
+  } }, t('list.more', { n: more }));
   node.after(b);
 }
 
 // Filas { key, before, label, sub, n, href | onclick, pressed, action }: la barra compara, el número da el valor.
-export function rank(node, rows, empty = 'Sin datos en este periodo') {
+export function rank(node, rows, empty = t('list.empty')) {
   const fold = node.nextElementSibling?.matches('.unfold') ? node.nextElementSibling : null;
   if (rows.length <= FEW_ROWS) fold?.remove();
   else if (!fold) unfolder(node, rows.length - FEW_ROWS);
-  else if (!node.classList.contains('whole')) fold.textContent = `Ver ${rows.length - FEW_ROWS} más`;
+  else if (!node.classList.contains('whole')) fold.textContent = t('list.more', { n: rows.length - FEW_ROWS });
   if (!rows.length) return swap(node, el('li', { class: 'empty' }, empty));
   const max = Math.max(...rows.map((r) => +r.n));
   // Si todas valen lo mismo, la barra no compara nada.
@@ -249,8 +253,8 @@ export function fillGaps(data, { step, span, days, since }) {
   const start = since && (step ? Math.floor(new Date(since) / step) * step : dayOf(since));
   return keys.map((t) => ({ t, n: found.get(t) ?? 0, none: !!start && !found.has(t) && (step ? new Date(t) < start : t < start) }));
 }
-const dayLabel = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-const dayTick = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' });
+const dayLabel = new Intl.DateTimeFormat(LANG, { weekday: 'long', day: 'numeric', month: 'long' });
+const dayTick = new Intl.DateTimeFormat(LANG, { day: 'numeric', month: 'short' });
 export const byDay = { label: (t) => dayLabel.format(new Date(t + 'T12:00')), tick: (t) => dayTick.format(new Date(t + 'T12:00')) };
 export const byTime = (step) => ({ label: (t) => `${shortDate(t)} a ${time(+new Date(t) + step)}`, tick: time });
 
@@ -371,7 +375,7 @@ export async function entrySwitch(node, changed) {
     document.body.classList.toggle('unguarded', !!now && !now.guard);
     if (entries.length < 2) return;
     const next = entries[(entries.indexOf(now) + 1) % entries.length];
-    swap(node, el('span', { class: 'by' }, 'Lo que llega a '), el('button', { type: 'button', class: 'turn', 'data-key': 'turn', title: `Cambiar a ${next.name}`, 'aria-label': `Entrada ${now.name}. Cambiar a ${next.name}`, onclick: () => { now = next; draw(); changed(); } }, entryTag(now), icon('arrow-right-left')));
+    swap(node, el('span', { class: 'by' }, t('entry.reaching')), el('button', { type: 'button', class: 'turn', 'data-key': 'turn', title: t('entry.aria.switch', { next: next.name }), 'aria-label': t('entry.aria.now', { name: now.name, next: next.name }), onclick: () => { now = next; draw(); changed(); } }, entryTag(now), icon('arrow-right-left')));
   }
   draw();
   return is;
@@ -585,8 +589,8 @@ $('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(document.d
 // --- Menú de usuario de la cabecera ---
 function userMenu(node) {
   const items = el('div', { class: 'menu paper', id: 'user-menu', hidden: true },
-    el('a', { href: '/settings', 'aria-current': location.pathname === '/settings' && 'page' }, icon('settings'), 'Ajustes'),
-    el('a', { href: '/manual', target: '_blank', rel: 'noopener' }, icon('book-open'), 'Manual', el('span', { class: 'sr' }, ' (se abre en otra pestaña)')),
+    el('a', { href: '/settings', 'aria-current': location.pathname === '/settings' && 'page' }, icon('settings'), t('menu.settings')),
+    el('a', { href: '/manual', target: '_blank', rel: 'noopener' }, icon('book-open'), t('menu.manual'), el('span', { class: 'sr' }, t('menu.aria.new_tab'))),
     el('button', {
       type: 'button',
       onclick: async () => {
@@ -597,9 +601,9 @@ function userMenu(node) {
           toastError(e);
         }
       },
-    }, icon('log-out'), 'Salir'));
+    }, icon('log-out'), t('menu.logout')));
   const toggle = el('button', {
-    type: 'button', class: 'gear', 'aria-label': 'Ajustes, manual y sesión', 'aria-expanded': 'false', 'aria-controls': 'user-menu', onclick: () => show(items.hidden),
+    type: 'button', class: 'gear', 'aria-label': t('menu.aria.toggle'), 'aria-expanded': 'false', 'aria-controls': 'user-menu', onclick: () => show(items.hidden),
   }, icon('settings'));
   const show = (on) => {
     items.hidden = !on;

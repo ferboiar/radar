@@ -1,37 +1,38 @@
 // Frases de «Qué ha cambiado». Las comparten el panel y la página de análisis.
-import { el, num, plural, country, portInfo, portName, shortDate } from './common.js';
+import { el, t, country, portInfo, portName, shortDate } from './common.js';
 
-const SPAN = { '1h': '1 hora', '24h': '24 horas', '7d': '7 días', '30d': '30 días' };
-const before = (r) => (r === '1h' ? 'la hora anterior' : `${r === '24h' ? 'las' : 'los'} ${SPAN[r]} anteriores`);
-const was = (x) => (x.p ? `antes ${num(x.p)}` : 'antes ninguno');
-const tries = (n) => plural(n, 'intento', 'intentos');
+const before = (r) => t(`before.${r}`);
+const attempts = (f) => t('unit.attempts', { n: f.n });
+const was = (f) => (+f.p ? t('change.was', { n: f.p }) : t('change.was_none'));
 
 // Devuelve [dirección, contenido] de cada hallazgo.
 function phrase(f, r, link) {
   const go = (q, text) => el('a', { href: link(q), 'data-key': q }, text);
-  if (f.type === 'total') return [f.pct > 0 ? 'up' : 'down', [`Un ${num(Math.abs(f.pct))} % ${f.pct > 0 ? 'más' : 'menos'} de intentos que en ${before(r)}.`]];
-  if (f.type === 'returned') return ['back', [el('a', { href: `/ip?ip=${f.ip}`, 'data-key': f.ip }, f.ip), ` ha vuelto tras terminar su bloqueo: ${tries(f.n)}.`]];
-  if (f.type === 'port') return ['up', [f.dport ? go(`port=${f.dport}`, `Puerto ${f.dport}`) : portName(f), f.dport ? ` (${portInfo(f)})` : '', `: ${tries(f.n)}, ${was(f)}.`]];
-  if (f.type === 'country') return ['up', [f.cc ? go(`cc=${f.cc}`, country(f.cc)) : 'País desconocido', `: ${tries(f.n)}, ${was(f)}.`]];
-  return ['up', [f.asn ? go(`asn=${f.asn}`, f.org ?? `AS${f.asn}`) : 'Operador desconocido', `: ${tries(f.n)}, ${was(f)}.`]];
+  const rise = (what) => ['up', t.nodes('change.rise', { what, attempts: attempts(f), was: was(f) })];
+  if (f.type === 'total') return f.pct > 0 ? ['up', t('change.more', { n: f.pct, before: before(r) })] : ['down', t('change.fewer', { n: -f.pct, before: before(r) })];
+  if (f.type === 'returned') return ['back', t.nodes('change.returned', { ip: el('a', { href: `/ip?ip=${f.ip}`, 'data-key': f.ip }, f.ip), attempts: attempts(f) })];
+  if (f.type === 'port' && f.dport) return ['up', t.nodes('change.rise_port', { what: go(`port=${f.dport}`, t('change.port', { port: String(f.dport) })), info: portInfo(f), attempts: attempts(f), was: was(f) })];
+  if (f.type === 'port') return rise(portName(f));
+  if (f.type === 'country') return rise(f.cc ? go(`cc=${f.cc}`, country(f.cc)) : t('unknown.country'));
+  return rise(f.asn ? go(`asn=${f.asn}`, f.org ?? `AS${f.asn}`) : t('unknown.operator'));
 }
-const WORD = { up: 'Sube: ', down: 'Baja: ', back: 'Vuelve: ' };
 
 export function changesNodes(d, link) {
-  const note = (t) => [el('p', { class: 'muted' }, t)];
-  if (!d.range) return note('Elige un periodo de 30 días o menos para compararlo con el anterior.');
-  if (d.retention) return note(`Para comparar con ${before(d.range)} hay que guardar el detalle más de ${d.retention} días. Se cambia en Ajustes, Sistema, Retención.`);
-  if (!d.ready) return note(d.readyAt ? `Para comparar hacen falta dos periodos completos de ${SPAN[d.range]}. Podrás verlo a partir del ${shortDate(d.readyAt)}.` : 'Aún no hay intentos con los que comparar.');
-  if (!d.findings.length) return note(`Nada fuera de lo habitual respecto a ${before(d.range)}.`);
+  const note = (text) => [el('p', { class: 'muted' }, text)];
+  if (!d.range) return note(t('change.pick'));
+  if (d.retention) return note(t('change.retention', { before: before(d.range), n: d.retention }));
+  if (!d.ready) return note(d.readyAt ? t('change.wait', { span: t(`span.${d.range}`), date: shortDate(d.readyAt) }) : t('change.nothing_yet'));
+  if (!d.findings.length) return note(t('change.usual', { before: before(d.range) }));
   return [el('ul', { class: 'findings' }, d.findings.map((f) => {
     const [dir, text] = phrase(f, d.range, link);
-    return el('li', { class: dir }, el('span', { class: 'sr' }, WORD[dir]), el('span', {}, text));
+    return el('li', { class: dir }, el('span', { class: 'sr' }, t(`change.aria.${dir}`)), el('span', {}, text));
   }))];
 }
 
 export function versus(x) {
-  if (!x.p) return 'nuevo';
+  if (!+x.p) return t('versus.new');
   const pct = Math.round((x.n / x.p - 1) * 100);
-  const delta = pct === 0 ? 'igual' : pct > 900 ? `${num(Math.round(x.n / x.p))} veces más` : `${pct > 0 ? '+' : '−'}${num(Math.abs(pct))} %`;
-  return `antes ${num(x.p)}, ${delta}`;
+  if (!pct) return t('versus.same', { n: x.p });
+  if (pct > 900) return t('versus.times', { n: x.p, times: Math.round(x.n / x.p) });
+  return t(pct > 0 ? 'versus.up' : 'versus.down', { n: x.p, pct: Math.abs(pct) });
 }

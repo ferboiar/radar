@@ -12,9 +12,10 @@ COPY test ./test
 COPY public ./public
 COPY gate ./gate
 COPY manual ./manual
+COPY i18n ./i18n
 # El programa es del administrador y nadie más lo puede cambiar, vengan como vengan los permisos de los ficheros: quien entrase en
 # la web podría, si no, reescribir el proceso principal, que sí llega a Docker.
-RUN chmod -R u=rwX,go=rX package.json package-lock.json src test public gate manual
+RUN chmod -R u=rwX,go=rX package.json package-lock.json src test public gate manual i18n
 # Lleva las copias de seguridad a la nube y a otras carpetas de la red.
 RUN apk add --no-cache rclone
 RUN mkdir -p /config /entrada /backup && chown node:node /config /entrada /backup

@@ -41,6 +41,7 @@ import { check as checkKey } from './reputation.js';
 import { geocode } from './outside.js';
 import { read, write, clean, copyEnv, hostName, isSection, badSeeds, placeNow, placeOf, noteOf, DURATIONS, LEVELS, RETENTION, TOTALS, consoleAt, finderAt } from './settings.js';
 import { THEMES, themeId, variables } from '../public/themes.js';
+import { langOf, fill, textsModule } from './i18n.js';
 import { valid } from '../public/coords.js';
 
 const { allowlist } = own;
@@ -1319,7 +1320,7 @@ const mod = (p) => path.join(root, 'node_modules', p);
 app.use(assets(path.join(root, 'public'), {
   '/vendor/leaflet/': mod('leaflet/dist'), '/vendor/cluster/': mod('leaflet.markercluster/dist'), '/vendor/topojson/': mod('topojson-client/dist'),
   '/vendor/flags/': mod('flag-icons/flags/4x3'), '/vendor/atlas/': mod('world-atlas'),
-}, { live: !!process.env.DEV_PREFIX, dynamic: ['/theme.css', '/ports.js', '/changelog.js'] }));
+}, { live: !!process.env.DEV_PREFIX, dynamic: ['/theme.css', '/ports.js', '/texts.js', '/changelog.js'], langOf, fill }));
 // El tema elegido; con ?id= lo sirve sin colores propios, para la vista previa de los ajustes.
 app.get('/theme.css', h(async (req, res) => {
   let theme = { id: 'default', colors: {} };
@@ -1329,6 +1330,8 @@ app.get('/theme.css', h(async (req, res) => {
   const css = await fs.readFile(path.join(root, 'public/themes', `${themeId(theme.id)}.css`), 'utf8');
   res.set('cache-control', 'no-cache').type('css').send(`${css}\n:root{${vars}}\n`);
 }));
+// El idioma y sus textos, como módulo. No llevan datos de nadie: la página de entrada también los necesita.
+app.get('/texts.js', (req, res) => res.set('cache-control', 'no-cache').type('js').send(textsModule(langOf(req, res))));
 // Los nombres de puertos y la zona horaria de Ajustes, como módulo para todas las páginas. Sin sesión, van vacíos.
 app.get('/ports.js', h(async (req, res) => {
   const mine = await auth.findSession(cookieOf(req)).catch(() => null);
