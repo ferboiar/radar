@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { headline } from '../public/headline.js';
+import { advice } from '../public/verdict.js';
 
 const name = (p) => ({ 51820: 'WireGuard', 41641: 'Tailscale' })[p.from] ?? null;
 const at = new Date().toISOString();
@@ -22,4 +23,11 @@ test('mapa: la frase que lo abre solo dice lo que se sabe', () => {
 test('mapa: un fallo va por delante de todo', () => {
   const v = say([port(51820, 0)], { problem: { title: 'Radar no recibe datos desde hace 20 min', text: 'x' } });
   assert.deepEqual([v.state, v.title], ['bad', 'Radar no recibe datos desde hace 20 min']);
+});
+test('IP: lo que conviene hacer sale de lo que se sabe', () => {
+  const at = { level: 'bad', against: [{ from: 'AbuseIPDB', serious: true }, { from: 'Tor', serious: false }] };
+  assert.equal(advice({}, at, { blocked: false, tries: 3 }), 'Conviene bloquearla: la señala AbuseIPDB.');
+  assert.match(advice({}, at, { blocked: true, tries: 3 }), /no tienes que hacer nada/);
+  assert.match(advice({ scanner: 'Censys' }, at, { blocked: false, tries: 3 }), /opcional/);
+  assert.match(advice({}, { level: 'none', against: [] }, { blocked: false, tries: 3 }), /No hace falta/);
 });

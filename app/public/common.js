@@ -109,7 +109,7 @@ const SERVICES = {
   6379: 'Redis', 7547: 'TR-069', 8080: 'HTTP alternativo', 8123: 'Home Assistant', 8443: 'HTTPS alternativo', 8728: 'MikroTik', 9200: 'Elasticsearch', 11211: 'Memcached', 27017: 'MongoDB', 32400: 'Plex', 41641: 'Tailscale', 51820: 'WireGuard',
 };
 export const portName = (p) => (p.dport ? String(p.dport) : p.proto === 'ICMP' ? 'Ping' : p.proto);
-export const portInfo = (p) => (p.dport ? [OWN[p.dport] ?? SERVICES[p.dport], p.proto].filter(Boolean).join(', ') : p.proto === 'ICMP' ? 'ICMP' : 'sin puerto');
+export const portInfo = (p) => (p.dport ? [OWN[p.dport] ?? SERVICES[p.dport], p.proto].filter(Boolean).join(', ') : 'sin puerto');
 // Cómo se llama lo que escucha en un puerto del router, si se sabe.
 export const service = (p) => OWN[p.from] ?? SERVICES[p.from] ?? null;
 export const portNode = (p) => [el('b', {}, portName(p)), ' ', el('span', { class: 'muted' }, portInfo(p))];

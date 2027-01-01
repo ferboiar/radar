@@ -1097,7 +1097,7 @@ async function health() {
         ? group(entryTag(e),
           row('Registros', ...logsState(s)),
           row('Bloqueos', ...routerState(s)),
-          row('Países y operadores', s.zones.ok, s.zones.ok ? 'Lista al día' : 'Pendiente en el router', s.zones.count ? plural(s.zones.count, 'red bloqueada', 'redes bloqueadas') : 'Ninguno bloqueado'))
+          row('Países y operadores', s.zones.ok || (s.zones.count ? false : null), s.zones.ok ? 'Lista al día' : s.zones.count ? 'Pendiente en el router' : 'Sin confirmar', s.zones.count ? plural(s.zones.count, 'red bloqueada', 'redes bloqueadas') : s.zones.ok ? 'Ninguno bloqueado' : 'No hay ninguno bloqueado, y el router aún no ha recogido la lista'))
         : group(entryTag(e),
           row('Registros', !logs ? false : lines(e) ? true : null, !logs ? 'CrowdSec no responde' : lines(e) ? 'CrowdSec los lee' : 'Sin líneas nuevas', lines(e) ? `${plural(lines(e), 'línea leída', 'líneas leídas')} desde que arrancó CrowdSec` : link(e, 'registros', 'Ver sus registros')),
           row('Bloqueos', ...(e.id !== gate ? [null, 'Sin nada que corte', link(e, 'bloqueos', 'Por qué')] : s.door ? filterState({ ...s.door }) : [null, 'Sin filtro', link(e, 'bloqueos', 'Cómo se instala')])))),

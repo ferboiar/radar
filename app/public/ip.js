@@ -3,6 +3,7 @@ import {
   table, rank, columns, fillGaps, byDay, byTime, blockButton, releaseButton, blockText, toast, toastError, pending,
 } from './common.js';
 import { worldMap, dotIcon } from './map.js';
+import { advice } from './verdict.js';
 import { intel } from './intel.js';
 import { reasonText } from './history.js';
 import { helpButton } from './help.js';
@@ -86,6 +87,11 @@ function notes(d) {
 // Si llegó por otra entrada, sus intentos se ven en el mapa de esa entrada.
 const elsewhere = (d) => (d.elsewhere && Array.isArray(d.alerts) && d.alerts.find((a) => a.entry)?.entry.id ? `&entry=${d.alerts.find((a) => a.entry).entry.id}` : '');
 let known = null;
+let judged = null; // lo último que dicen los registros públicos
+let state = {};
+function advise() {
+  if (judged && $('#advice')) $('#advice').textContent = advice(...judged, state);
+}
 let painted = false;
 async function load() {
   try {
@@ -99,15 +105,17 @@ async function load() {
     if (!known) {
       known = el('section', { class: 'band known-band', 'aria-live': 'polite' }, el('h2', {}, 'Qué se sabe de ella'), el('p', { class: 'muted' }, 'Consultando los registros públicos…'));
       if (d.own) swap(known, el('h2', {}, 'Qué se sabe de ella'), el('p', { class: 'muted' }, 'Es una dirección de red privada: no se pregunta por ella fuera ni se puede bloquear.'));
-      else intel(d.ip, known);
+      else intel(d.ip, known, (...x) => { judged = x; advise(); });
     }
     $('#warning').hidden = d.enforced;
     $('#warning').textContent = d.enforced ? '' : pending(d.block);
+    state = { blocked: !!d.block && d.enforced, tries: +(d.total ?? 0) };
     swap(page,
       el('section', { class: d.never ? 'band never' : 'hero ip' },
         el('div', { class: 'finding' },
           el('h1', {}, el('strong', {}, d.ip)),
           el('p', { class: 'lead' }, d.never ? 'Nunca ha llamado a ninguna de tus entradas.' : [place(d), el('br'), d.org ? `${d.org} (AS${d.asn})` : 'Operador desconocido']),
+          !d.own && !six && el('p', { class: 'advice', id: 'advice', role: 'status' }, 'Mirando qué se sabe de ella…'),
           d.block && el('p', { class: 'tag' }, `${blockText(d.block, d.ip)}.${d.block.reason ? ` Motivo: ${reasonText(d.block.reason)}` : ''}`),
           el('div', { class: 'actions' }, d.block && releaseButton(d.block, load),
             // Una lista puede soltarla mañana, o cortar solo en una entrada: se puede bloquear también a mano.
@@ -136,6 +144,7 @@ async function load() {
         d.audit.map((a) => [date(a.ts), a.action === 'bloquear' ? 'Bloqueo' : 'Desbloqueo', a.target, a.duration ? durationName(a.duration) : '–', reasonText(a.reason) || '–'])))) : '',
     );
     painted = true;
+    advise();
     // Con menos de un día de historia, un gráfico por días sería una sola columna.
     // Por horas solo si todo lo suyo cabe en la gráfica: si empezó antes, parecería que no ha venido.
     const recent = Date.now() - new Date(d.first_seen) < 24 * 3600e3;

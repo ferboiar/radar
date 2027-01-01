@@ -97,7 +97,8 @@ function open(d) {
   ]));
 }
 
-export async function intel(ip, box) {
+// said recibe el veredicto cada vez que se sabe algo más.
+export async function intel(ip, box, said = () => {}) {
   let shown = '';
   const load = async (refresh, quiet = false) => {
     if (!quiet) box.setAttribute('aria-busy', 'true');
@@ -121,6 +122,7 @@ export async function intel(ip, box) {
     } }, 'Volver a consultar');
     const lost = [...new Set([...Object.keys(d.failed), ...Object.keys(d.operator?.failed ?? {}), ...Object.keys(d.reputation?.failed ?? {})])].map((k) => NAMES[k] ?? k);
     const v = verdict(d, ip);
+    said(d, v);
     // Las que la señalan ya se enlazan arriba, junto a lo que dicen de ella.
     const sites = [['AbuseIPDB', `https://www.abuseipdb.com/check/${ip}`], ['VirusTotal', `https://www.virustotal.com/gui/ip-address/${ip}`], ['GreyNoise', `https://viz.greynoise.io/ip/${ip}`], ['Shodan', `https://www.shodan.io/host/${ip}`],
       ['DShield', `https://isc.sans.edu/ipinfo/${ip}`], ['bgp.tools', `https://bgp.tools/${d.route?.prefix ? `prefix/${d.route.prefix}` : `search?q=${ip}`}`]].filter(([name]) => !v.against.some((x) => x.from === name));

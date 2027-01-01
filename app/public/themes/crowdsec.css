@@ -7,7 +7,7 @@
   --font: Instrument;
   --line: #2b2a49; --muted: #b6b3c1; --control: #1c1b3a; --hover: #2a2950;
   --primary: var(--link); --primary-ink: var(--sea); --primary-hover: var(--link-hover);
-  --signal-hover: #ff8f92; --on-signal: #1f0305; --link-hover: #ffc95c; --error: #ffb0b3; --ok: #71e59b; --bad: #ff6a6e;
+  --signal-hover: #ff8f92; --on-signal: #1f0305; --link-hover: #ffc95c; --error: #f0b3ff; --ok: #71e59b; --bad: #f0b3ff;
   --card: color-mix(in oklab, var(--shelf) 94%, var(--ink)); --glow: color-mix(in srgb, var(--link) 30%, transparent);
   --paper: #17163a; --paper-ink: #f4f3f8; --shadow: 0, 0, 12; --veil: rgba(2, 2, 16, .72);
   --l1: 26%; --l2: 47%; --l3: 71%;
@@ -17,8 +17,8 @@
   --line: #3a395e; --ink: #f4f3f8; --muted: #b6b3c1; --control: #262549; --hover: #333260;
   box-shadow: inset 0 0 0 1px var(--line), 0 12px 40px rgba(0, 0, 12, .55);
 }
-h1 strong { font-weight: 600; letter-spacing: -.02em; }
-h1, .settings h1 { font-weight: 500; }
+h1 strong { font-weight: 650; letter-spacing: -.02em; }
+h1, .settings h1 { font-weight: 550; }
 .top { border-bottom: 1px solid var(--line); margin-bottom: 12px; }
 .primary { box-shadow: 0 2px 16px var(--glow); }
 .segments { background: none; box-shadow: inset 0 0 0 1px var(--line); }

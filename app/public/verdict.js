@@ -2,6 +2,18 @@
 const n = new Intl.NumberFormat('es-ES', { useGrouping: 'always' });
 const many = (x, one, more) => `${n.format(x)} ${x === 1 ? one : more}`;
 
+// Qué conviene hacer, en una frase. Se dice antes que los datos; quien decide es la persona.
+export function advice(d, v, { blocked, tries }) {
+  if (blocked) return v.level === 'none' ? 'Está bloqueada, aunque nadie la señala: puedes dejarla así.' : 'Está bloqueada: no tienes que hacer nada.';
+  if (d.scanner) return `Es ${d.scanner}, un buscador conocido. Bloquearla es opcional.`;
+  if (d.reputation?.abuseipdb?.trusted) return 'AbuseIPDB la tiene entre las direcciones de confianza: mira qué es antes de bloquearla.';
+  const names = v.against.filter((x) => v.level !== 'bad' || x.serious).map((x) => x.from);
+  const who = names.length ? `${names.length === 1 ? 'la señala' : 'la señalan'} ${names.length > 2 ? `${names[0]} y ${names.length - 1} fuentes más` : names.join(' y ')}` : '';
+  if (v.level === 'bad') return `Conviene bloquearla: ${who}.`;
+  if (v.level === 'some') return `Hay algún indicio contra ella: ${who}. Míralo antes de decidir.`;
+  return tries > 100 ? `Ninguna fuente la señala, pero insiste: ${many(tries, 'intento', 'intentos')}. Puedes bloquearla.` : 'Ninguna fuente la señala. No hace falta bloquearla si no insiste.';
+}
+
 export function verdict(d, ip) {
   const r = d.reputation ?? { failed: {} };
   const against = []; // { from, what, serious, href, last }

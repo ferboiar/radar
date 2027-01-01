@@ -1,5 +1,5 @@
 // Frases de «Qué ha cambiado». Las comparten el panel y la página de análisis.
-import { el, num, plural, country, portInfo, shortDate } from './common.js';
+import { el, num, plural, country, portInfo, portName, shortDate } from './common.js';
 
 const SPAN = { '1h': '1 hora', '24h': '24 horas', '7d': '7 días', '30d': '30 días' };
 const before = (r) => (r === '1h' ? 'la hora anterior' : `${r === '24h' ? 'las' : 'los'} ${SPAN[r]} anteriores`);
@@ -11,7 +11,7 @@ function phrase(f, r, link) {
   const go = (q, text) => el('a', { href: link(q), 'data-key': q }, text);
   if (f.type === 'total') return [f.pct > 0 ? 'up' : 'down', [`Un ${num(Math.abs(f.pct))} % ${f.pct > 0 ? 'más' : 'menos'} de intentos que en ${before(r)}.`]];
   if (f.type === 'returned') return ['back', [el('a', { href: `/ip?ip=${f.ip}`, 'data-key': f.ip }, f.ip), ` ha vuelto tras terminar su bloqueo: ${tries(f.n)}.`]];
-  if (f.type === 'port') return ['up', [f.dport ? go(`port=${f.dport}`, `Puerto ${f.dport}`) : f.proto, f.dport ? ` (${portInfo(f)})` : '', `: ${tries(f.n)}, ${was(f)}.`]];
+  if (f.type === 'port') return ['up', [f.dport ? go(`port=${f.dport}`, `Puerto ${f.dport}`) : portName(f), f.dport ? ` (${portInfo(f)})` : '', `: ${tries(f.n)}, ${was(f)}.`]];
   if (f.type === 'country') return ['up', [f.cc ? go(`cc=${f.cc}`, country(f.cc)) : 'País desconocido', `: ${tries(f.n)}, ${was(f)}.`]];
   return ['up', [f.asn ? go(`asn=${f.asn}`, f.org ?? `AS${f.asn}`) : 'Operador desconocido', `: ${tries(f.n)}, ${was(f)}.`]];
 }
