@@ -90,7 +90,11 @@ let known = null;
 let judged = null; // lo último que dicen los registros públicos
 let state = {};
 function advise() {
-  if (judged && $('#advice')) $('#advice').textContent = advice(...judged, state);
+  const node = $('#advice');
+  if (!judged || !node) return;
+  node.hidden = !judged[0]; // sin respuesta no hay nada que aconsejar
+  const text = judged[0] ? advice(...judged, state) : '';
+  if (node.textContent !== text) node.textContent = text;
 }
 let painted = false;
 async function load() {

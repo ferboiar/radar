@@ -143,7 +143,9 @@ export async function restoreConfig({ settings = {}, input = {}, secrets = null 
 }
 
 // Se añade lo que falte y siga vigente. Lo que está bloqueado ahora no se toca: recuperar una copia no desprotege.
-export async function restoreBlocks({ blocks = [], zones: old = [] }, allow, why = 'Recuperado de una copia') {
+// undone: se deshace un desbloqueo. Entonces cada IP lleva su línea en el historial, con lo que le queda.
+export async function restoreBlocks({ blocks = [], zones: old = [] }, allow, undone = null) {
+  const why = undone ?? 'Recuperado de una copia';
   const now = Date.now();
   const active = new Set((await cs.activeBlocks()).map((b) => b.value));
   const left = (until) => Math.floor((Date.parse(until) - now) / 1000);
@@ -158,9 +160,12 @@ export async function restoreBlocks({ blocks = [], zones: old = [] }, allow, why
     list.push({ value, isRange: t.prefix < 32, duration: `${Math.min(left(b.until), 10 * 365 * 86400)}s`, reason: String(b.reason ?? '').replace(/[\0-\x1f\x7f]/g, ' ').trim().slice(0, 200) || why });
   }
   for (let i = 0; i < list.length; i += 500) await cs.addBlocks(list.slice(i, i + 500));
-  const added = await zones.bring(old);
-  if (list.length) await pool.query("insert into audit(actor,action,target,reason,items) values('admin','bloquear',$1,$2,$3)", [list.length === 1 ? list[0].value : `varios:${list.length} IP y redes`, why, list.map((b) => b.value)]);
-  return { ips: list.length, zones: added, skipped };
+  // Se apunta antes de seguir: si los países fallan, estos ya están puestos.
+  if (list.length && undone) {
+    await pool.query("insert into audit(actor,action,target,duration,reason) select 'admin','bloquear',t,d,$3 from unnest($1::text[],$2::text[]) x(t,d)", [list.map((b) => b.value), list.map((b) => `${Math.max(1, Math.round(parseInt(b.duration, 10) / 3600))}h`), why]);
+  } else if (list.length) await pool.query("insert into audit(actor,action,target,reason,items) values('admin','bloquear',$1,$2,$3)", [list.length === 1 ? list[0].value : `varios:${list.length} IP y redes`, why, list.map((b) => b.value)]);
+  const back = await zones.bring(old);
+  return { ips: list.length, zones: back.length, skipped, back };
 }
 
 // Primero se carga todo en tablas temporales, con Radar funcionando. Solo al final, y de una vez, ocupan el sitio de las de ahora:

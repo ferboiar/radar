@@ -12,6 +12,7 @@ export function exceptions(open, all, home, done) {
   const msg = el('p', { class: 'error', role: 'alert' });
   const search = el('input', { type: 'search', 'aria-label': 'Buscar un país', placeholder: 'Buscar un país', autocomplete: 'off', oninput: () => paint() });
   const go = el('button', { class: 'primary' }, 'Guardar');
+  const back = []; // si falla a medias y se vuelve a intentar, «Deshacer» sigue abarcando todo
   const change = () => ({ free: [...now].filter((k) => !before.has(k)), shut: [...before].filter((k) => !now.has(k)) });
   function total() {
     const { free, shut } = change();
@@ -33,9 +34,11 @@ export function exceptions(open, all, home, done) {
       go.disabled = true;
       msg.textContent = '';
       const { free, shut } = change();
-      const back = [];
       try {
-        if (free.length) back.push(['POST', '/blocks/undo', (await api('/zones', { method: 'DELETE', body: { kind: 'cc', keys: free } })).undo]);
+        if (free.length) {
+          back.push(['POST', '/blocks/undo', (await api('/zones', { method: 'DELETE', body: { kind: 'cc', keys: free } })).undo]);
+          for (const k of free) before.add(k);
+        }
         if (shut.length) {
           await api('/zones', { method: 'POST', body: { kind: 'cc', keys: shut, duration: 'siempre' } });
           back.push(['DELETE', '/zones', { kind: 'cc', keys: shut }]);
@@ -44,6 +47,7 @@ export function exceptions(open, all, home, done) {
         toast('Guardado. El router lo recogerá en un minuto.', undoing(back, done));
         await done();
       } catch (err) {
+        total();
         msg.textContent = err.message;
         go.disabled = false;
         if (back.length) done().catch(toastError);

@@ -281,7 +281,8 @@ export function restore(asked) {
     }
     if (parts.includes('blocks')) {
       step('bloqueos');
-      done.blocks = await data.restoreBlocks(v, await allowlist());
+      const { back, ...sum } = await data.restoreBlocks(v, await allowlist());
+      done.blocks = sum;
     }
     await save({ restored: done });
     opened = null;

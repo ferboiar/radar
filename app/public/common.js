@@ -36,7 +36,7 @@ export async function api(path, opts = {}) {
     return new Promise(() => {});
   }
   const j = await r.json().catch(() => ({ error: `Error ${r.status}` }));
-  if (!r.ok) throw Object.assign(new Error(j.error ?? `Error ${r.status}`), { field: j.field });
+  if (!r.ok) throw Object.assign(new Error(j.error ?? `Error ${r.status}`), { field: j.field, undo: j.undo });
   return j;
 }
 
@@ -382,7 +382,7 @@ export { RULES, ruleName } from './rules.js';
 // --- Bloqueos ---
 export const DURATIONS = [['4h', '4 horas'], ['24h', '24 horas'], ['7d', '7 días'], ['30d', '30 días'], ['1y', '1 año']];
 export const FOREVER = ['siempre', 'Hasta que lo quite'];
-export const durationName = (d) => [...DURATIONS, ['siempre', 'Sin caducidad']].find(([v]) => v === d)?.[1] ?? d ?? '–';
+export const durationName = (d) => [...DURATIONS, ['siempre', 'Sin caducidad']].find(([v]) => v === d)?.[1] ?? (/^\d+h$/.test(d ?? '') ? (parseInt(d, 10) < 48 ? plural(parseInt(d, 10), 'hora', 'horas') : plural(Math.round(parseInt(d, 10) / 24), 'día', 'días')) : d ?? '–');
 // Un bloqueo caduca (duration en CrowdSec, until en países y operadores) o dura hasta que se quite.
 export function left(b) {
   if (b.zone === 'list') return `en ${b.entries.map((e) => e.name).join(' y ')}`;
@@ -402,8 +402,12 @@ export const choices = (name, legend, options, chosen) => el('fieldset', {}, el(
 // El botón «Deshacer» de un desbloqueo: lo devuelve con el motivo y el tiempo que le quedaban.
 export const undoing = (steps, done) => ({ action: 'Deshacer', run: async () => {
   try {
-    for (const [method, path, body] of steps) await api(path, { method, body });
-    toast('Deshecho. Vuelve a estar como estaba.');
+    let lost = 0; // lo que ya no se puede poner: ha caducado, o ahora está protegido
+    for (const [method, path, body] of steps) {
+      const r = await api(path, { method, body });
+      if (path === '/blocks/undo') lost += (body.blocks?.length ?? 0) + (body.zones?.length ?? 0) - r.done;
+    }
+    toast(lost > 0 ? `Deshecho en parte. ${plural(lost, 'bloqueo no se ha vuelto a poner: ha caducado, está protegido o ya estaba puesto', 'bloqueos no se han vuelto a poner: han caducado, están protegidos o ya estaban puestos')}.` : 'Deshecho. Vuelve a estar como estaba.');
   } catch (err) {
     toastError(err);
   }
@@ -412,7 +416,7 @@ export const undoing = (steps, done) => ({ action: 'Deshacer', run: async () => 
 async function unblock(value, done, zone) {
   try {
     const { undo } = await api(zone ? '/zones' : '/blocks', { method: 'DELETE', body: zone ?? { value } });
-    toast(zone ? `${value} ya no está bloqueado.` : `${value} ya no está bloqueada.`, undoing([['POST', '/blocks/undo', undo]], done));
+    toast(zone ? `${value} ya no está bloqueado.` : `${value} ya no está bloqueada.`, undo.blocks?.length || undo.zones?.length ? undoing([['POST', '/blocks/undo', undo]], done) : {});
     await done();
   } catch (err) {
     toastError(err);
@@ -502,6 +506,7 @@ export function bulkDialog(values, done) {
       toast(`${plural(r.done.length, 'IP bloqueada', 'IP bloqueadas')}. ${r.enforced ? 'El router las recogerá en unos segundos.' : 'El router no confirma que aplique los bloqueos.'}${kept}`, { action: 'Deshacer', run: async () => {
         try {
           await api('/blocks/bulk', { method: 'DELETE', body: { values: r.done } });
+          if (r.undo.blocks.length) await api('/blocks/undo', { method: 'POST', body: r.undo });
           toast('Bloqueo deshecho.');
         } catch (err) {
           toastError(err);

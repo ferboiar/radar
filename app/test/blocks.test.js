@@ -58,7 +58,7 @@ test('bloqueos: solo se dan por confirmados los que caben en la cuenta del route
   assert.deepEqual(confirmed([old], { at, count: 9 }), { missing: 0, fresh: 0 });
   assert.deepEqual(confirmed([old], null), { missing: 0, fresh: 1 });
 });
-const { group, reasonText, parse } = await import('../public/history.js');
+const { group, reasonText, parse, UNDONE } = await import('../public/history.js');
 test('historial: lo hecho de una vez es una línea, y lo automático, una por día', () => {
   const day = (t) => t.slice(0, 10);
   const a = (ts, actor, action, target, more = {}) => ({ ts, actor, action, target, duration: '30d', reason: null, items: null, ...more });
@@ -81,4 +81,11 @@ test('historial: los motivos automáticos se dicen con palabras', () => {
   assert.equal(reasonText('Automático: 16 detecciones (puerto-sensible, escaneo-lento)'), 'Automático, 16 detecciones: puerto sensible y escaneo lento');
   assert.equal(reasonText('Lo que sea (x)'), 'Lo que sea (x)');
   assert.equal(reasonText(null), '');
+});
+test('historial: lo deshecho es una sola acción aunque a cada IP le quedase un tiempo distinto', () => {
+  const at = (s) => new Date(Date.UTC(2027, 0, 1, 12, 0, s)).toISOString();
+  const row = (ts, target, duration, reason) => ({ ts, actor: 'admin', action: 'bloquear', target, duration, reason });
+  const day = () => 'hoy';
+  const [{ entries }] = group([row(at(9), '203.0.113.1', '5h', UNDONE), row(at(9), '203.0.113.2', '700h', UNDONE), row(at(1), '203.0.113.3', '24h', 'Mío')], day);
+  assert.deepEqual(entries.map((e) => [e.n, e.duration]), [[2, null], [1, '24h']]);
 });

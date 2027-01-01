@@ -23,6 +23,7 @@ import * as version from './version.js';
 import * as backup from './backup.js';
 import * as places from './backup-places.js';
 import { restoreBlocks } from './backup-data.js';
+import { UNDONE } from '../public/history.js';
 import * as own from './publicip.js';
 import { manual } from './manual-pages.js';
 import * as zones from './zones.js';
@@ -411,7 +412,7 @@ app.get('/api/ip/:ip/full', h(async (req, res) => {
     firstSeen(),
     pool.query('select id,ts,proto,sport,dport from events where ip=$1 order by ts desc limit 200', [ip]),
     pool.query(`select ts,actor,action,target,duration,reason from audit
-                where target = $1 or case when target ~ '^[0-9.]+/[0-9]+$' then $1::inet <<= target::inet else false end order by ts desc limit 50`, [ip]),
+                where target = $1 or $1 = any(items) or case when target ~ '^[0-9.]+/[0-9]+$' then $1::inet <<= target::inet else false end order by ts desc limit 50`, [ip]),
     pool.query(`select host(ip) ip,total,last_seen from ips
                 where ip <<= network(set_masklen($1::inet, case family($1::inet) when 4 then 24 else 64 end)) and ip <> $1::inet order by total desc limit 20`, [ip]),
     blocks(), zones.active(), lists.cutting(),
@@ -565,9 +566,14 @@ app.post('/api/ip/:ip/note', h(async (req, res) => {
 const log = (action, target, duration, reason, items) =>
   pool.query('insert into audit(actor,action,target,duration,reason,items) values($1,$2,$3,$4,$5,$6)', ['admin', action, target, duration ?? null, reason ?? null, items ?? null]);
 
-const UNDONE = 'Desbloqueo deshecho';
 // Lo que hace falta para volver a poner un bloqueo como estaba.
 const kept = (b) => ({ value: b.value, reason: b.reason, until: new Date(Date.now() + cs.seconds(b.duration) * 1000) });
+// Los bloqueos propios de estas direcciones. Si falta alguno en lo que se recuerda, puede ser de hace un momento: se pregunta otra vez.
+async function present(values) {
+  const of = ({ list }) => list.filter((b) => values.includes(b.value));
+  const found = of(await blocks());
+  return found.length === values.length ? found : of(await blocks(true));
+}
 
 app.get('/api/blocks', h(async (_, res) => {
   const [b, zoned, listed, state, audit, door, { on }, { list }] = await Promise.all([
@@ -578,7 +584,7 @@ app.get('/api/blocks', h(async (_, res) => {
   const shut = new Set(zoned.filter((z) => z.kind === 'cc').map((z) => z.key));
   const size = { cc: await zones.sizes('cc', null), asn: await zones.sizes('asn', zoned.filter((z) => z.kind === 'asn').map((z) => z.key)) };
   // Con casi todos los países bloqueados, lo que interesa es cuáles no lo están.
-  const open = shut.size > size.cc.size / 2 ? [...size.cc.keys()].filter((k) => !shut.has(k)) : null;
+  const open = size.cc.size && shut.size > size.cc.size / 2 ? [...size.cc.keys()].filter((k) => !shut.has(k)) : null;
   res.json({
     open, home: (await getState('home'))?.value.cc ?? null, zones: zoned.map(({ ranges, cut, ...z }) => ({ ...z, nets: size[z.kind].get(z.key)?.nets ?? 0, ips: size[z.kind].get(z.key)?.ips ?? 0 })), applied: state,
     lists: listed.map(({ id, name, entries, nets, at }) => ({ id, name, at, nets, cut: entries.map((e) => e.id), entries: entries.map((e) => e.name), main: entries.some((e) => e.id === mainEntry(list)?.id) })),
@@ -615,6 +621,7 @@ app.post('/api/blocks/bulk', h(async (req, res) => {
   if (!good.length) return res.status(400).json({ error: refuseBlock(values[0], allow) });
   const reason = String(req.body.reason ?? '').trim().slice(0, 200) || 'Bloqueo manual de varias IP';
   const done = good.map(formatTarget);
+  const before = await present(done); // los que ya lo estaban: al deshacer, siguen como antes
   try {
     await cs.addBlocks(good.map((t, i) => ({ value: done[i], isRange: t.prefix < 32, duration: DURATIONS[req.body.duration], reason })));
   } catch (e) {
@@ -623,13 +630,13 @@ app.post('/api/blocks/bulk', h(async (req, res) => {
   }
   await pool.query("insert into audit(actor,action,target,duration,reason) select 'admin','bloquear',t,$1,$2 from unnest($3::text[]) t", [req.body.duration, reason, done]);
   await blocks(true);
-  res.json({ done, skipped, ...(await enforcement()) });
+  res.json({ done, skipped, undo: { blocks: before.map(kept) }, ...(await enforcement()) });
 }));
 
 app.delete('/api/blocks/bulk', h(async (req, res) => {
   const list = [...new Set(Array.isArray(req.body?.values) ? req.body.values.map(String) : [])].map(parseTarget);
   if (!list.length || list.length > 200 || list.includes(null)) return res.status(400).json({ error: 'Elige entre 1 y 200 bloqueos.' });
-  const before = (await blocks()).list;
+  const before = await present(list.map(formatTarget));
   const done = [];
   let error = null;
   // De ocho en ocho: de uno en uno sería lento, y todos a la vez, demasiado para CrowdSec.
@@ -647,7 +654,7 @@ app.delete('/api/blocks/bulk', h(async (req, res) => {
   await blocks(true);
   if (error) {
     console.error('desbloquear varios:', error);
-    return res.status(502).json({ error: `${done.length ? `Solo se han desbloqueado ${done.length}` : 'No se ha desbloqueado nada'}. ${error}` });
+    return res.status(502).json({ error: `${done.length ? `Solo se han desbloqueado ${done.length}` : 'No se ha desbloqueado nada'}. ${error}`, undo: { blocks: before.filter((b) => done.includes(b.value)).map(kept) } });
   }
   res.json({ done, undo: { blocks: before.filter((b) => done.includes(b.value)).map(kept) } });
 }));
@@ -691,7 +698,7 @@ app.delete('/api/blocks', h(async (req, res) => {
   const t = parseTarget(req.body?.value);
   if (!t) return res.status(400).json({ error: 'IP o rango no válido.' });
   const value = formatTarget(t);
-  const before = (await blocks()).list.find((b) => b.value === value);
+  const [before] = await present([value]);
   let n;
   try {
     n = await cs.removeBlock(value, t.prefix < 32);
@@ -707,11 +714,11 @@ app.delete('/api/blocks', h(async (req, res) => {
 // Deshacer un desbloqueo: vuelve con su motivo y hasta la misma fecha que tenía.
 app.post('/api/blocks/undo', h(async (req, res) => {
   const { blocks: ips, zones: whole } = req.body ?? {};
-  const old = { blocks: Array.isArray(ips) ? ips : [], zones: Array.isArray(whole) ? whole : [] };
+  const old = { blocks: Array.isArray(ips) ? ips : [], zones: (Array.isArray(whole) ? whole : []).filter((z) => zones.isKey(z?.kind, String(z?.key))) };
   if (!(old.blocks.length || old.zones.length) || old.blocks.length > 1000 || old.zones.length > 300) return res.status(400).json({ error: 'No hay nada que deshacer.' });
   try {
     const r = await restoreBlocks(old, await allowlist(), UNDONE);
-    if (r.zones) await logZones('bloquear', old.zones, null, UNDONE);
+    if (r.zones) await logZones('bloquear', r.back, null, UNDONE);
     await blocks(true);
     res.json({ done: r.ips + r.zones, ...(await enforcement()) });
   } catch (e) {

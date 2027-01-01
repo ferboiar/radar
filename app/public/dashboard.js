@@ -263,7 +263,7 @@ function insight(s) {
   const n = +s.totals.n;
   const top = s.ips[0];
   if (!n && entry.other) return ['CrowdSec no ha detectado nada en este periodo.'];
-  if (!n) return ['Nadie ha llamado a la puerta con estos filtros.'];
+  if (!n) return [`Nadie ha llamado a la puerta ${FILTERS.some((k) => state[k]) ? 'con estos filtros' : 'en este periodo'}.`];
   if (n >= 20 && top.n / n >= 0.25) {
     return [`El ${num(Math.round((top.n / n) * 100))} % viene de una sola IP: `, el('a', { href: `/ip?ip=${top.ip}`, 'data-key': 'top' }, top.ip), ` (${country(top.cc)}).`];
   }
@@ -289,6 +289,7 @@ function blockLink(active) {
 let found = null; // el último resumen
 let doors = null; // lo expuesto, con la consulta a la que responde
 let problem = null;
+let told = null; // la última frase que se ha puesto
 const MARK = { calm: ['check', 'Todo en orden'], look: ['i', 'Para mirar'], bad: ['!', 'Problema'] };
 function say() {
   if (!found && !problem) return;
@@ -297,14 +298,20 @@ function say() {
   const n = +(found?.s.totals.n ?? 0);
   // Con un filtro, o por otra entrada, lo que se ha preguntado es cuántos hay.
   const count = units(n);
-  $('#said').className = `said ${v?.state ?? ''}`;
-  swap($('#said'), v?.state && el('span', { class: 'said-mark', role: 'img', 'aria-label': MARK[v.state][1] }, v.state === 'calm' ? icon('check') : MARK[v.state][0]), v?.title ?? count[0].toUpperCase() + count.slice(1));
+  // Se mira cada pocos segundos: solo se toca si cambia, para que un lector de pantalla no lo repita.
+  const title = v?.title ?? count[0].toUpperCase() + count.slice(1);
+  if (title !== told || $('#said').className !== `said ${v?.state ?? ''}`) {
+    told = title;
+    $('#said').className = `said ${v?.state ?? ''}`;
+    swap($('#said'), v?.state && el('span', { class: 'said-mark', role: 'img', 'aria-label': MARK[v.state][1] }, v.state === 'calm' ? icon('check') : MARK[v.state][0]), title);
+  }
   const only = v?.hit && el('button', { type: 'button', class: 'plain', 'data-key': 'only', onclick: () => (v.hit.length === 1 ? setFilter('port', (v.hit[0].dest ?? v.hit[0]).from) : setFilter('exposed', 1)) }, 'Ver solo esos');
   $('#said-more').hidden = !v?.text && !only;
   swap($('#said-more'), v?.text, v?.text && only && ' ', only);
   if (!found) return;
   const { s, m } = found;
   const from = `${num(s.totals.ips)} IP en ${plural(s.totals.countries, 'país', 'países')}, ${PERIOD[state.range]}.${m.more ? ` El mapa dibuja las ${num(m.points.length)} con más ${entry.other ? 'detecciones' : 'intentos'}.` : ''}`;
+  $('#t-from').hidden = !n; // «0 IP en 0 países» no dice nada
   swap($('#t-from'), ...(v ? [el('b', {}, num(n)), ` ${count.slice(count.indexOf(' ') + 1)} de ${from}`] : [`De ${from}`]));
 }
 
@@ -382,6 +389,7 @@ async function load(changed = false) {
     if (failed) warn(failed = null);
   } catch (e) {
     if (mine === seq) warn(failed = `No se han podido cargar los datos. ${e.message}`);
+    if (!found && !problem) $('#said').textContent = 'Sin datos por ahora';
   } finally {
     if (mine === seq) {
       busy = false;

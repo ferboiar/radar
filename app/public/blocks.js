@@ -41,6 +41,7 @@ if (open(location.hash.slice(1)) && window.matchMedia('(max-width: 700px)').matc
 const PAGE = 20;
 const CHUNK = 200; // lo que admite cada petición
 let rows = [];
+let loaded = false; // sin haber leído nada no se dice que no hay bloqueos
 let applied = { ok: true };
 let page = 0;
 let kind = ''; // el grupo desplegado
@@ -65,9 +66,14 @@ async function release(list) {
   let error = null;
   const back = []; // lo que hay que pedir para dejarlo todo como estaba
   const drop = async (path, body) => {
-    const r = await api(path, { method: 'DELETE', body });
-    done += r.done.length;
-    back.push(['POST', '/blocks/undo', r.undo]);
+    try {
+      const r = await api(path, { method: 'DELETE', body });
+      done += r.done.length;
+      back.push(['POST', '/blocks/undo', r.undo]);
+    } catch (e) {
+      if (e.undo?.blocks.length) back.push(['POST', '/blocks/undo', e.undo]); // los que sí se quitaron
+      throw e;
+    }
   };
   try {
     for (const k of ['cc', 'asn']) {
@@ -260,6 +266,7 @@ async function load() {
     $('#warning').hidden = !text;
     $('#warning').textContent = text;
     applied = d.applied;
+    loaded = true;
     $('#console-link').hidden = !d.console;
     if (d.console) $('#console').href = consoleUrl(d.console);
     rows = [...d.lists.map(listRow), ...[...d.zones, ...d.blocks].map(rowOf)];
@@ -278,6 +285,7 @@ async function load() {
     if (mine !== seq) return;
     $('#warning').hidden = false;
     $('#warning').textContent = e.message;
+    if (!busy && loaded) paint(); // sin datos nuevos, pero con los botones otra vez en marcha
   }
 }
 load();

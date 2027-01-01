@@ -109,6 +109,7 @@ export async function intel(ip, box, said = () => {}) {
       box.removeAttribute('aria-busy');
       if (quiet) return;
       if (refresh) return toastError(e);
+      said(null);
       return swap(box, el('h2', {}, 'Qué se sabe de ella'), el('p', { class: 'error' }, e.message));
     }
     box.removeAttribute('aria-busy');

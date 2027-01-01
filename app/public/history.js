@@ -14,6 +14,7 @@ export function parse(a) {
 }
 // Lo que se hizo de una vez llega en varias filas seguidas. El bloqueo automático pasa muchas veces al día: se junta por día.
 const TOGETHER = 30e3;
+export const UNDONE = 'Desbloqueo deshecho';
 export function group(rows, dayOf) {
   const days = [];
   for (const a of rows) {
@@ -22,15 +23,17 @@ export function group(rows, dayOf) {
     const day = dayOf(a.ts);
     if (days.at(-1)?.day !== day) days.push({ day, entries: [] });
     const { entries } = days.at(-1);
-    const same = (e) => e.auto === auto && e.action === a.action && e.kind === p.kind && e.duration === (a.duration ?? null);
+    const undone = a.reason === UNDONE; // a cada uno le quedaba un tiempo distinto, y es una sola acción
+    const same = (e) => e.auto === auto && e.action === a.action && e.kind === p.kind && e.undone === undone && (undone || e.duration === (a.duration ?? null));
     const e = auto ? entries.find(same) : same(entries.at(-1) ?? {}) && new Date(entries.at(-1).first) - new Date(a.ts) < TOGETHER ? entries.at(-1) : null;
     const part = { ...a, keys: p.keys };
     if (e) {
       e.n += p.n;
+      if (e.duration !== (a.duration ?? null)) e.duration = null;
       e.first = a.ts;
       e.keys = e.keys && p.keys && [...e.keys, ...p.keys];
       e.parts.push(part);
-    } else entries.push({ auto, action: a.action, kind: p.kind, duration: a.duration ?? null, n: p.n, keys: p.keys, last: a.ts, first: a.ts, parts: [part] });
+    } else entries.push({ auto, undone, action: a.action, kind: p.kind, duration: a.duration ?? null, n: p.n, keys: p.keys, last: a.ts, first: a.ts, parts: [part] });
   }
   return days;
 }

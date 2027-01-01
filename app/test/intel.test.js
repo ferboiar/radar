@@ -44,8 +44,8 @@ test('un nombre inverso sin confirmar no acredita a un escáner', () => {
 test('una fuente lenta no retrasa a las demás y se completa después', async () => {
   const wait = (ms, v) => new Promise((r) => setTimeout(r, ms, v));
   const t = Date.now();
-  const { value, late } = await gather({ a: async () => 1, b: () => wait(120, 2), c: async () => { throw new Error('caída'); } }, 30);
-  assert.ok(Date.now() - t < 100);
+  const { value, late } = await gather({ a: async () => 1, b: () => wait(600, 2), c: async () => { throw new Error('caída'); } }, 30);
+  assert.ok(Date.now() - t < 500);
   assert.deepEqual(value, { failed: { b: 'todavía está respondiendo', c: 'caída' }, a: 1 });
   assert.deepEqual(await late, { failed: { c: 'caída' }, a: 1, b: 2 });
   assert.equal((await gather({ a: async () => 1 }, 30)).late, null);

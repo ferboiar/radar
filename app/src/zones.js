@@ -103,12 +103,12 @@ export const bring = (old) => change(async () => {
     taken.add(id);
     fresh.push({ kind: z.kind, key: String(z.key), name: text(z.name, 200) || String(z.key), reason: text(z.reason, 200) || null, since: Date.parse(z.since) ? new Date(z.since) : new Date(), until: z.until ? new Date(z.until) : null, duration: z.until && Object.hasOwn(DURATIONS, z.duration ?? '') ? z.duration : z.until ? '30d' : 'siempre' });
   }
-  if (!fresh.length) return 0;
+  if (!fresh.length) return [];
   const next = [...now, ...fresh];
   if (toCidrs(union([...await Promise.all(next.map(rangesOf)), ...(await listed()).map((l) => l.ranges)])).length > MAX_NETS) throw Object.assign(new Error('Los países y operadores de la copia, con los de ahora, son demasiadas redes para el router.'), { status: 400 });
   await setState(pool, KEY, { list: next });
   await active(true);
-  return fresh.length;
+  return fresh;
 });
 export const remove = (kind, keys) => change(async () => {
   const now = await list();
