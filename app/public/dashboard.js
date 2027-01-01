@@ -289,7 +289,7 @@ function blockLink(active) {
 let found = null; // el último resumen
 let doors = null; // lo expuesto, con la consulta a la que responde
 let problem = null;
-const MARK = { calm: ['check', 'Todo en orden'], look: ['info', 'Para mirar'], bad: ['triangle-alert', 'Problema'] };
+const MARK = { calm: ['check', 'Todo en orden'], look: ['i', 'Para mirar'], bad: ['!', 'Problema'] };
 function say() {
   if (!found && !problem) return;
   const narrowed = FILTERS.some((k) => state[k]);
@@ -298,14 +298,14 @@ function say() {
   // Con un filtro, o por otra entrada, lo que se ha preguntado es cuántos hay.
   const count = units(n);
   $('#said').className = `said ${v?.state ?? ''}`;
-  swap($('#said'), v?.state && el('span', { class: 'said-mark', role: 'img', 'aria-label': MARK[v.state][1] }, icon(MARK[v.state][0])), v?.title ?? count[0].toUpperCase() + count.slice(1));
+  swap($('#said'), v?.state && el('span', { class: 'said-mark', role: 'img', 'aria-label': MARK[v.state][1] }, v.state === 'calm' ? icon('check') : MARK[v.state][0]), v?.title ?? count[0].toUpperCase() + count.slice(1));
   const only = v?.hit && el('button', { type: 'button', class: 'plain', 'data-key': 'only', onclick: () => (v.hit.length === 1 ? setFilter('port', (v.hit[0].dest ?? v.hit[0]).from) : setFilter('exposed', 1)) }, 'Ver solo esos');
   $('#said-more').hidden = !v?.text && !only;
   swap($('#said-more'), v?.text, v?.text && only && ' ', only);
   if (!found) return;
   const { s, m } = found;
   const from = `${num(s.totals.ips)} IP en ${plural(s.totals.countries, 'país', 'países')}, ${PERIOD[state.range]}.${m.more ? ` El mapa dibuja las ${num(m.points.length)} con más ${entry.other ? 'detecciones' : 'intentos'}.` : ''}`;
-  swap($('#t-from'), ...(v ? [el('b', {}, count), ` de ${from}`] : [`De ${from}`]));
+  swap($('#t-from'), ...(v ? [el('b', {}, num(n)), ` ${count.slice(count.indexOf(' ') + 1)} de ${from}`] : [`De ${from}`]));
 }
 
 // Exposición y cambios varían despacio: no hace falta pedirlos en cada refresco.

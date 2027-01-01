@@ -134,28 +134,12 @@
 
   <section id="panel-proteccion" role="tabpanel" aria-labelledby="tab-proteccion" hidden>
   <div class="segments sub" role="tablist" aria-label="Apartados de protección">
-    <button type="button" role="tab" id="tab-bloqueo" aria-controls="panel-bloqueo">Bloqueo automático</button>
-    <button type="button" role="tab" id="tab-nunca" aria-controls="panel-nunca">Nunca bloquear</button>
+    <button type="button" role="tab" id="tab-bloqueo" aria-controls="panel-bloqueo">Bloqueos</button>
     <button type="button" role="tab" id="tab-listas" aria-controls="panel-listas">Listas</button>
     <button type="button" role="tab" id="tab-deteccion" aria-controls="panel-deteccion">Detección</button>
     <button type="button" role="tab" id="tab-avisos" aria-controls="panel-avisos">Avisos</button>
     <button type="button" role="tab" id="tab-reputacion" aria-controls="panel-reputacion">Reputación</button>
   </div>
-  <section id="panel-nunca" role="tabpanel" aria-labelledby="tab-nunca" tabindex="0" hidden>
-    <div class="duo"><div>
-        <h2>Nunca bloquear</h2>
-        <form id="allow-form">
-          <div class="two">
-            <label class="field">IP o rango<input name="value" autocomplete="off" autocapitalize="off" aria-describedby="allow-help allow-error" required></label>
-            <label class="field">Nota (opcional)<input name="note" autocomplete="off" maxlength="60" placeholder="Trabajo"></label>
-          </div>
-          <small id="allow-help">Vale para los bloqueos automáticos y los manuales, en todas las entradas. Tus IP públicas se detectan solas y se siguen cuando cambian.</small>
-          <p id="allow-error" class="error" role="alert"></p>
-          <button>Añadir</button>
-        </form>
-        <ul id="allow" class="items"></ul>
-    </div></div>
-  </section>
   <section id="panel-listas" role="tabpanel" aria-labelledby="tab-listas" tabindex="0" hidden>
     <p class="intro">De dónde se descarga cada lista pública de IP que atacan. Se activan, y se elige dónde bloquean, en <a href="/blocks#listas">Bloqueos</a>.</p>
     <div class="duo">
@@ -270,6 +254,19 @@
         <p id="auto-preview" class="muted" role="status"></p>
         <button class="primary">Guardar</button>
       </form>
+      <div>
+        <h2>Nunca bloquear</h2>
+        <form id="allow-form">
+          <div class="two">
+            <label class="field">IP o rango<input name="value" autocomplete="off" autocapitalize="off" aria-describedby="allow-help allow-error" required></label>
+            <label class="field">Nota (opcional)<input name="note" autocomplete="off" maxlength="60" placeholder="Trabajo"></label>
+          </div>
+          <small id="allow-help">Vale para los bloqueos automáticos y los manuales, en todas las entradas. Tus IP públicas se detectan solas y se siguen cuando cambian.</small>
+          <p id="allow-error" class="error" role="alert"></p>
+          <button>Añadir</button>
+        </form>
+        <ul id="allow" class="items"></ul>
+      </div>
     </div>
   </section>
 

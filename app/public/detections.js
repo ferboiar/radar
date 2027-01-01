@@ -86,7 +86,7 @@ const doors = (r) => (r.targets.length ? el('span', { class: 'path' }, r.targets
 const ports = (r) => (r.ports.length ? el('span', {}, r.ports.join(', '), r.portCount > r.ports.length && el('span', { class: 'muted' }, ` y ${num(r.portCount - r.ports.length)} más`)) : '–');
 const when = (r) => el('time', { datetime: r.last, title: date(r.last) }, ago(r.last));
 let entries = [];
-let mixed = false; // si han llegado por más de una entrada; si no, decirla en cada fila sobra
+let mixed = false; // con una sola entrada, decirla en cada fila sobra
 const from = (r) => el('span', { class: 'entries' }, entries.filter((e) => r.entries.includes(e.id)).map(entryTag));
 const ipRow = (r) => [
   r.block ? '' : el('label', { class: 'tick' }, el('input', { type: 'checkbox', checked: picked.has(r.ip), 'data-key': `v${r.ip}`, 'aria-label': `Elegir ${r.ip}`, onchange: (e) => {
@@ -121,9 +121,8 @@ async function load() {
         : state.show === 'all' ? plural(both.n, 'detección', 'detecciones')
           : free.ips ? `${plural(free.ips, 'IP detectada sigue sin bloquear', 'IP detectadas siguen sin bloquear')}` : 'Todo lo detectado está bloqueado';
     entries = d.entries;
-    const through = entries.filter((e) => d.rows.some((r) => r.entries.includes(e.id)));
-    mixed = through.length > 1;
-    $('#lead').textContent = both.n ? `${state.show === 'all' ? 'De' : `${plural(both.n, 'detección', 'detecciones')} de`} ${plural(both.ips, 'IP', 'IP')}, ${PERIOD[state.range]}${through.length === 1 && entries.length > 1 ? `. ${d.rows.length > 1 ? 'Todas han llegado' : 'Ha llegado'} por ${through[0].name}` : ''}.` : `Nada ${PERIOD[state.range]}.`;
+    mixed = entries.length > 1;
+    $('#lead').textContent = both.n ? `${state.show === 'all' ? 'De' : `${plural(both.n, 'detección', 'detecciones')} de`} ${plural(both.ips, 'IP', 'IP')}, ${PERIOD[state.range]}.` : `Nada ${PERIOD[state.range]}.`;
     swap($('#auto'), d.auto ? 'CrowdSec detecta y Radar bloquea a quien insiste. ' : 'CrowdSec solo avisa: nada de esto se bloquea por sí solo. ', el('a', { href: '/settings#bloqueo' }, d.auto ? 'Ajustar el bloqueo automático' : 'Activar el bloqueo automático'));
     const pick = (id, kids, n) => el('button', { type: 'button', 'data-key': `e${id}`, 'aria-pressed': state.entry === id ? 'true' : 'false', onclick: () => choose({ entry: id, type: '' }) }, kids, el('span', {}, num(n)));
     $('#entries-row').hidden = entries.length < 2;

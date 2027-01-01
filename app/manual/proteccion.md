@@ -2,7 +2,7 @@ Que Radar bloquee solo a quien insiste, sin que tú tengas que mirar, y sin bloq
 ---
 :::figura automatico Las tres preguntas antes de bloquear a alguien.
 
-Está en **Ajustes, Protección, Bloqueo automático**. Viene desactivado: mientras tanto solo se bloquea lo que tú bloquees a mano.
+Está en **Ajustes, Protección, Bloqueos**. Viene desactivado: mientras tanto solo se bloquea lo que tú bloquees a mano.
 
 ![El bloqueo automático y la lista de lo que nunca se bloquea](proteccion.webp 1440x900)
 

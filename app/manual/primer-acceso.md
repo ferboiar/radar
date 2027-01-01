@@ -35,7 +35,7 @@ Los detalles de cada parte están en [Router OpenWrt](/manual/router), [Nginx Pr
 
 1. **Revisa la zona horaria** en Ajustes, Sistema, General. En una instalación nueva Radar toma la de tu navegador.
 2. **Ponle nombre a tu entrada** en Ajustes, Sistema, Entradas: por ejemplo, «Casa». Elige también su color y su icono.
-3. **Comprueba «Nunca bloquear»** en Ajustes, Protección, Bloqueo automático. Vienen las redes privadas. Si usas Tailscale, añade `100.64.0.0/10`.
+3. **Comprueba «Nunca bloquear»** en Ajustes, Protección, Bloqueos. Vienen las redes privadas. Si usas Tailscale, añade `100.64.0.0/10`.
 4. **Mira el estado** en Ajustes, Sistema, Estado. Ahí se ve de un vistazo si algo falla.
 
 ![El estado de cada entrada y de los contenedores](estado.webp 1440x900)

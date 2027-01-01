@@ -5,6 +5,7 @@ import { el, icon, toastError } from './common.js';
 const known = new Map(); // formulario → { was, note }
 const state = (form) => JSON.stringify([...form.elements].filter((e) => e.matches('input, select, textarea')).map((e) => (/^(checkbox|radio)$/.test(e.type) ? e.checked : e.value)));
 
+const KEPT = 6000;
 const quick = new Map(); // lo que se guarda al tocarlo → { was, busy }
 
 export const isDirty = (form) => !!quick.get(form)?.busy || (known.has(form) && known.get(form).was !== state(form));
@@ -44,6 +45,20 @@ export function instant(root, save) {
   quick.set(root, q);
   const note = el('p', { class: 'kept', role: 'status' });
   let turn = Promise.resolve();
+  // Dura lo justo para leerlo y deshacer. Después no se pierde nada: el propio control sigue ahí para volver atrás.
+  let timer;
+  const clear = () => {
+    clearTimeout(timer);
+    note.classList.remove('gone');
+    note.replaceChildren();
+  };
+  const leave = () => {
+    clearTimeout(timer);
+    if (note.childNodes.length) timer = setTimeout(() => { note.classList.add('gone'); timer = setTimeout(clear, 300); }, KEPT);
+  };
+  const stay = () => { clearTimeout(timer); note.classList.remove('gone'); };
+  for (const e of ['pointerenter', 'focusin']) note.addEventListener(e, stay);
+  for (const e of ['pointerleave', 'focusout']) note.addEventListener(e, leave);
   const run = (before, back) => {
     q.busy++;
     turn = turn.then(async () => {
@@ -51,6 +66,7 @@ export function instant(root, save) {
         if ((await save(root)) === false) return back();
         q.was = read(root);
         note.replaceChildren(icon('check'), 'Guardado', el('button', { type: 'button', class: 'plain', onclick: () => undo(before) }, 'Deshacer'));
+        if (!note.matches(':hover')) leave();
       } catch (e) {
         back();
         toastError(e);
@@ -62,14 +78,14 @@ export function instant(root, save) {
     const now = read(root);
     const control = controls(root).find((_, i) => before[i] !== q.was[i] && controls(root)[i].offsetParent);
     write(root, before, (i) => before[i] !== q.was[i]);
-    note.replaceChildren();
+    clear();
     control?.focus();
     run(now, () => write(root, now));
   };
   root.addEventListener('change', (e) => {
     const before = q.was;
     (e.target.closest('.switch, fieldset') ?? e.target).after(note);
-    note.replaceChildren();
+    clear();
     run(before, () => write(root, before));
   });
   root.addEventListener('submit', (e) => e.preventDefault());

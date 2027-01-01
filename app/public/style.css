@@ -419,3 +419,9 @@ form > .kept { margin-top: -12px; }
 .advice { font-weight: 550; } .new { box-shadow: inset 0 0 0 1.5px var(--link); } .sessions-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; } .sessions-head h2 { margin: 0; }
 .pick-more { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; } @media (max-width: 700px) { .rank + .unfold + .pick-more { margin-left: 12px; } }
 .extra .types { padding-inline: 0; }
+/* Para mirar y problema van rellenos: un solo círculo, que no pasa desapercibido. */
+.look .said-mark, .bad .said-mark { box-shadow: none; font: 650 24px/1 var(--font), system-ui, sans-serif; } .look .said-mark { background: var(--signal); color: var(--on-signal); } .bad .said-mark { background: var(--error); color: var(--sea); }
+.finding .lead b { font-size: 20px; font-weight: 650; }
+/* «Guardado» se va solo; con el puntero o el foco encima, espera. */
+.kept { transition: opacity .3s; } .kept.gone { opacity: 0; }
+.state::before, .live::before { flex: none; }
