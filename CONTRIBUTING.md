@@ -35,6 +35,7 @@ En el router, `/root/radar`: el bouncer aplica las IP y redes, `zones.sh` los pa
 |---|---|
 | `app/src` | Servidor: `main.js`, `web.js`, `collector.js` y sus módulos |
 | `app/public` | La web, sin compilar |
+| `app/i18n` | Los textos de la web, un fichero por idioma |
 | `app/manual` | Textos del manual (`*.md`) y esquemas. Las capturas, en `app/public/capturas` |
 | `app/gate` | El filtro de Nginx Proxy Manager. Notas en `nginx-pm/LEEME.md` |
 | `app/test` | Pruebas |
@@ -63,6 +64,17 @@ Lo que no se haya elegido sale de `crowdsec/scenarios/radar.yaml`, `crowdsec/con
 - «Reiniciar Radar» vuelve a lanzar los dos procesos, sin Docker. Pararlo no se ofrece: no se podría volver a arrancar desde la web.
 - `docker exec radar` entra como root sin permisos sobre `config/`. Las órdenes que la usan cambian solas de usuario con `plain-user.js`.
 - Los usuarios de CrowdSec se siguen llamando `radar-web` y `radar-web-ui`: son cuentas, no contenedores.
+
+## Idiomas
+
+El español (`app/i18n/es-ES.json`) es el original. Añadir un idioma es copiar ese fichero con su código, como `fr-FR.json`, y traducirlo: aparece solo. De momento solo está pasada la pantalla de Análisis; un texto nuevo en ella va en esos ficheros y se pide con `t('clave')`, o con `{{clave}}` en el HTML.
+
+**La maquetación está ajustada al español y no se toca por una traducción.** Si una frase no cabe, se abrevia o se dice de otra forma. `test/i18n.test.js` la rechaza si ocupa más que la española, con la tipografía de Radar. Las excepciones, en `test/anchos.js`, son sitios donde se ha medido hueco de 320 a 1600 px de ancho.
+
+- `{n}` y demás huecos se dejan igual. Las claves `_one` y `_other` son las formas del plural: cada idioma lleva las que necesite.
+- Las claves con `.aria.` no se ven, las leen los lectores de pantalla: ahí no importa el ancho.
+- `_countries` dice si los nombres de los países van enteros (`long`) o abreviados (`short`).
+- Aún no se elige en Ajustes. Con `dev-local.ps1` se prueba añadiendo `?lang=en-GB` a la dirección.
 
 ## Desarrollo
 

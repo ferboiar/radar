@@ -41,7 +41,7 @@ import { check as checkKey } from './reputation.js';
 import { geocode } from './outside.js';
 import { read, write, clean, copyEnv, hostName, isSection, badSeeds, placeNow, placeOf, noteOf, DURATIONS, LEVELS, RETENTION, TOTALS, consoleAt, finderAt } from './settings.js';
 import { THEMES, themeId, variables } from '../public/themes.js';
-import { langOf, fill, textsModule } from './i18n.js';
+import { langOf, fill, sendTexts } from './i18n.js';
 import { valid } from '../public/coords.js';
 
 const { allowlist } = own;
@@ -1331,7 +1331,7 @@ app.get('/theme.css', h(async (req, res) => {
   res.set('cache-control', 'no-cache').type('css').send(`${css}\n:root{${vars}}\n`);
 }));
 // El idioma y sus textos, como módulo. No llevan datos de nadie: la página de entrada también los necesita.
-app.get('/texts.js', (req, res) => res.set('cache-control', 'no-cache').type('js').send(textsModule(langOf(req, res))));
+app.get('/texts.js', sendTexts);
 // Los nombres de puertos y la zona horaria de Ajustes, como módulo para todas las páginas. Sin sesión, van vacíos.
 app.get('/ports.js', h(async (req, res) => {
   const mine = await auth.findSession(cookieOf(req)).catch(() => null);

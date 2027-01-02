@@ -1,5 +1,6 @@
 {
   "_name": "Español",
+  "_countries": "long",
 
   "nav.aria.sections": "Secciones",
   "nav.map": "Mapa",

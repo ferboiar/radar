@@ -1,12 +1,13 @@
 {
   "_name": "English (UK)",
+  "_countries": "short",
 
   "nav.aria.sections": "Sections",
   "nav.map": "Map",
   "nav.analysis": "Analysis",
   "nav.detections": "Detections",
   "nav.blocks": "Blocks",
-  "search.placeholder": "Find IP or net",
+  "search.placeholder": "IP or network",
   "search.aria.label": "Find an IP or a network",
   "menu.aria.toggle": "Settings, manual and session",
   "menu.settings": "Settings",
@@ -73,7 +74,7 @@
   "analysis.aria.range": "Period compared with the one before",
   "analysis.attempts": "Attempts",
   "analysis.detections": "Detections",
-  "analysis.ips": "IPs",
+  "analysis.ips": "Unique IPs",
   "analysis.all_ports": "All ports",
   "analysis.open_ports": "Open ports only",
   "analysis.changes": "What changed",
@@ -116,7 +117,7 @@
   "change.usual": "Nothing unusual compared with {before}.",
   "versus.new": "new",
   "versus.same": "was {n}, same",
-  "versus.times": "was {n}, {times} times more",
+  "versus.times": "was {n}, ×{times}",
   "versus.up": "was {n}, +{pct}%",
   "versus.down": "was {n}, −{pct}%"
 }

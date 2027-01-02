@@ -8,3 +8,22 @@ const width = new Map(Object.entries(WIDTHS).flatMap(([w, chars]) => [...chars].
 // Un hueco, como {n}, ocupa lo mismo en todos los idiomas.
 export const widthOf = (text) => [...text.replace(/\{\w+\}/g, '000').normalize('NFD').replace(/[\u0300-\u036f]/g, '')]
   .reduce((n, c) => n + (width.get(c) ?? (/[\u1100-\u11ff\u2e80-\uffef]/.test(c) ? 1 : 0.65)), 0);
+
+// La maquetación está ajustada al español: una traducción no puede ocupar más que él. Si se pasa, se acorta o se dice de otra forma.
+// Las dos excepciones, medidas en la página de 320 a 1600 px:
+
+// Textos que van seguidos en la misma línea: cuenta lo que ocupan entre todos.
+export const ROWS = [
+  ['nav.map', 'nav.analysis', 'nav.detections', 'nav.blocks'],
+  ['span.30d', 'span.90d', 'span.all', 'analysis.attempts', 'analysis.ips', 'analysis.all_ports', 'analysis.open_ports'],
+  ['span.1h', 'span.24h', 'span.7d', 'span.30d'],
+  ['unit.attempts', 'change.was'],
+];
+// Sitios con hueco de sobra: lo que cabe, en «em».
+export const ROOM = [
+  [/^day\.\d$/, 5.5], // columna de 92 px del mapa de horas
+  [/^day\.letter\.\d$/, 1.05], // columna de 18 px en el móvil
+  [/^menu\.(settings|manual|logout)$/, 6], // el menú mide al menos 180 px
+  [/^analysis\.(ports|countries|operators)$/, 8], // título de una columna entera
+  [/^unknown\.country$/, 8], // en las listas ocupa dos líneas en los dos casos
+];

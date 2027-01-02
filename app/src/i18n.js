@@ -2,6 +2,7 @@
 // El español es el original: con él está ajustada la maquetación, y lo que falte en otro idioma sale en español.
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { translator } from '../public/i18n.js';
 
 export const DIR = path.resolve(import.meta.dirname, '../i18n');
@@ -35,4 +36,12 @@ export function langOf(req, res) {
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const fill = (html, lang) => html.replace(/\{\{([\w.]+)\}\}/g, (_, key) => esc(key === 'lang' ? lang.split('-')[0] : translate(lang)(key)));
 // Lo mismo para el código de las páginas, como módulo.
-export const textsModule = (lang) => `export const LANG = ${JSON.stringify(lang)};\nexport const TEXTS = ${JSON.stringify(all().get(lang).texts).replaceAll('<', '\\u003c')};\n`;
+export const textsCode = (lang) => `export const LANG = ${JSON.stringify(lang)};\nexport const TEXTS = ${JSON.stringify(all().get(lang).texts).replaceAll('<', '\\u003c')};\n`;
+const modules = new Map();
+export function sendTexts(req, res) {
+  const lang = langOf(req, res);
+  if (LIVE || !modules.has(lang)) modules.set(lang, zlib.gzipSync(textsCode(lang), { level: 9 }));
+  res.set('cache-control', 'no-cache').type('js').vary('Accept-Encoding');
+  if (req.acceptsEncodings('gzip', 'identity') === 'gzip') res.set('content-encoding', 'gzip').send(modules.get(lang));
+  else res.send(textsCode(lang));
+}

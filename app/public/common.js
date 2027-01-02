@@ -69,7 +69,7 @@ export const date = (d) => (d ? df.format(new Date(d)) : '–');
 export const shortDate = (d) => (d ? short.format(new Date(d)) : '–');
 export const time = (d) => new Date(d).toLocaleTimeString(LANG, { ...zone, hour: '2-digit', minute: '2-digit' });
 export const clock = (d) => new Date(d).toLocaleTimeString(LANG, zone);
-const regions = new Intl.DisplayNames([LANG], { type: 'region' });
+const regions = new Intl.DisplayNames([LANG], { type: 'region', style: TEXTS._countries ?? 'long' });
 export function country(cc) {
   try {
     return cc ? regions.of(cc) : t('unknown.country');
