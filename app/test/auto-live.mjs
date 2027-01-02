@@ -61,6 +61,14 @@ try {
     const { rows: told } = await pool.query("select action, target, items from audit where action in ('caducar','proteger') order by id desc limit 2");
     assert.deepEqual(told, [{ action: 'caducar', target: NEW, items: null }, { action: 'proteger', target: NAME, items: [AGAIN, FREED] }]);
     assert.equal((await auto.streaks([NEW])).get(NEW), 1, 'caducar no cuenta como un bloqueo');
+    // Con la web en marcha al lado, lo caducado se quita sin que nadie lo pida: lo mira cada minuto.
+    if (process.env.RADAR_JOBS === 'on') {
+      await allow.save([{ value: AGAIN, note: 'sola', until: new Date(Date.now() + 2000).toISOString() }]);
+      for (let i = 0; i < 80 && (await read('allow')).list.length; i++) await new Promise((r) => setTimeout(r, 1000));
+      assert.equal((await read('allow')).list.length, 0, 'la web no ha quitado lo caducado');
+      assert.equal((await pool.query("select 1 from audit where action='caducar' and target=$1", [AGAIN])).rowCount, 1);
+      console.log('OK nunca bloquear: la web quita sola lo caducado');
+    }
     console.log('OK nunca bloquear: el nombre sigue a su IP, el DNS caído no desprotege y lo caducado se apunta');
   } finally {
     await pool.query("delete from audit where action in ('caducar','proteger')");
