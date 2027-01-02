@@ -78,6 +78,8 @@ docker exec $N-crowdsec cscli decisions list -o raw </dev/null | grep -q 203.0.1
 K=$(sed -n 's/^BOUNCER_KEY=//p' .env)
 rx node -e "fetch('http://crowdsec:8080/v1/decisions/stream?startup=true',{headers:{'x-api-key':process.argv[1]}}).then(r=>r.text()).then(t=>process.exit(t.includes('203.0.113.9')?0:1))" "$K" </dev/null || fail la clave del router no sirve
 ok el router recogería ese bloqueo con su clave
+docker exec -e RADAR_TIRAR=1 $N-radar node test/auto-live.mjs </dev/null || fail el bloqueo automático
+ok el bloqueo automático dura más para quien repite
 
 # Otra vez encima: ni cambia claves ni pregunta.
 A=$(sha256sum .env); sh instalar.sh $BUILD --si > salida 2>&1 </dev/null || fail la segunda vez; [ "$A" = "$(sha256sum .env)" ] || fail ha cambiado .env
