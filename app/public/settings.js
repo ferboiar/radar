@@ -1,4 +1,4 @@
-import { $, el, t, api, num, listed, durationName, STEPS, plural, ago, shortDate, swap, choices, toast, toastError, sheet, confirmSheet, withPassword, tabs, selectTab, entryTag, DURATIONS, consoleUrl, icon, iconButton } from './common.js';
+import { $, el, t, api, num, durationName, STEPS, plural, ago, shortDate, swap, choices, toast, toastError, sheet, confirmSheet, withPassword, tabs, selectTab, entryTag, DURATIONS, consoleUrl, icon, iconButton } from './common.js';
 import { COMPONENTS, SOURCE } from './components.js';
 import { worldMap, dotIcon } from './map.js';
 import { COLORS, THEMES, DERIVED, ownColors, variables } from './themes.js';
@@ -925,11 +925,12 @@ let grow = S.auto.grow;
 const growing = () => !block.elements.grow.disabled && grow;
 function paintGrow() {
   const d = new FormData(block).get('duration');
-  const [first, ...then] = STEPS.slice(STEPS.findIndex(([v]) => v === d)).map(([, name]) => name);
+  const [first, ...rest] = STEPS.slice(STEPS.findIndex(([v]) => v === d)).map(([, name]) => name);
   const can = STEPS.some(([v]) => v === d);
   block.elements.grow.disabled = !can;
   block.elements.grow.checked = can && grow;
-  $('#auto-grow').textContent = can ? t('auto.grow_steps', { first, then: listed.format(then) }) : t('auto.grow_top', { max: durationName(d) });
+  $('#auto-grow').textContent = !can ? t('auto.grow_top', { max: durationName(d) })
+    : rest.length > 1 ? t('auto.grow_steps', { first, then: rest.slice(0, -1).join(', '), last: rest.at(-1) }) : t('auto.grow_short', { first, last: rest[0] });
 }
 paintGrow();
 async function previewAuto() {
