@@ -5,7 +5,7 @@ import {
 import { worldMap, dotIcon } from './map.js';
 import { advice } from './verdict.js';
 import { intel } from './intel.js';
-import { reasonText } from './history.js';
+import { reasonText, ACTIONS } from './history.js';
 import { helpButton } from './help.js';
 
 const ip = (new URLSearchParams(location.search).get('ip') ?? '').trim();
@@ -145,7 +145,7 @@ async function load() {
           !d.elsewhere && notes(d))),
       !d.elsewhere && el('section', { class: 'band' }, eventList(d)),
       d.audit.length ? el('section', { class: 'band' }, block('Historial de bloqueos', tbl(['Fecha', 'Acción', 'Objetivo', 'Duración', 'Motivo'],
-        d.audit.map((a) => [date(a.ts), a.action === 'bloquear' ? 'Bloqueo' : 'Desbloqueo', a.target, a.duration ? durationName(a.duration) : '–', reasonText(a.reason) || '–'])))) : '',
+        d.audit.map((a) => [date(a.ts), ACTIONS[a.action], a.target, a.duration ? durationName(a.duration) : '–', reasonText(a.reason) || '–'])))) : '',
     );
     painted = true;
     advise();

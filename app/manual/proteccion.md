@@ -76,7 +76,27 @@ Al guardar, CrowdSec comprueba el cambio antes de usarlo. Si no vale, sigue con 
 Lo que está en esta lista no se bloquea, ni a mano ni de forma automática, en ninguna entrada. Hay dos clases:
 
 - **Detectadas**: tus IP públicas. Radar las encuentra y las sigue cuando cambian. Con la rueda dentada eliges cómo se detecta cada una.
-- **Las que añades tú**: IP o rangos, con una nota para recordar de quién son. Se editan con el lápiz y se quitan con la papelera.
+- **Las que añades tú**: IP, rangos o nombres, con una nota para recordar de quién son. Se editan con el lápiz y se quitan con la papelera.
+
+### Solo por un tiempo
+
+En **Hasta cuándo** eliges 1 día, 7 días, 30 días o siempre. Cada entrada dice hasta qué día y hora vale.
+
+Cuando caduca, Radar la quita de la lista y lo apunta en el historial de Bloqueos. Lo que se detectó mientras estaba protegida no cuenta: para bloquearla tiene que volver a caer.
+
+### Por nombre
+
+Sirve para alguien cuya IP cambia, como otra casa con DNS dinámico. Escribe su nombre, por ejemplo `casa.ejemplo.net`, y Radar protege la IP que tenga en cada momento:
+
+- Lo consulta cada 5 minutos. Si la IP cambia, protege la nueva, deja de proteger la anterior y lo apunta en el historial. Si la nueva estaba bloqueada, la desbloquea.
+- Si el DNS falla, sigue valiendo la última IP conocida, y la entrada dice de cuándo es.
+- Solo vale si lleva a direcciones IPv4 de Internet, y a 4 como máximo.
+
+:::aviso Usa solo nombres que controles tú o alguien de confianza
+Quien maneja un nombre decide qué IP no se bloquea nunca. No pongas el de una web ni el de un servicio compartido: protegerías también a otros que usan esas mismas direcciones.
+:::
+
+### Las que ya vienen puestas
 
 En una instalación nueva están ya las tres redes privadas:
 

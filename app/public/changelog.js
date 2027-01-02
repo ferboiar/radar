@@ -1,5 +1,12 @@
 // Historial de versiones de «Acerca de», de la más nueva a la más antigua.
 export const CHANGELOG = [
+  { v: '1.2.0', date: '2027-01-02', title: '«Nunca bloquear», por nombre y por un tiempo', items: [
+    'Nunca bloquear: elige hasta cuándo vale cada entrada. Al caducar se quita sola y queda apuntado en el historial.',
+    'Nunca bloquear: admite nombres, como casa.ejemplo.net. Radar protege la IP que tenga en cada momento y, si el DNS falla, la última conocida.',
+    'Si intentas bloquear una IP protegida por un nombre, el aviso dice cuál.',
+    'Alargar el bloqueo a quien repite: los plazos se leen mejor.',
+    'Arreglado: con la ventana a media anchura, «Detecciones» y «Bloqueos» se pisaban en el menú de arriba.',
+  ] },
   { v: '1.1.0', date: '2027-01-02', title: 'Más tiempo para quien repite', items: [
     'Ajustes, Protección, Bloqueo automático: «Alargar el bloqueo a quien repite». Cada vez que una IP vuelve a caer está más tiempo bloqueada, hasta un máximo de 3 meses. Debajo se leen los plazos que tocarán.',
     'Desbloquear una IP a mano pone su cuenta a cero, y también que pasen 90 días sin volver.',

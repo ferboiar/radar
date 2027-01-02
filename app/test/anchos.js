@@ -27,5 +27,6 @@ export const ROOM = [
   [/^day\.letter\.\d$/, 1.05], // columna de 18 px en el móvil
   [/^menu\.(settings|manual|logout)$/, 6], // el menú mide al menos 180 px
   [/^analysis\.(ports|countries|operators)$/, 8], // título de una columna entera
+  [/^never\.remove$/, 3], // un botón suelto de una ventana
   [/^unknown\.country$/, 8], // en las listas ocupa dos líneas en los dos casos
 ];

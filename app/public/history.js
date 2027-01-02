@@ -25,7 +25,8 @@ export function group(rows, dayOf) {
     const { entries } = days.at(-1);
     const undone = a.reason === UNDONE; // a cada uno le quedaba un tiempo distinto, y es una sola acción
     const same = (e) => e.auto === auto && e.action === a.action && e.kind === p.kind && e.undone === undone && (undone || e.duration === (a.duration ?? null));
-    const e = auto ? entries.find(same) : same(entries.at(-1) ?? {}) && new Date(entries.at(-1).first) - new Date(a.ts) < TOGETHER ? entries.at(-1) : null;
+    const own = ['caducar', 'proteger'].includes(a.action); // lo de «Nunca bloquear» dice cada vez una cosa
+    const e = own ? null : auto ? entries.find(same) : same(entries.at(-1) ?? {}) && new Date(entries.at(-1).first) - new Date(a.ts) < TOGETHER ? entries.at(-1) : null;
     const part = { ...a, keys: p.keys };
     if (e) {
       e.n += p.n;
@@ -37,6 +38,10 @@ export function group(rows, dayOf) {
   }
   return days;
 }
+
+// Cómo se llama cada cosa que se apunta: en la página de una IP y, con el nombre de lo afectado, en el historial.
+export const ACTIONS = { bloquear: 'Bloqueo', desbloquear: 'Desbloqueo', caducar: 'Ya se puede bloquear', proteger: 'Cambio de IP protegida' };
+export const titleOf = (action, what) => ({ caducar: `${what} ya se puede bloquear`, proteger: `${what} ha cambiado de IP` })[action] ?? `${ACTIONS[action]} de ${what}`;
 
 // Los motivos del bloqueo automático guardan el nombre interno de la regla; aquí se dicen como en Detecciones.
 const short = new Map(Object.keys(RULES).map((k) => [k.split('/').pop(), k]));

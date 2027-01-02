@@ -256,15 +256,16 @@
         <button class="primary">{{save}}</button>
       </form>
       <div>
-        <h2>Nunca bloquear</h2>
+        <h2>{{never.heading}}</h2>
         <form id="allow-form">
           <div class="two">
-            <label class="field">IP o rango<input name="value" autocomplete="off" autocapitalize="off" aria-describedby="allow-help allow-error" required></label>
-            <label class="field">Nota (opcional)<input name="note" autocomplete="off" maxlength="60" placeholder="Trabajo"></label>
+            <label class="field across">{{never.value}}<input name="value" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="allow-help allow-error" required></label>
+            <label class="field">{{never.note}}<input name="note" autocomplete="off" maxlength="60" placeholder="{{never.note_sample}}"></label>
+            <label class="field">{{never.until}}<select name="for"><option value="always">{{never.always}}</option><option value="1d">{{never.1d}}</option><option value="7d">{{duration.7d}}</option><option value="30d">{{duration.30d}}</option></select></label>
           </div>
-          <small id="allow-help">Vale para los bloqueos automáticos y los manuales, en todas las entradas. Tus IP públicas se detectan solas y se siguen cuando cambian.</small>
+          <small id="allow-help">{{never.help}}</small>
           <p id="allow-error" class="error" role="alert"></p>
-          <button>Añadir</button>
+          <button>{{never.add}}</button>
         </form>
         <ul id="allow" class="items"></ul>
       </div>

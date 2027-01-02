@@ -133,8 +133,11 @@ const SECTIONS = {
   // Empieza con las redes privadas. Hasta la 0.18 estaban fijas, con la de Tailscale: quien viene de ahí las conserva todas.
   allow: (v) => ({
     seeded: true, nets: true,
-    list: [...(v.seeded ? [] : FIRST), ...(Array.isArray(v.list) ? v.list : []), ...(v.nets ? [] : [...PRIVATE, ...(Array.isArray(v.list) ? [TAILSCALE] : [])].map(([value, note]) => ({ value, note })))].map((x) => ({ t: parseTarget(x?.value ?? x), note: noteOf(x?.note) }))
-      .filter(({ t }) => t && t.prefix >= 8).map(({ t, note }) => ({ value: formatTarget(t), note }))
+    list: [...(v.seeded ? [] : FIRST), ...(Array.isArray(v.list) ? v.list : []), ...(v.nets ? [] : [...PRIVATE, ...(Array.isArray(v.list) ? [TAILSCALE] : [])].map(([value, note]) => ({ value, note })))].map((x) => {
+      const t = parseTarget(x?.value ?? x);
+      const until = Date.parse(x?.until ?? '');
+      return { value: t ? t.prefix >= 8 && formatTarget(t) : hostName(x?.value ?? x), note: noteOf(x?.note), ...(until && { until: new Date(until).toISOString() }) };
+    }).filter((x) => x.value)
       .filter((x, i, a) => a.findIndex((y) => y.value === x.value) === i).slice(0, 200),
   }),
 };
@@ -154,7 +157,7 @@ export async function copyEnv() {
   if (FIRST.length && !allow.seeded) await write('allow', allow);
 }
 
-export const badSeeds = FIRST.filter((x) => !parseTarget(x));
+export const badSeeds = FIRST.filter((x) => !parseTarget(x) && !hostName(x));
 
 // Dónde está cada entrada en el mapa. Lo de antes era el sitio del router: pasa a ser el de su entrada.
 export function placeNow(place, entries) {

@@ -88,12 +88,12 @@ export function flag(cc, loading) {
 export const nation = (cc) => el('span', { class: 'of' }, flag(cc), country(cc));
 export const place = (d) => [d.city, country(d.cc)].filter(Boolean).join(', ');
 export function ago(d) {
-  if (!d) return 'nunca';
+  if (!d) return t('ago.never');
   const s = Math.max(0, (Date.now() - new Date(d)) / 1000);
-  if (s < 60) return 'hace unos segundos';
-  if (s < 3600) return `hace ${Math.floor(s / 60)} min`;
-  if (s < 86400) return `hace ${Math.floor(s / 3600)} h`;
-  return `hace ${plural(Math.floor(s / 86400), 'día', 'días')}`;
+  if (s < 60) return t('ago.now');
+  if (s < 3600) return t('ago.minutes', { n: Math.floor(s / 60) });
+  if (s < 86400) return t('ago.hours', { n: Math.floor(s / 3600) });
+  return t('ago.days', { n: Math.floor(s / 86400) });
 }
 // CrowdSec da lo que queda como "167h59m58s".
 export function remaining(s) {

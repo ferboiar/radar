@@ -6,6 +6,7 @@ if (process.env.RADAR_TIRAR !== '1') throw new Error('Solo para instalaciones de
 const { pool } = await import('../src/db.js');
 const auto = await import('../src/auto.js');
 const cs = await import('../src/crowdsec.js');
+const { read } = await import('../src/settings.js');
 
 const [NEW, AGAIN, FREED] = ['203.0.113.21', '203.0.113.22', '203.0.113.23'];
 const IPS = [NEW, AGAIN, FREED];
@@ -36,6 +37,36 @@ try {
     assert.match(held[ip].reason, reason);
   }
   console.log('OK bloqueo automático: 24 horas a la primera, 7 días a quien repite y vuelta a empezar tras desbloquear');
+
+  // «Nunca bloquear»: un nombre protege la IP que tenga, y lo caducado deja de proteger y queda apuntado.
+  const allow = await import('../src/allow.js');
+  const { allowlist } = await import('../src/publicip.js');
+  const zones = await import('../src/zones.js');
+  const before = (await read('allow')).list;
+  const NAME = 'casa.ejemplo.net';
+  try {
+    await allow.save([{ value: NAME, note: '' }, { value: NEW, note: 'visita', until: new Date(Date.now() + 3600e3).toISOString() }]);
+    assert.deepEqual(await allow.followed(), [NAME]);
+    await allow.record({ [NAME]: { ips: [AGAIN] } });
+    assert.deepEqual((await allowlist()).filter((x) => IPS.includes(x)).sort(), [NEW, AGAIN]);
+    await allow.record({ [NAME]: { error: 'el DNS no responde' } });
+    assert.ok((await allowlist()).includes(AGAIN), 'un fallo del DNS no quita la protección');
+    await allow.record({ [NAME]: { ips: [FREED] } });
+    assert.deepEqual((await allowlist()).filter((x) => IPS.includes(x)).sort(), [NEW, FREED]);
+    await allow.save([{ value: NAME, note: '' }, { value: NEW, note: 'visita', until: new Date(Date.now() - 1).toISOString() }]);
+    assert.deepEqual((await allowlist()).filter((x) => IPS.includes(x)), [FREED], 'caducada, deja de proteger sin esperar a la limpieza');
+    await zones.forRouter();
+    await allow.expire();
+    assert.deepEqual((await read('allow')).list.map((x) => x.value), [NAME]);
+    const { rows: told } = await pool.query("select action, target, items from audit where action in ('caducar','proteger') order by id desc limit 2");
+    assert.deepEqual(told, [{ action: 'caducar', target: NEW, items: null }, { action: 'proteger', target: NAME, items: [AGAIN, FREED] }]);
+    assert.equal((await auto.streaks([NEW])).get(NEW), 1, 'caducar no cuenta como un bloqueo');
+    console.log('OK nunca bloquear: el nombre sigue a su IP, el DNS caído no desprotege y lo caducado se apunta');
+  } finally {
+    await pool.query("delete from audit where action in ('caducar','proteger')");
+    await allow.save(before);
+    await allow.record({});
+  }
 } finally {
   await clean();
 }

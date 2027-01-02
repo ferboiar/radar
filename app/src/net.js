@@ -23,17 +23,22 @@ export function parseTarget(value) {
 export const formatTarget = (t) => (t.prefix === 32 ? t.ip : `${t.ip}/${t.prefix}`);
 
 // Devuelve el motivo por el que no se puede bloquear, o null si es válido.
-export function refuseBlock(value, allowlist = []) {
+export function refuseBlock(value, allowlist = [], names = {}) {
   const t = parseTarget(value);
   if (!t) return 'La IP o el rango no es válido (solo IPv4).';
   if (t.prefix < 16) return 'El rango es demasiado amplio: el máximo es /16.';
   for (const net of [...NEVER, ...allowlist]) {
     const a = parseTarget(net);
-    if (a && t.start <= a.end && a.start <= t.end) return `No se puede bloquear: incluye ${net}, que está protegida.`;
+    if (a && t.start <= a.end && a.start <= t.end) return `No se puede bloquear: incluye ${net}, que está protegida${names[net] ? ` por ${names[net]}` : ''}.`;
   }
   return null;
 }
 
+// Una dirección suelta de Internet, o null.
+export const usableIp = (v) => {
+  const t = parseTarget(v);
+  return t && t.prefix === 32 && !isPrivate(t.ip) ? t.ip : null;
+};
 export function isPrivate(ip) {
   return list.check(ip, 'ipv4');
 }

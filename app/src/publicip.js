@@ -6,7 +6,8 @@
 //   no    no se busca.
 import dns from 'node:dns/promises';
 import { pool, getState, setState } from './db.js';
-import { parseTarget, isPrivate } from './net.js';
+import { usableIp } from './net.js';
+import { view, targets } from './allow.js';
 import { read, PREFIX } from './settings.js';
 import { ipOf } from '../public/entries.js';
 
@@ -19,10 +20,6 @@ const SERVICES = [
   ['https://checkip.amazonaws.com', plain],
   ['https://api.ipify.org', plain],
 ];
-export const usableIp = (v) => {
-  const t = parseTarget(v);
-  return t && t.prefix === 32 && !isPrivate(t.ip) ? t.ip : null;
-};
 export async function askOutside(get = fetch) {
   const answers = await Promise.all(SERVICES.map(async ([url, pick]) => {
     try {
@@ -84,8 +81,8 @@ export async function publicIps() {
   }).filter((x) => x.how !== 'no');
 }
 export async function allowlist() {
-  const [{ list }, own] = await Promise.all([read('allow'), publicIps()]);
-  return [...new Set([...list.map((x) => x.value), ...own.flatMap((x) => x.ips)])];
+  const [list, own] = await Promise.all([view(), publicIps()]);
+  return [...new Set([...targets(list), ...own.flatMap((x) => x.ips)])];
 }
 
 // De una en una: quien acaba de cambiar una entrada espera a que se mire con lo nuevo.

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { askOutside, askName, merge, usableIp } from '../src/publicip.js';
+import { askOutside, askName, merge } from '../src/publicip.js';
+import { usableIp } from '../src/net.js';
 import { follow } from '../src/containers.js';
 import { startedAt } from '../src/crowdsec.js';
 import { cleanEntries, ipOf, MAIN } from '../public/entries.js';

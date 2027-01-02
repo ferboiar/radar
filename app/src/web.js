@@ -43,8 +43,11 @@ import { read, write, clean, copyEnv, hostName, isSection, badSeeds, placeNow, p
 import { THEMES, themeId, variables } from '../public/themes.js';
 import { langOf, fill, sendTexts } from './i18n.js';
 import { valid } from '../public/coords.js';
+import * as allow from './allow.js';
 
 const { allowlist } = own;
+// Por qué no se puede bloquear, con el nombre que lo protege si es por uno.
+const refusal = async (value) => refuseBlock(value, await allowlist(), allow.nameOf(await allow.view()));
 const PORT = +(process.env.PORT ?? 8120);
 const SYSLOG_PORT = +(process.env.SYSLOG_PUBLIC ?? process.env.SYSLOG_PORT ?? 1514); // el que ve el router
 
@@ -545,13 +548,13 @@ app.get('/api/net', h(async (req, res) => {
   const t = parseTarget(req.query.value);
   if (!t || t.prefix === 32) return res.status(400).json({ error: 'No es una red válida. Escribe, por ejemplo, 203.0.113.0/24.' });
   const value = formatTarget(t);
-  const [ips, { rows: [sum] }, b, allow] = await Promise.all([
+  const [ips, { rows: [sum] }, b, refused] = await Promise.all([
     pool.query('select host(ip) ip, cc, org, total, last_seen from ips where ip <<= $1::inet order by total desc limit 100', [value]),
     pool.query('select count(*)::int ips, coalesce(sum(total),0)::bigint n, max(last_seen) as last from ips where ip <<= $1::inet', [value]),
-    blocks(), allowlist(),
+    blocks(), refusal(value),
   ]);
   const block = b.list.map((x) => ({ x, t: parseTarget(x.value) })).find(({ t: o }) => o && o.start <= t.start && o.end >= t.end)?.x ?? null;
-  res.json({ value, size: 2 ** (32 - t.prefix), list: ips.rows, ...sum, block, refused: refuseBlock(value, allow), ...(await enforcementOf(block)) });
+  res.json({ value, size: 2 ** (32 - t.prefix), list: ips.rows, ...sum, block, refused, ...(await enforcementOf(block)) });
 }));
 
 app.post('/api/ip/:ip/note', h(async (req, res) => {
@@ -595,7 +598,7 @@ app.get('/api/blocks', h(async (_, res) => {
 }));
 
 app.post('/api/blocks', h(async (req, res) => {
-  const refused = refuseBlock(req.body?.value, await allowlist());
+  const refused = await refusal(req.body?.value);
   if (refused) return res.status(400).json({ error: refused });
   if (!Object.hasOwn(DURATIONS, req.body?.duration ?? '')) return res.status(400).json({ error: 'Duración no válida.' });
   const t = parseTarget(req.body.value);
@@ -616,10 +619,10 @@ app.post('/api/blocks/bulk', h(async (req, res) => {
   const values = [...new Set(Array.isArray(req.body?.values) ? req.body.values.map(String) : [])];
   if (!values.length || values.length > 200) return res.status(400).json({ error: 'Elige entre 1 y 200 IP.' });
   if (!Object.hasOwn(DURATIONS, req.body?.duration ?? '')) return res.status(400).json({ error: 'Duración no válida.' });
-  const allow = await allowlist();
-  const skipped = values.filter((v) => refuseBlock(v, allow));
+  const safe = await allowlist();
+  const skipped = values.filter((v) => refuseBlock(v, safe));
   const good = values.filter((v) => !skipped.includes(v)).map((v) => parseTarget(v));
-  if (!good.length) return res.status(400).json({ error: refuseBlock(values[0], allow) });
+  if (!good.length) return res.status(400).json({ error: await refusal(values[0]) });
   const reason = String(req.body.reason ?? '').trim().slice(0, 200) || 'Bloqueo manual de varias IP';
   const done = good.map(formatTarget);
   const before = await present(done); // los que ya lo estaban: al deshacer, siguen como antes
@@ -808,14 +811,14 @@ app.post('/api/lists/check', h(async (req, res) => {
 
 // --- Ajustes ---
 app.get('/api/settings', h(async (req, res) => {
-  const [theme, alerts, block, data, look, place, home, allow, sessions, changed, errors, entries, door] = await Promise.all([
-    read('theme'), read('alerts'), read('auto'), read('data'), read('map'), read('place'), getState('home'), read('allow'), auth.listSessions(req.session), auth.passwordChanged(), jobs.jobErrors(), read('entries'), gate.status(),
+  const [theme, alerts, block, data, look, place, home, never, sessions, changed, errors, entries, door] = await Promise.all([
+    read('theme'), read('alerts'), read('auto'), read('data'), read('map'), read('place'), getState('home'), allow.view(), auth.listSessions(req.session), auth.passwordChanged(), jobs.jobErrors(), read('entries'), gate.status(),
   ]);
   const { ip, ...detected } = home?.value ?? {};
   const main = mainEntry(entries.list)?.id ?? null;
   // De qué entradas llega una señal continua, que es lo que permite avisar de que se ha cortado.
   const beats = [main, door && gateEntry(entries.list)?.id].filter(Boolean);
-  res.json({ theme, alerts, auto: block, data, entries, main, gate: gateEntry(entries.list)?.id ?? null, beats, ports: (await read('ports')).list, system: { ...(await read('system')), using: ZONE, base: BASE }, finder: await read('finder'), map: look, place: placeNow(place, entries.list), detected: detected.lat != null ? detected : null, allow: allow.list, own: await own.publicIps(), telegram: telegram.configured(), sessions, passwordChanged: changed, errors });
+  res.json({ theme, alerts, auto: block, data, entries, main, gate: gateEntry(entries.list)?.id ?? null, beats, ports: (await read('ports')).list, system: { ...(await read('system')), using: ZONE, base: BASE }, finder: await read('finder'), map: look, place: placeNow(place, entries.list), detected: detected.lat != null ? detected : null, allow: never, own: await own.publicIps(), telegram: telegram.configured(), sessions, passwordChanged: changed, errors });
 }));
 app.put('/api/settings/:section', h(async (req, res) => {
   const { section } = req.params;
@@ -1189,20 +1192,15 @@ app.get('/api/auto/preview', h(async (req, res) => {
 
 // Lo que nunca se bloquea: vale para los bloqueos automáticos y para los manuales.
 const changeAllow = inTurn();
-const readAllow = (req, res) => {
-  const t = parseTarget(req.body?.value);
-  if (!t) return void res.status(400).json({ error: 'La IP o el rango no es válido (solo IPv4).' });
-  if (t.prefix < 8) return void res.status(400).json({ error: 'El rango es demasiado amplio: el máximo es /8.' });
-  return { t, value: formatTarget(t), note: noteOf(req.body.note) };
-};
 // Si algo de lo protegido estaba bloqueado, se desbloquea ya.
-async function release(t) {
+async function release(...targets) {
+  const safe = targets.map(parseTarget);
   const unblocked = [];
   const b = await blocks(true);
   let failed = false;
   for (const x of b.list) {
     const r = parseTarget(x.value);
-    if (!r || r.start > t.end || t.start > r.end) continue;
+    if (!r || !safe.some((t) => r.start <= t.end && t.start <= r.end)) continue;
     try {
       if (await cs.removeBlock(x.value, r.prefix < 32)) {
         await log('desbloquear', x.value, null, 'Añadida a las protegidas');
@@ -1216,43 +1214,48 @@ async function release(t) {
   if (unblocked.length) await blocks(true);
   return { unblocked, checked: !b.error && !failed };
 }
-// Si una IP pública propia ha cambiado y la nueva estaba bloqueada, se libera sin esperar a nadie.
+// Si una IP pública propia, o la de un nombre protegido, ha cambiado y la nueva estaba bloqueada, se libera sin esperar a nadie.
 const freed = new Set();
 async function settle() {
-  const now = (await own.publicIps()).flatMap((x) => x.ips);
+  const now = [...(await own.publicIps()), ...(await allow.view())].flatMap((x) => x.ips ?? []);
   for (const ip of freed) if (!now.includes(ip)) freed.delete(ip); // puede volver, y haberse bloqueado entretanto
   for (const ip of now) {
     if (freed.has(ip)) continue;
-    const { unblocked, checked } = await release(parseTarget(ip));
+    const { unblocked, checked } = await release(ip);
     if (checked) freed.add(ip);
-    if (unblocked.length) console.log(`desbloqueada ${unblocked}: contiene una IP pública propia`);
+    if (unblocked.length) console.log(`desbloqueada ${unblocked}: contiene una IP pública propia o la de un nombre protegido`);
   }
 }
-app.post('/api/allow', h((req, res) => changeAllow(async () => {
-  const x = readAllow(req, res);
-  if (!x) return;
+// Los nombres se preguntan al DNS cada pocos minutos. Se pregunta fuera del turno, para que nadie espere al DNS para guardar.
+async function followNames() {
+  const found = await allow.lookUp(await allow.followed());
+  await changeAllow(() => allow.record(found));
+}
+async function saveAllow(req, res, old) {
+  const { error, field, item } = allow.parse(req.body, old);
+  if (error) return res.status(400).json({ error, field });
   const { list } = await read('allow');
-  if (list.some((y) => y.value === x.value)) return res.status(400).json({ error: `${x.value} ya está en la lista.` });
-  if (list.length >= 200) return res.status(400).json({ error: 'La lista está llena: el máximo son 200.' });
-  await write('allow', { seeded: true, nets: true, list: [...list, { value: x.value, note: x.note }] });
-  res.json({ value: x.value, note: x.note, ...(await release(x.t)) });
-})));
-// Cambia la nota o la propia dirección, sin que pierda su sitio en la lista.
+  if (item.value !== old?.value && list.some((y) => y.value === item.value)) return res.status(400).json({ error: `${item.value} ya está en la lista.` });
+  if (!old && list.length >= 200) return res.status(400).json({ error: 'La lista está llena: el máximo son 200.' });
+  const fresh = item.value !== old?.value;
+  const name = fresh && allow.isName(item.value) ? await allow.check(item.value) : null;
+  if (name?.error) return res.status(400).json({ error: name.error });
+  await allow.save(old ? list.map((y) => (y.value === old.value ? item : y)) : [...list, item]);
+  if (name) await allow.record(name.found);
+  const shown = (await allow.view()).find((x) => x.value === item.value);
+  res.json({ ...shown, ...(fresh ? await release(...(name?.ips ?? [item.value])) : { unblocked: [], checked: true }) });
+}
+app.post('/api/allow', h((req, res) => changeAllow(() => saveAllow(req, res, null))));
+// Cambia la nota, la caducidad o la propia dirección, sin que pierda su sitio en la lista.
 app.put('/api/allow', h((req, res) => changeAllow(async () => {
-  const x = readAllow(req, res);
-  if (!x) return;
-  const old = String(req.body.old ?? '');
-  const { list } = await read('allow');
-  if (!list.some((y) => y.value === old)) return res.status(404).json({ error: 'Ya no está en la lista.' });
-  if (x.value !== old && list.some((y) => y.value === x.value)) return res.status(400).json({ error: `${x.value} ya está en la lista.` });
-  const next = { value: x.value, note: x.note };
-  await write('allow', { seeded: true, nets: true, list: list.map((y) => (y.value === old ? next : y)) });
-  res.json({ ...next, ...(x.value === old ? { unblocked: [], checked: true } : await release(x.t)) });
+  const old = (await read('allow')).list.find((y) => y.value === String(req.body?.old ?? ''));
+  if (!old) return res.status(404).json({ error: 'Ya no está en la lista.' });
+  return saveAllow(req, res, old);
 })));
 app.delete('/api/allow', h((req, res) => changeAllow(async () => {
   const { list } = await read('allow');
   if (!list.some((x) => x.value === req.body?.value)) return res.status(404).json({ error: 'No está en la lista.' });
-  await write('allow', { seeded: true, nets: true, list: list.filter((x) => x.value !== req.body.value) });
+  await allow.save(list.filter((x) => x.value !== req.body.value));
   res.json({ ok: true });
 })));
 
@@ -1363,7 +1366,8 @@ if (process.env.RADAR_JOBS === 'on') {
   if (gate.enabled()) gate.start();
   if (tune.enabled()) tune.start();
   containers.start();
-  own.start(settle);
+  own.start(async () => { await followNames(); await settle(); });
+  setInterval(() => changeAllow(() => allow.expire()).catch((e) => console.error('nunca bloquear:', e.message)), 60e3).unref();
   geobase.start();
   version.start();
   backup.follow();

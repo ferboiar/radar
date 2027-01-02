@@ -1,6 +1,6 @@
 // El historial en la página de Bloqueos: por días, una acción por línea y el detalle al desplegarla.
 import { el, plural, time, dayOf, country, flag, durationName, swap } from './common.js';
-import { group, rules, again as times, reasonText } from './history.js';
+import { group, rules, again as times, reasonText, titleOf } from './history.js';
 import { icon } from './icons.js';
 
 const DAYS = 3;
@@ -16,6 +16,8 @@ const many = { cc: ['país', 'países'], asn: ['operador', 'operadores'], list: 
 const common = (list) => [...new Set(list)];
 
 function text(e) {
+  if (e.action === 'caducar') return ['Ha caducado en «Nunca bloquear»', e.parts[0].reason].filter(Boolean).join(' · ');
+  if (e.action === 'proteger') return e.parts[0].reason;
   if (e.auto) {
     const why = common(e.parts.flatMap((p) => rules(p.reason)));
     return [`Automático${e.n === 1 ? times(e.parts[0].reason) : ''}`, e.duration && `durante ${durationName(e.duration).toLowerCase()}`, why.length && why.slice(0, 3).join(', ')].filter(Boolean).join(' · ');
@@ -34,7 +36,7 @@ function inside(e) {
 function entry(e, held, again) {
   const id = `${e.parts.at(-1).ts}${e.action}${e.kind}`;
   const what = e.n === 1 && e.keys ? one[e.kind](e.keys[0]) : plural(e.n, ...many[e.kind]);
-  const title = `${e.action === 'bloquear' ? 'Bloqueo' : 'Desbloqueo'} de ${what}`;
+  const title = titleOf(e.action, what);
   const gone = e.action === 'desbloquear' && e.keys?.filter((k) => !held.has(k));
   const body = e.n > 1 && e.keys && el('div', { class: 'past-in', hidden: !opened.has(id) }, opened.has(id) && inside(e));
   const label = [el('span', { class: 'fold-name' }, el('b', {}, title), el('small', {}, text(e), e.n > 1 && !e.keys && '. Radar aún no apuntaba cuáles eran'))];

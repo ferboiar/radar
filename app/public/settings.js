@@ -959,33 +959,44 @@ onSubmit('#auto-form', async (f) => {
 onOpen.bloqueo = async () => {
   previewAuto();
   paintGuards().catch(toastError);
-  // La IP pública puede haber cambiado, o su entrada, desde que se abrió la página.
-  S.own = (await api('/settings').catch(() => S)).own;
+  // Las IP públicas y las de los nombres pueden haber cambiado, o algo haber caducado, desde que se abrió la página.
+  const now = await api('/settings').catch(() => S);
+  S.own = now.own;
+  S.allow = now.allow;
   paintAllow();
 };
 
 // Las que tiene cualquier red de casa: quitarlas se puede, pero conviene saber qué se pierde.
 const HOME_NETS = ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'];
-const howKnown = { logs: 'Sale de los registros de su router', here: 'La de la conexión de este servidor', name: 'La de su dominio' };
-function paintAllow() {
-  const row = (value, note, sub, ...actions) => el('li', { 'data-value': value }, el('div', {}, el('b', {}, value, note && el('span', { class: 'note-of' }, ` (${note})`)), sub && el('small', {}, sub)), el('div', { class: 'actions' }, actions));
-  const detected = S.own.flatMap((o) => (o.ips.length ? o.ips : [null]).map((ip) => row(ip ?? `IP pública de ${o.name}`, ip && `IP pública de ${o.name}`,
-    o.error ? `No se ha podido comprobar: ${o.error}.${ip ? ' Vale la última conocida.' : ''}` : ip ? `Detectada. ${howKnown[o.how]}${o.at ? `, comprobada ${ago(o.at)}` : ''}` : 'Aún no se conoce',
-    el('a', { class: 'icon-button', href: `#entrada=${o.entry}`, title: `Cómo se detecta la de ${o.name}`, 'aria-label': `Cómo se detecta la IP pública de ${o.name}` }, icon('settings')))));
-  const known = S.own.flatMap((o) => o.ips);
-  swap($('#allow'), detected, S.allow.map((x) => row(x.value, x.note, known.includes(x.value) && 'Ya se detecta sola: puedes quitarla de aquí',
-    iconButton('pencil', `Editar ${x.value}`, () => editAllow(x)), iconButton('trash-2', `Quitar ${x.value}`, () => dropAllow(x), { class: 'icon-button danger' }))));
+const howKnown = { logs: 'never.how_logs', here: 'never.how_here', name: 'never.how_name' };
+const stateOf = (o) => (o.error ? t(o.ips.length ? 'never.failed_known' : 'never.failed', { error: o.error, ips: o.ips.join(', '), when: ago(o.at) }) : null);
+// Lo que conviene saber de cada una: la IP que tiene un nombre y hasta cuándo vale.
+function aboutAllow(x, known) {
+  return [
+    x.ips && (stateOf(x) ?? t(x.ips.length ? 'never.now' : 'never.unknown', { ips: x.ips.join(', ') })),
+    x.until && t('never.until_when', { when: shortDate(x.until) }),
+    known.includes(x.value) && t('never.detected_too'),
+  ].filter(Boolean);
 }
+function paintAllow() {
+  const row = (value, note, sub, ...actions) => el('li', { 'data-value': value }, el('div', {}, el('b', {}, value, note && el('span', { class: 'note-of' }, ` (${note})`)), [].concat(sub).map((s) => el('small', {}, s))), el('div', { class: 'actions' }, actions));
+  const detected = S.own.flatMap((o) => (o.ips.length ? o.ips : [null]).map((ip) => row(ip ?? t('never.own', { name: o.name }), ip && t('never.own', { name: o.name }),
+    stateOf({ ...o, ips: ip ? [ip] : [] }) ?? (ip ? `${t(howKnown[o.how])}${o.at ? `, ${t('never.checked', { when: ago(o.at) })}` : ''}` : t('never.unknown')),
+    el('a', { class: 'icon-button', href: `#entrada=${o.entry}`, title: t('never.aria.how', { name: o.name }), 'aria-label': t('never.aria.how', { name: o.name }) }, icon('settings')))));
+  const known = S.own.flatMap((o) => o.ips);
+  swap($('#allow'), detected, S.allow.map((x) => row(x.value, x.note, aboutAllow(x, known),
+    iconButton('pencil', t('never.aria.edit', { value: x.value }), () => editAllow(x)), iconButton('trash-2', t('never.aria.remove', { value: x.value }), () => dropAllow(x), { class: 'icon-button danger' }))));
+}
+const entryOfAllow = ({ unblocked, checked, ...x }) => x;
 async function dropAllow(x) {
-  if (HOME_NETS.includes(x.value) && !(await confirmSheet(`¿Quitar ${x.value}?`, 'Es una red privada, como la de tu casa. Sin esta protección se podría bloquear a uno de tus propios equipos, también el que usas para abrir Radar.', 'Quitar'))) return;
+  if (HOME_NETS.includes(x.value) && !(await confirmSheet(t('never.remove_title', { value: x.value }), t('never.remove_home'), t('never.remove')))) return;
   try {
     await api('/allow', { method: 'DELETE', body: { value: x.value } });
     S.allow = S.allow.filter((y) => y !== x);
     paintAllow();
-    toast(`${x.value} ya se puede bloquear.`, { action: 'Deshacer', run: async () => {
+    toast(t('never.removed', { value: x.value }), { action: t('never.undo'), run: async () => {
       try {
-        const r = await api('/allow', { method: 'POST', body: x });
-        S.allow.push({ value: r.value, note: r.note });
+        S.allow.push(entryOfAllow(await api('/allow', { method: 'POST', body: { value: x.value, note: x.note, ...(x.until && { for: 'until', until: x.until }) } })));
         paintAllow();
       } catch (e) {
         toastError(e);
@@ -997,37 +1008,38 @@ async function dropAllow(x) {
 }
 function editAllow(x) {
   const msg = el('p', { class: 'error', id: 'edit-error', role: 'alert' });
-  const value = el('input', { name: 'value', value: x.value, autocomplete: 'off', autocapitalize: 'off', 'aria-describedby': 'edit-error' });
+  const value = el('input', { name: 'value', value: x.value, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-describedby': 'edit-error' });
   const note = el('input', { name: 'note', value: x.note, maxlength: 60, autocomplete: 'off' });
-  const d = sheet('modal', `Editar ${x.value}`, el('h2', {}, 'Editar'),
+  const until = el('select', { name: 'for' }, x.until && el('option', { value: 'same' }, shortDate(x.until)),
+    [['always', 'never.always'], ['1d', 'never.1d'], ['7d', 'duration.7d'], ['30d', 'duration.30d']].map(([v, name]) => el('option', { value: v }, t(name))));
+  const d = sheet('modal', t('never.aria.edit', { value: x.value }), el('h2', {}, t('never.edit')),
     el('form', { class: 'block', novalidate: true, onsubmit: async (e) => {
       e.preventDefault();
       msg.textContent = '';
       try {
-        const r = await api('/allow', { method: 'PUT', body: { old: x.value, value: value.value, note: note.value } });
-        const next = { value: r.value, note: r.note };
-        S.allow = S.allow.map((y) => (y.value === x.value ? next : y));
+        const r = await api('/allow', { method: 'PUT', body: { old: x.value, value: value.value, note: note.value, for: until.value } });
+        S.allow = S.allow.map((y) => (y.value === x.value ? entryOfAllow(r) : y));
         d.close();
         paintAllow();
-        toast(`Guardado.${unblockedText(r)}`);
+        toast(`${t('never.saved')}${unblockedText(r)}`);
       } catch (err) {
         msg.textContent = err.message;
       }
-    } }, el('label', { class: 'field' }, 'IP o rango', value), el('label', { class: 'field' }, 'Nota', note), msg,
-    el('div', { class: 'actions' }, el('button', { class: 'primary' }, 'Guardar'), el('button', { type: 'button', class: 'plain', onclick: () => d.close() }, 'Cancelar'))));
+    } }, el('label', { class: 'field' }, t('never.value'), value), el('label', { class: 'field' }, t('never.note_edit'), note), el('label', { class: 'field' }, t('never.until'), until), msg,
+    el('div', { class: 'actions' }, el('button', { class: 'primary' }, t('never.save')), el('button', { type: 'button', class: 'plain', onclick: () => d.close() }, t('never.cancel')))));
   value.focus();
 }
-const unblockedText = (r) => (r.unblocked.length ? ` Se ha desbloqueado ${r.unblocked.join(', ')}.` : r.checked ? '' : ' No se ha podido comprobar si ya estaba bloqueada.');
+const unblockedText = (r) => (r.unblocked.length ? ` ${t('never.unblocked', { list: r.unblocked.join(', ') })}` : r.checked ? '' : ` ${t('never.unblocked_unknown')}`);
 onSubmit('#allow-form', async (f, form) => {
   const field = form.elements.value;
   $('#allow-error').textContent = '';
   field.removeAttribute('aria-invalid');
   try {
-    const r = await api('/allow', { method: 'POST', body: { value: f.get('value'), note: f.get('note') } });
-    S.allow.push({ value: r.value, note: r.note });
+    const r = await api('/allow', { method: 'POST', body: { value: f.get('value'), note: f.get('note'), for: f.get('for') } });
+    S.allow.push(entryOfAllow(r));
     form.reset();
     paintAllow();
-    toast(`${r.value} no se bloqueará.${unblockedText(r)}`);
+    toast(`${t('never.added', { value: r.value })}${unblockedText(r)}`);
     previewAuto();
   } catch (e) {
     $('#allow-error').textContent = e.message;

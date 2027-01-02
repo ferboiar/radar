@@ -46,7 +46,7 @@ export async function candidates(level, known = null) {
     // De la copia de cada minuto: pedírselas a CrowdSec obliga a traer también los registros de cada una, y tarda segundos.
     // La copia de desarrollo no la guarda.
     PREFIX ? cs.detections() : lastDay(), known ?? cs.activeBlocks(),
-    pool.query("select ts, target from audit where ts > now()-interval '24 hours'").then((r) => r.rows),
+    pool.query("select ts, target from audit where ts > now()-interval '24 hours' union all select ts, unnest(items) from audit where ts > now()-interval '24 hours' and action in ('caducar','proteger')").then((r) => r.rows),
     zones.active(), zones.applied(),
   ]);
   // Lo protegido se lee al final, por si ha cambiado mientras CrowdSec respondía.
@@ -84,7 +84,7 @@ export function streak(rows, now = Date.now()) {
 export async function streaks(ips) {
   if (!ips.length) return new Map();
   const { rows } = await pool.query(`select ts,actor,action,target,duration,reason from audit
-    where (target = any($1::text[]) and (actor='automático' or action='desbloquear' or reason=$2)) or (action='desbloquear' and target ~ '^[0-9.]+/[0-9]+$') order by id`, [ips, UNDONE]);
+    where (target = any($1::text[]) and ((actor='automático' and action='bloquear') or action='desbloquear' or reason=$2)) or (action='desbloquear' and target ~ '^[0-9.]+/[0-9]+$') order by id`, [ips, UNDONE]);
   const ranges = rows.filter((a) => a.target.includes('/'));
   const own = Map.groupBy(rows, (a) => a.target);
   return new Map(ips.map((ip) => {
