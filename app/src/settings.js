@@ -14,6 +14,8 @@ export const RETENTION = [30, 90, 180, 365];
 export const TOTALS = [365, 730, 1825, 0]; // días; 0 es siempre
 export const LEVELS = { alta: 1, media: 2, baja: 4 }; // detecciones en 24 h
 export const DURATIONS = { '4h': '4h', '24h': '24h', '7d': '168h', '30d': '720h', '1y': '8760h' };
+// A quien repite se le sube un escalón cada vez, hasta el último. Nunca más: muchas IP cambian de dueño.
+export const STEPS = { '4h': '4h', '24h': '24h', '7d': '168h', '30d': '720h', '90d': '2160h' };
 const ids = (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string' && /^[a-z0-9]{1,16}$/.test(x)))].slice(0, 20) : null);
 const pick = (v, options, fallback) => (options.includes(v) ? v : fallback);
 
@@ -69,6 +71,8 @@ const SECTIONS = {
     on: !!v.on,
     level: pick(v.level, Object.keys(LEVELS), 'media'),
     duration: pick(v.duration, Object.keys(DURATIONS), '24h'),
+    // Quien ya lo tenía ajustado antes de que existiera lo encuentra apagado: actualizar no cambia lo que se bloquea.
+    grow: typeof v.grow === 'boolean' ? v.grow : !v.level,
   }),
   map: (v) => ({ arcs: v.arcs !== false }),
   geo: (v) => ({ auto: v.auto === true }),

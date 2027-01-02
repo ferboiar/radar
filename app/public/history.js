@@ -41,9 +41,10 @@ export function group(rows, dayOf) {
 // Los motivos del bloqueo automático guardan el nombre interno de la regla; aquí se dicen como en Detecciones.
 const short = new Map(Object.keys(RULES).map((k) => [k.split('/').pop(), k]));
 const low = (s) => s[0].toLowerCase() + s.slice(1);
-const AUTO = /^Automático: (.+) \(([^()]+)\)$/;
-export const rules = (reason) => AUTO.exec(reason ?? '')?.[2].split(', ').map((n) => ruleName(short.get(n) ?? n)) ?? [];
+const AUTO = /^Automático(, \d+\.ª vez)?: (.+) \(([^()]+)\)$/;
+export const rules = (reason) => AUTO.exec(reason ?? '')?.[3].split(', ').map((n) => ruleName(short.get(n) ?? n)) ?? [];
+export const again = (reason) => AUTO.exec(reason ?? '')?.[1] ?? ''; // «, 2.ª vez»
 export function reasonText(reason) {
   const m = AUTO.exec(reason ?? '');
-  return m ? `Automático, ${m[1]}: ${rules(reason).map(low).join(' y ')}` : reason ?? '';
+  return m ? `Automático${m[1] ?? ''}, ${m[2]}: ${rules(reason).map(low).join(' y ')}` : reason ?? '';
 }

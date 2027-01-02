@@ -1,6 +1,6 @@
 // El historial en la página de Bloqueos: por días, una acción por línea y el detalle al desplegarla.
 import { el, plural, time, dayOf, country, flag, durationName, swap } from './common.js';
-import { group, rules, reasonText } from './history.js';
+import { group, rules, again as times, reasonText } from './history.js';
 import { icon } from './icons.js';
 
 const DAYS = 3;
@@ -18,7 +18,7 @@ const common = (list) => [...new Set(list)];
 function text(e) {
   if (e.auto) {
     const why = common(e.parts.flatMap((p) => rules(p.reason)));
-    return ['Automático', e.duration && `durante ${durationName(e.duration).toLowerCase()}`, why.length && why.slice(0, 3).join(', ')].filter(Boolean).join(' · ');
+    return [`Automático${e.n === 1 ? times(e.parts[0].reason) : ''}`, e.duration && `durante ${durationName(e.duration).toLowerCase()}`, why.length && why.slice(0, 3).join(', ')].filter(Boolean).join(' · ');
   }
   const why = common(e.parts.map((p) => p.reason).filter((r) => r && !/^Bloqueo manual/.test(r)));
   // De un país suelto el motivo guarda solo su nombre, que ya se ve.

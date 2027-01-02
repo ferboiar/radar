@@ -24,6 +24,27 @@ Está en **Ajustes, Protección, Bloqueos**. Viene desactivado: mientras tanto s
 
 La duración va de 4 horas a 1 año. Muchas de estas IP son de conexiones que cambian de dueño, así que 24 horas o 7 días suelen bastar: si vuelve a insistir, se le vuelve a bloquear.
 
+## Alargar el bloqueo a quien repite
+
+Con este interruptor, cada vez que una IP vuelve a caer está más tiempo bloqueada. Empieza por la duración que hayas elegido y sube un escalón por vez:
+
+| Duración elegida | Segunda vez | Tercera | Cuarta | Quinta |
+|---|---|---|---|---|
+| 4 horas | 24 horas | 7 días | 30 días | 3 meses |
+| 24 horas | 7 días | 30 días | 3 meses | 3 meses |
+| 7 días | 30 días | 3 meses | 3 meses | 3 meses |
+| 30 días | 3 meses | 3 meses | 3 meses | 3 meses |
+
+Nunca pasa de 3 meses ni deja a nadie bloqueado para siempre. Con 1 año no hay nada que alargar, y el interruptor se desactiva.
+
+- Solo cuentan los bloqueos automáticos, también los de antes de activarlo. Los que pones tú, no.
+- Si desbloqueas una IP, o la red en la que está, empieza de cero.
+- También empieza de cero si pasan 90 días desde que acabó su último bloqueo.
+
+En **Bloqueos** y en la página de la IP, el motivo dice qué vez es: «Automático, 2.ª vez».
+
+En una instalación nueva viene activado. Si ya tenías guardado el bloqueo automático, al actualizar sigue apagado hasta que lo actives tú.
+
 :::nota Si desbloqueas a alguien
 Radar no vuelve a bloquearlo por lo que hizo antes. Solo cuentan las detecciones nuevas.
 :::

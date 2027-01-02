@@ -78,6 +78,7 @@ test('historial: lo hecho de una vez es una línea, y lo automático, una por d�
   assert.equal(parse({ target: 'lista:FireHOL, nivel 1' }).keys[0], 'FireHOL, nivel 1');
 });
 test('historial: los motivos automáticos se dicen con palabras', () => {
+  assert.equal(reasonText('Automático, 2.ª vez: 3 detecciones (puerto-sensible)'), 'Automático, 2.ª vez, 3 detecciones: puerto sensible');
   assert.equal(reasonText('Automático: 16 detecciones (puerto-sensible, escaneo-lento)'), 'Automático, 16 detecciones: puerto sensible y escaneo lento');
   assert.equal(reasonText('Lo que sea (x)'), 'Lo que sea (x)');
   assert.equal(reasonText(null), '');

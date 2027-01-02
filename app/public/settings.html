@@ -14,7 +14,7 @@
 <body>
 <header class="top">
   <a class="brand" href="/"><img src="/icon.svg" alt="" width="26" height="26">Radar</a>
-  <nav aria-label="Secciones"><a href="/">Mapa</a><a href="/analysis">Análisis</a><a href="/detections">Detecciones</a><a href="/blocks">Bloqueos</a></nav>
+  <nav aria-label="{{nav.aria.sections}}"><a href="/">{{nav.map}}</a><a href="/analysis">{{nav.analysis}}</a><a href="/detections">{{nav.detections}}</a><a href="/blocks">{{nav.blocks}}</a></nav>
   <form id="search" action="/ip" role="search"><input id="search-ip" name="ip" type="search" placeholder="Buscar IP o red" aria-label="Buscar una IP o una red" autocomplete="off" required></form>
   <div class="user"></div>
 </header>
@@ -246,13 +246,14 @@
   <section id="panel-bloqueo" role="tabpanel" aria-labelledby="tab-bloqueo" tabindex="0" hidden>
     <div class="duo">
       <form id="auto-form">
-        <h2>Bloqueo automático</h2>
-        <label class="switch"><input type="checkbox" role="switch" name="on"><span>Bloquear lo que CrowdSec detecte</span><small>Los bloqueos manuales funcionan igual, esté activado o no.</small></label>
+        <h2>{{auto.heading}}</h2>
+        <label class="switch"><input type="checkbox" role="switch" name="on"><span>{{auto.on}}</span><small>{{auto.on_help}}</small></label>
         <div id="auto-entries" class="field"></div>
         <div id="auto-level"></div>
         <div id="auto-duration"></div>
+        <label class="switch"><input type="checkbox" role="switch" name="grow"><span>{{auto.grow}}</span><small id="auto-grow"></small></label>
         <p id="auto-preview" class="muted" role="status"></p>
-        <button class="primary">Guardar</button>
+        <button class="primary">{{save}}</button>
       </form>
       <div>
         <h2>Nunca bloquear</h2>

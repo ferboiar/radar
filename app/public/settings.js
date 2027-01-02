@@ -1,4 +1,4 @@
-import { $, el, api, num, plural, ago, shortDate, swap, choices, toast, toastError, sheet, confirmSheet, withPassword, tabs, selectTab, entryTag, DURATIONS, consoleUrl, icon, iconButton } from './common.js';
+import { $, el, t, api, num, listed, durationName, STEPS, plural, ago, shortDate, swap, choices, toast, toastError, sheet, confirmSheet, withPassword, tabs, selectTab, entryTag, DURATIONS, consoleUrl, icon, iconButton } from './common.js';
 import { COMPONENTS, SOURCE } from './components.js';
 import { worldMap, dotIcon } from './map.js';
 import { COLORS, THEMES, DERIVED, ownColors, variables } from './themes.js';
@@ -913,30 +913,46 @@ const names = (list) => list.flatMap((e, i) => [i > 0 && (i === list.length - 1 
 async function paintGuards() {
   S.entries = { list: (await api('/entries')).entries };
   const [yes, no] = [S.entries.list.filter((e) => e.guard), S.entries.list.filter((e) => !e.guard)];
-  swap($('#auto-entries'), el('span', {}, 'Qué detecciones cuentan'),
-    el('p', {}, yes.length ? ['Las de ', names(yes), '.'] : 'Ninguna: no hay ninguna entrada elegida.', no.length > 0 && [' Las de ', names(no), ' se ven, pero no bloquean a nadie.']),
-    no.length > 0 && el('small', {}, 'Se cambia en ', no.flatMap((e, i) => [i > 0 && ', ', el('a', { href: `#entrada=${e.id}/bloqueos` }, `Bloqueos de ${e.name}`)]), '.'),
-    el('small', {}, 'Una vez bloqueada, la IP lo está en todas las entradas que tengan con qué cortar, venga de donde venga.'));
+  swap($('#auto-entries'), el('span', {}, t('auto.entries')),
+    el('p', {}, yes.length ? t.nodes('auto.entries_yes', { entries: names(yes) }) : t('auto.entries_none'), no.length > 0 && [' ', t.nodes('auto.entries_no', { entries: names(no) })]),
+    no.length > 0 && el('small', {}, t.nodes('auto.entries_change', { links: no.flatMap((e, i) => [i > 0 && ', ', el('a', { href: `#entrada=${e.id}/bloqueos` }, t('auto.entries_link', { name: e.name }))]).filter(Boolean) })),
+    el('small', {}, t('auto.everywhere')));
 }
-$('#auto-level').append(choices('level', 'Cuándo bloquear una IP', [['alta', 'A la primera detección'], ['media', 'A la segunda en 24 h'], ['baja', 'A la cuarta en 24 h']], S.auto.level));
-$('#auto-duration').append(choices('duration', 'Durante', DURATIONS, S.auto.duration));
+$('#auto-level').append(choices('level', t('auto.level'), ['alta', 'media', 'baja'].map((v) => [v, t(`auto.level.${v}`)]), S.auto.level));
+$('#auto-duration').append(choices('duration', t('auto.duration'), DURATIONS, S.auto.duration));
+// Los plazos que tocarán de verdad. Con 1 año no hay más que alargar: se apaga, pero recuerda lo elegido por si se cambia.
+let grow = S.auto.grow;
+const growing = () => !block.elements.grow.disabled && grow;
+function paintGrow() {
+  const d = new FormData(block).get('duration');
+  const [first, ...then] = STEPS.slice(STEPS.findIndex(([v]) => v === d)).map(([, name]) => name);
+  const can = STEPS.some(([v]) => v === d);
+  block.elements.grow.disabled = !can;
+  block.elements.grow.checked = can && grow;
+  $('#auto-grow').textContent = can ? t('auto.grow_steps', { first, then: listed.format(then) }) : t('auto.grow_top', { max: durationName(d) });
+}
+paintGrow();
 async function previewAuto() {
   const box = $('#auto-preview');
   const level = new FormData(block).get('level');
   try {
     const r = await api('/auto/preview?level=' + level);
     if (level !== new FormData(block).get('level')) return;
-    const on = block.elements.on.checked;
-    box.textContent = !r.n ? 'Ahora mismo no hay ninguna IP pendiente de bloquear con este criterio.'
-      : `${!on ? 'Si lo activas se bloquearán' : S.auto.on ? 'En el próximo minuto se bloquearán' : 'Al guardar se bloquearán'} ${plural(r.n, 'IP', 'IP')}: ${r.sample.map((x) => x.ip).join(', ')}${r.n > r.sample.length ? '…' : '.'}`;
+    const when = !block.elements.on.checked ? 'auto.preview_off' : S.auto.on ? 'auto.preview_now' : 'auto.preview_saved';
+    const sample = r.sample.map((x) => x.ip).join(', ') + (r.n > r.sample.length ? '…' : '.');
+    box.textContent = !r.n ? t('auto.preview_none') : t(when, { n: r.n, sample }) + (r.again && growing() ? ` ${t('auto.preview_again', { n: r.again })}` : '');
   } catch (e) {
     box.textContent = e.message;
   }
 }
-block.addEventListener('change', previewAuto);
+block.addEventListener('change', (e) => {
+  if (e.target.name === 'grow') grow = e.target.checked;
+  if (e.target.name === 'duration') paintGrow();
+  previewAuto();
+});
 onSubmit('#auto-form', async (f) => {
-  S.auto = await put('auto', { on: f.has('on'), level: f.get('level'), duration: f.get('duration') });
-  toast(S.auto.on ? 'Bloqueo automático activado.' : 'Guardado. El bloqueo automático está desactivado.');
+  S.auto = await put('auto', { on: f.has('on'), level: f.get('level'), duration: f.get('duration'), grow });
+  toast(t(S.auto.on ? 'auto.saved_on' : 'auto.saved_off'));
   previewAuto();
 });
 onOpen.bloqueo = async () => {

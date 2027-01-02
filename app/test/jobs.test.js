@@ -1,7 +1,9 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { choose } from '../src/auto.js';
+import { choose, streak, lasting } from '../src/auto.js';
+import { clean } from '../src/settings.js';
+import { UNDONE } from '../public/history.js';
 import { silence, isPeak, weeklyDue } from '../src/jobs.js';
 import { ownColors, variables, themeId, THEMES } from '../public/themes.js';
 
@@ -23,6 +25,39 @@ test('bloqueo automático: lo desbloqueado a mano no vuelve por detecciones ante
   const list = [d('203.0.113.1', 1), d('203.0.113.1', 2)];
   for (const target of ['203.0.113.1', '203.0.113.0/24']) assert.equal(choose(list, { ...base, audit: [{ ts: at(5), target }] }).length, 0);
   assert.equal(choose([...list, d('203.0.113.1', 6), d('203.0.113.1', 7)], { ...base, audit: [{ ts: at(5), target: '203.0.113.1' }] })[0].n, 2);
+});
+const DAY = 86400e3;
+const T0 = Date.UTC(2027, 0, 1);
+const row = (day, action, more) => ({ ts: new Date(T0 + day * DAY), action, actor: 'admin', target: '203.0.113.1', duration: null, reason: null, ...more });
+const caught = (day, duration = '24h') => row(day, 'bloquear', { actor: 'automático', duration });
+const count = (rows, day) => streak(rows, T0 + day * DAY);
+test('castigo creciente: cada vez sube un escalón, con tope en tres meses', () => {
+  assert.deepEqual([0, 1, 2, 3, 9].map((n) => lasting('24h', n)), ['24h', '7d', '30d', '90d', '90d']);
+  assert.deepEqual([0, 1, 4, 5].map((n) => lasting('4h', n)), ['4h', '24h', '90d', '90d']);
+  assert.deepEqual([0, 1, 2].map((n) => lasting('30d', n)), ['30d', '90d', '90d']);
+  assert.deepEqual([0, 3].map((n) => lasting('1y', n)), ['1y', '1y'], 'un año no se acorta ni se alarga');
+});
+test('castigo creciente: solo cuentan los bloqueos automáticos', () => {
+  assert.equal(count([], 1), 0);
+  assert.equal(count([caught(0)], 2), 1);
+  assert.equal(count([caught(0), row(2, 'bloquear', { duration: '30d' }), caught(40, '7d')], 50), 2);
+});
+test('castigo creciente: desbloquear a mano empieza de cero, y deshacerlo lo deja como estaba', () => {
+  assert.equal(count([caught(0), caught(3, '7d'), row(4, 'desbloquear')], 5), 0);
+  assert.equal(count([caught(0), row(1, 'desbloquear'), caught(3)], 5), 1);
+  assert.equal(count([caught(0), caught(3, '7d'), row(4, 'desbloquear'), row(4.1, 'bloquear', { reason: UNDONE })], 5), 2);
+});
+test('castigo creciente: se olvida a los 90 días de acabar el último bloqueo', () => {
+  assert.equal(count([caught(0)], 90.9), 1, 'acabó el día 1');
+  assert.equal(count([caught(0)], 91.1), 0);
+  assert.equal(count([caught(0, '90d')], 179), 1, 'cuenta desde que acaba, no desde que empieza');
+  assert.equal(count([caught(0), caught(95)], 97), 1, 'lo olvidado no vuelve');
+});
+test('castigo creciente: encendido al instalar; quien ya lo tenía ajustado lo encuentra apagado', () => {
+  assert.equal(clean('auto', {}).grow, true);
+  assert.equal(clean('auto', { on: true, level: 'media', duration: '30d' }).grow, false);
+  assert.equal(clean('auto', { on: true, level: 'media', duration: '24h', grow: true }).grow, true);
+  assert.equal(clean('auto', { duration: '90d' }).duration, '24h', 'los tres meses no se eligen');
 });
 test('aviso de silencio: una vez al caer y otra al volver', () => {
   const now = +at(30);

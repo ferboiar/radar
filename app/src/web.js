@@ -1180,7 +1180,8 @@ app.get('/api/auto/preview', h(async (req, res) => {
   const level = Object.hasOwn(LEVELS, req.query.level ?? '') ? req.query.level : 'media';
   try {
     const found = await auto.candidates(level);
-    res.json({ n: found.length, sample: found.slice(0, 5).map((e) => ({ ip: e.ip, n: e.n, names: [...e.names] })) });
+    const again = [...(await auto.streaks(found.map((e) => e.ip))).values()].filter(Boolean).length;
+    res.json({ n: found.length, again, sample: found.slice(0, 5).map((e) => ({ ip: e.ip, n: e.n, names: [...e.names] })) });
   } catch (e) {
     res.status(502).json({ error: `CrowdSec no responde. ${why(e)}` });
   }

@@ -19,11 +19,11 @@ export function findings({ totals, ports, countries, orgs, returned }) {
   return out.slice(0, 5);
 }
 
-// IP que siguen intentándolo una vez terminado su último bloqueo.
+// IP que siguen intentándolo una vez terminado su último bloqueo, que pudo ser de tres meses.
 const returnedSql = (span, where) => `
   with b as (
     select target, ts, least(ts + duration::interval, (select min(x.ts) from audit x where x.action='desbloquear' and x.target=a.target and x.ts > a.ts)) fin
-    from (select * from audit where ts > now()-interval '60 days' order by id desc limit 2000) a where action='bloquear' and duration ~ '^[0-9]+[hdy]$' and target ~ '^[0-9]+(\\.[0-9]+){3}$'
+    from (select * from audit where ts > now()-interval '130 days' order by id desc limit 2000) a where action='bloquear' and duration ~ '^[0-9]+[hdy]$' and target ~ '^[0-9]+(\\.[0-9]+){3}$'
   ), l as (select distinct on (target) target, fin from b order by target, ts desc)
   select l.target ip, l.fin, i.cc, count(*)::bigint n from l join events e on e.ip = l.target::inet and e.ts > l.fin join ips i on i.ip = e.ip
   where l.fin < now() and e.ts > now() - '${span}'::interval ${where.map((c) => `and ${c}`).join(' ')} group by 1,2,3 order by n desc limit 5`;

@@ -384,9 +384,11 @@ export async function entrySwitch(node, changed) {
 export { RULES, ruleName } from './rules.js';
 
 // --- Bloqueos ---
-export const DURATIONS = [['4h', '4 horas'], ['24h', '24 horas'], ['7d', '7 días'], ['30d', '30 días'], ['1y', '1 año']];
+export const DURATIONS = ['4h', '24h', '7d', '30d', '1y'].map((d) => [d, t(`duration.${d}`)]);
+// La escalera de quien repite (STEPS en el servidor). Los tres meses no se eligen: solo se llega repitiendo.
+export const STEPS = ['4h', '24h', '7d', '30d', '90d'].map((d) => [d, t(`duration.${d}`)]);
 export const FOREVER = ['siempre', 'Hasta que lo quite'];
-export const durationName = (d) => [...DURATIONS, ['siempre', 'Sin caducidad']].find(([v]) => v === d)?.[1] ?? (/^\d+h$/.test(d ?? '') ? (parseInt(d, 10) < 48 ? plural(parseInt(d, 10), 'hora', 'horas') : plural(Math.round(parseInt(d, 10) / 24), 'día', 'días')) : d ?? '–');
+export const durationName = (d) => [...DURATIONS, ...STEPS, ['siempre', 'Sin caducidad']].find(([v]) => v === d)?.[1] ?? (/^\d+h$/.test(d ?? '') ? (parseInt(d, 10) < 48 ? plural(parseInt(d, 10), 'hora', 'horas') : plural(Math.round(parseInt(d, 10) / 24), 'día', 'días')) : d ?? '–');
 // Un bloqueo caduca (duration en CrowdSec, until en países y operadores) o dura hasta que se quite.
 export function left(b) {
   if (b.zone === 'list') return `en ${b.entries.map((e) => e.name).join(' y ')}`;

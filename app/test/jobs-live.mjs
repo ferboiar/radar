@@ -53,11 +53,18 @@ console.log(sent.join('\n----\n'));
 
 // Si smoke.mjs acaba de desbloquear estas mismas IP de ejemplo, el bloqueo automático las respeta: fuera sus anotaciones.
 await pool.query("delete from audit where target like '203.0.113.%'");
+// Una de ellas ya cayó hace dos días: le toca el plazo siguiente.
+const again = (await auto.candidates('media')).find((e) => e.ip.startsWith('203.0.113.')).ip;
+await pool.query("insert into audit(ts,actor,action,target,duration) values(now()-interval '2 days','automático','bloquear',$1,'4h')", [again]);
 try {
-  assert.equal(await auto.run({ level: 'media', duration: '4h' }), 5);
+  assert.equal(await auto.run({ level: 'media', duration: '4h', grow: true }), 5);
   assert.equal(await auto.run({ level: 'media', duration: '4h' }), 0, 'no repite lo ya bloqueado');
-  const { rows } = await pool.query("select host(target::inet) ip, reason from audit where actor='automático' and target like '203.0.113.%' order by id desc limit 5");
+  const { rows } = await pool.query("select host(target::inet) ip, duration, reason from audit where actor='automático' and target like '203.0.113.%' order by id desc limit 5");
   assert.equal(rows.length, 5);
+  for (const x of rows) assert.equal(x.duration, x.ip === again ? '24h' : '4h', x.ip);
+  assert.match(rows.find((x) => x.ip === again).reason, /^Automático, 2\.ª vez: /);
+  const held = (await (await import('../src/crowdsec.js')).activeBlocks()).find((b) => b.value === again);
+  assert.match(held.duration, /^(24h0m|23h)/, 'CrowdSec también lo sabe');
   console.log('----\nOK bloqueo automático:', rows[0].ip, rows[0].reason);
 } finally {
   await pool.query("delete from audit where actor='automático' and target like '203.0.113.%'");

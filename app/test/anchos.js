@@ -18,6 +18,8 @@ export const ROWS = [
   ['span.30d', 'span.90d', 'span.all', 'analysis.attempts', 'analysis.ips', 'analysis.all_ports', 'analysis.open_ports'],
   ['span.1h', 'span.24h', 'span.7d', 'span.30d'],
   ['unit.attempts', 'change.was'],
+  ['duration.4h', 'duration.24h', 'duration.7d', 'duration.30d', 'duration.1y'],
+  ['duration.90d', 'auto.grow_steps'],
 ];
 // Sitios con hueco de sobra: lo que cabe, en «em».
 export const ROOM = [

@@ -1,5 +1,11 @@
 // Historial de versiones de «Acerca de», de la más nueva a la más antigua.
 export const CHANGELOG = [
+  { v: '1.1.0', date: '2027-01-02', title: 'Más tiempo para quien repite', items: [
+    'Ajustes, Protección, Bloqueo automático: «Alargar el bloqueo a quien repite». Cada vez que una IP vuelve a caer está más tiempo bloqueada, hasta un máximo de 3 meses. Debajo se leen los plazos que tocarán.',
+    'Desbloquear una IP a mano pone su cuenta a cero, y también que pasen 90 días sin volver.',
+    'Bloqueos y la página de cada IP dicen qué vez es: «Automático, 2.ª vez».',
+    'Si ya usabas el bloqueo automático, esto llega apagado: actualizar no cambia lo que se bloquea.',
+  ] },
   { v: '1.0.0', date: '2027-01-01', title: 'Lo importante, primero', items: [
     'Mapa: empieza diciendo si hay algo de lo que ocuparse, como intentos que han llegado a un puerto abierto o algo que ha dejado de funcionar.',
     'Detecciones: se abre con las IP que siguen sin bloquear, y los filtros que se usan menos están en «Más filtros». Las filas se eligen pulsándolas, y una marca de color dice por qué entrada llegó cada una.',
